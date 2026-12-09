@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toEventPatch, toEventRow, toUserRow } from '@/lib/db/supabase'
+import { toEventPatch, toEventRow, toUserRow } from '@/lib/db/supabase-mapping'
 
 describe('supabase row mapping', () => {
   it('maps a user to snake_case columns', () => {
