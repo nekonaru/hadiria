@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { toEventPatch, toEventRow, toUserRow } from './supabase-mapping'
 import {
   Attendance,
   DuplicateIdentityError,
@@ -67,7 +68,7 @@ class SupabaseStore implements Store {
   constructor(private readonly client: SupabaseClient) {}
 
   async createUser(input: NewUser): Promise<User> {
-    const { data, error } = await this.client.from('users').insert(input).select().single()
+    const { data, error } = await this.client.from('users').insert(toUserRow(input)).select().single()
     if (error) fail(error)
     return mapUser(data)
   }
@@ -97,7 +98,7 @@ class SupabaseStore implements Store {
   }
 
   async createEvent(input: NewEvent): Promise<EventRecord> {
-    const { data, error } = await this.client.from('events').insert(input).select().single()
+    const { data, error } = await this.client.from('events').insert(toEventRow(input)).select().single()
     if (error) fail(error)
     return mapEvent(data)
   }
@@ -119,7 +120,7 @@ class SupabaseStore implements Store {
   async updateEvent(id: string, patch: EventPatch): Promise<EventRecord | null> {
     const { data, error } = await this.client
       .from('events')
-      .update(patch)
+      .update(toEventPatch(patch))
       .eq('id', id)
       .select()
       .maybeSingle()
