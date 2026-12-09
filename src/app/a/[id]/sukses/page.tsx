@@ -1,0 +1,53 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { getStore } from '@/lib/db'
+import { formatTime } from '@/lib/format'
+import { verifyProofToken } from '@/lib/proof/token'
+
+export const metadata: Metadata = {
+  title: 'Absen berhasil',
+}
+
+export default async function SuccessPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ p?: string | string[] }>
+}) {
+  const { id } = await params
+  const query = await searchParams
+  const event = await getStore().getEvent(id)
+  if (!event) notFound()
+
+  const token = typeof query.p === 'string' ? query.p : ''
+  const proof = verifyProofToken(token)
+  const validProof = proof && proof.eventId === id ? proof : null
+
+  return (
+    <div className="center-page">
+      <div className="participant-card card confirm-screen">
+        <div className="confirm-icon">✓</div>
+        <h1>Berhasil!</h1>
+        {validProof ? (
+          <>
+            <p>
+              Halo, <strong>{validProof.name}</strong>.
+            </p>
+            <p className="muted">Kamu tercatat hadir pukul {formatTime(validProof.checkedInAt)}.</p>
+            <a
+              className="btn btn-primary mt-2"
+              href={`/a/${id}/bukti?p=${encodeURIComponent(token)}`}
+            >
+              Download bukti kehadiran (PDF)
+            </a>
+          </>
+        ) : (
+          <p>Absen kamu sudah tercatat.</p>
+        )}
+        <p className="small muted mb-0 mt-2">Tunjukkan layar ini ke panitia bila diminta.</p>
+      </div>
+      <p className="muted small center">{event.title}</p>
+    </div>
+  )
+}
