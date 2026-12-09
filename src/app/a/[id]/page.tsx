@@ -1,0 +1,74 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { getStore } from '@/lib/db'
+import { formatDate, formatTime } from '@/lib/format'
+import { makeTicket } from '@/lib/qr/ticket'
+import { verifyQrToken } from '@/lib/qr/token'
+import { AttendForm } from './attend-form'
+
+export const metadata: Metadata = {
+  title: 'Absen',
+}
+
+export default async function AttendPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ t?: string | string[] }>
+}) {
+  const { id } = await params
+  const query = await searchParams
+  const store = getStore()
+  const event = await store.getEvent(id)
+  if (!event) notFound()
+
+  const now = new Date()
+  const inWindow = now >= new Date(event.openAt) && now <= new Date(event.closeAt)
+  const open = event.status === 'open' && inWindow
+
+  let blocked: string | null = null
+  if (event.qrMode === 'dynamic') {
+    const token = typeof query.t === 'string' ? query.t : ''
+    if (!verifyQrToken(event.id, event.qrSecret, token)) {
+      blocked = 'QR sudah berganti. Scan ulang QR yang tampil di layar.'
+    }
+  }
+  if (!blocked && !open) {
+    if (now < new Date(event.openAt)) {
+      blocked = `Absen belum dibuka. Dibuka pukul ${formatTime(event.openAt)}.`
+    } else if (event.status === 'closed' || now > new Date(event.closeAt)) {
+      blocked = 'Absen sudah ditutup. Hubungi panitia.'
+    } else {
+      blocked = 'Absen belum dibuka oleh panitia.'
+    }
+  }
+
+  const ticket = blocked ? null : makeTicket(event.id, event.qrSecret)
+
+  return (
+    <div className="center-page">
+      <div className="participant-card">
+        <div className="event-banner">
+          <h1>{event.title}</h1>
+          <p>
+            {formatDate(event.eventDate)} · {event.location || 'Kegiatan kampus'}
+          </p>
+        </div>
+        {ticket ? (
+          <div className="card">
+            <AttendForm eventId={event.id} fields={event.formSchema} ticket={ticket} />
+          </div>
+        ) : (
+          <div className="card">
+            <div className="alert alert-warning" role="alert">
+              {blocked}
+            </div>
+            <p className="muted small mb-0">Hubungi panitia bila kamu merasa ini keliru.</p>
+          </div>
+        )}
+        <p className="muted small center mt-2">Hadiria · absensi QR kegiatan kampus</p>
+      </div>
+    </div>
+  )
+}

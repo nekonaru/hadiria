@@ -1,0 +1,28 @@
+import { getCurrentUser } from '@/lib/auth/dal'
+import { getStore } from '@/lib/db'
+import { renderQrSvg } from '@/lib/qr/render'
+import { makeQrToken, secondsLeftInSlot } from '@/lib/qr/token'
+
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const user = await getCurrentUser()
+  if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 })
+
+  const { id } = await params
+  const store = getStore()
+  const event = await store.getEvent(id)
+  if (!event || (event.createdBy !== user.id && user.role !== 'admin')) {
+    return Response.json({ error: 'not found' }, { status: 404 })
+  }
+
+  const origin = process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin
+  const dynamic = event.qrMode === 'dynamic'
+  const token = dynamic ? makeQrToken(event.id, event.qrSecret) : null
+  const url = token ? `${origin}/a/${event.id}?t=${encodeURIComponent(token)}` : `${origin}/a/${event.id}`
+  const svg = await renderQrSvg(url)
+  const count = await store.countAttendances(id)
+
+  return Response.json(
+    { svg, url, count, secondsLeft: secondsLeftInSlot(), dynamic },
+    { headers: { 'cache-control': 'no-store' } },
+  )
+}
