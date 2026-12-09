@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
+import type { DatabaseSync } from 'node:sqlite'
 import {
   Attendance,
   DuplicateIdentityError,
@@ -65,9 +65,12 @@ let db: DatabaseSync | null = null
 
 function openDb(): DatabaseSync {
   if (db) return db
+  const { DatabaseSync: Database } = process.getBuiltinModule(
+    'node:sqlite',
+  ) as typeof import('node:sqlite')
   const file = process.env.DATABASE_FILE ?? join(process.cwd(), 'data', 'hadiria.db')
   if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true })
-  db = new DatabaseSync(file)
+  db = new Database(file)
   db.exec(SCHEMA)
   return db
 }
