@@ -26,6 +26,15 @@ export function FormFieldInput({ field, namePrefix = '', defaultValue, autoFocus
     </>
   )
 
+  if (field.type === 'section') {
+    return (
+      <div className="form-section">
+        <h3>{field.label}</h3>
+        {field.help ? <p className="muted small">{field.help}</p> : null}
+      </div>
+    )
+  }
+
   if (field.type === 'radio' || field.type === 'checkbox') {
     return (
       <fieldset className="choice-group field">
@@ -43,6 +52,15 @@ export function FormFieldInput({ field, namePrefix = '', defaultValue, autoFocus
             {option}
           </label>
         ))}
+        {field.allowOther ? (
+          <input
+            className="input mt-1"
+            name={`${name}__other`}
+            placeholder="Lainnya..."
+            maxLength={field.maxLength ?? 200}
+            aria-label={`${field.label} lainnya`}
+          />
+        ) : null}
         {field.help ? (
           <span className="field-hint" id={helpId}>
             {field.help}
@@ -63,7 +81,7 @@ export function FormFieldInput({ field, namePrefix = '', defaultValue, autoFocus
           id={id}
           name={name}
           required={field.required}
-          maxLength={1000}
+          maxLength={field.maxLength ?? 1000}
           placeholder={field.placeholder}
           aria-describedby={helpId}
           defaultValue={defaultValue}
@@ -104,7 +122,7 @@ export function FormFieldInput({ field, namePrefix = '', defaultValue, autoFocus
           inputMode={field.type === 'number' ? 'numeric' : undefined}
           pattern={field.pattern}
           placeholder={field.placeholder}
-          maxLength={200}
+          maxLength={field.maxLength ?? 200}
           aria-describedby={helpId}
           defaultValue={defaultValue}
           autoComplete={
@@ -122,6 +140,15 @@ export function FormFieldInput({ field, namePrefix = '', defaultValue, autoFocus
           autoFocus={autoFocus}
         />
       )}
+      {field.type === 'select' && field.allowOther ? (
+        <input
+          className="input"
+          name={`${name}__other`}
+          placeholder="Lainnya..."
+          maxLength={field.maxLength ?? 200}
+          aria-label={`${field.label} lainnya`}
+        />
+      ) : null}
       {field.help ? (
         <span className="field-hint" id={helpId}>
           {field.help}

@@ -29,6 +29,32 @@ describe('new field types', () => {
     })
   })
 
+  it('skips section fields and enforces a custom max length', () => {
+    const fields: FormField[] = [
+      { key: 'judul', label: 'Bagian', type: 'section', required: false, help: 'Deskripsi' },
+      { key: 'kode', label: 'Kode', type: 'text', required: true, maxLength: 4 },
+    ]
+    expect(validateAnswers(fields, { kode: 'AB12' })).toEqual({ ok: true, data: { kode: 'AB12' } })
+    expect(validateAnswers(fields, { kode: 'AB123' }).ok).toBe(false)
+  })
+
+  it('accepts an "other" answer when the field allows it', () => {
+    const fields: FormField[] = [
+      {
+        key: 'minat',
+        label: 'Minat',
+        type: 'radio',
+        required: true,
+        options: ['A', 'B'],
+        allowOther: true,
+      },
+    ]
+    expect(validateAnswers(fields, { minat: 'C' }).ok).toBe(true)
+    expect(validateAnswers(fields, { minat: 'C' }).ok).toBe(true)
+    const strict: FormField[] = [{ ...fields[0], allowOther: false }]
+    expect(validateAnswers(strict, { minat: 'C' }).ok).toBe(false)
+  })
+
   it('rejects an empty required checkbox group', () => {
     const result = validateAnswers(FIELDS, { kategori: 'A', minat: '' })
     expect(result.ok).toBe(false)

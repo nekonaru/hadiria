@@ -7,13 +7,14 @@ export function buildAttendanceExport(
   users: User[],
 ): { headers: string[]; rows: string[][] } {
   const userNames = new Map(users.map((user) => [user.id, user.name]))
+  const fields = event.formSchema.filter((field) => field.type !== 'section')
   const headers = [
     'Waktu',
     'Nama',
     'Metode',
     'Diinput oleh',
     'Ditandai',
-    ...event.formSchema.map((field) => field.label),
+    ...fields.map((field) => field.label),
   ]
   const rows = attendances.map((attendance) => [
     formatDateTime(attendance.checkedInAt),
@@ -23,7 +24,7 @@ export function buildAttendanceExport(
       ? userNames.get(attendance.inputBy ?? '') ?? attendance.inputBy ?? ''
       : '',
     attendance.flagged ? 'ya' : '',
-    ...event.formSchema.map((field) => attendance.data[field.key] ?? ''),
+    ...fields.map((field) => attendance.data[field.key] ?? ''),
   ])
   return { headers, rows }
 }

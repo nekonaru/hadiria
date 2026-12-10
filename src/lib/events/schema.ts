@@ -13,6 +13,7 @@ export const FIELD_TYPES: FieldType[] = [
   'radio',
   'checkbox',
   'date',
+  'section',
 ]
 
 export const CHOICE_TYPES: FieldType[] = ['select', 'radio', 'checkbox']
@@ -35,12 +36,25 @@ export const formFieldSchema = z.object({
     .max(40)
     .regex(/^[a-z][a-z0-9_]*$/, 'key must be a lowercase slug'),
   label: z.string().min(1).max(60),
-  type: z.enum(['text', 'textarea', 'number', 'email', 'phone', 'select', 'radio', 'checkbox', 'date']),
+  type: z.enum([
+    'text',
+    'textarea',
+    'number',
+    'email',
+    'phone',
+    'select',
+    'radio',
+    'checkbox',
+    'date',
+    'section',
+  ]),
   required: z.boolean(),
   options: z.array(z.string().min(1).max(60)).max(20).optional(),
   pattern: z.string().max(200).optional(),
   placeholder: z.string().max(80).optional(),
   help: z.string().max(120).optional(),
+  maxLength: z.number().int().min(1).max(2000).optional(),
+  allowOther: z.boolean().optional(),
 })
 
 export const eventInputSchema = z.object({
@@ -123,10 +137,18 @@ export function editorErrors(fields: FormField[]): string[] {
   fields.forEach((field, index) => {
     const position = `Field ${index + 1}`
     if (!field.label.trim()) errors.push(`${position}: label tidak boleh kosong.`)
+    if (field.type === 'section') return
     if (CHOICE_TYPES.includes(field.type)) {
       const options = (field.options ?? []).filter((option) => option.trim())
       if (options.length < 2) errors.push(`${position} ("${field.label || 'tanpa label'}"): minimal 2 opsi.`)
       if (new Set(options).size !== options.length) errors.push(`${position}: ada opsi yang duplikat.`)
+    }
+    if (field.pattern) {
+      try {
+        new RegExp(field.pattern)
+      } catch {
+        errors.push(`${position}: pola validasi bukan regex yang valid.`)
+      }
     }
   })
   return errors
@@ -139,15 +161,19 @@ export function readAnswers(
 ): Record<string, string> {
   const raw: Record<string, string> = {}
   for (const field of fields) {
+    if (field.type === 'section') continue
     const name = `${prefix}${field.key}`
     if (isMultiValue(field.type)) {
-      raw[field.key] = formData
+      const values = formData
         .getAll(name)
         .map(String)
         .filter(Boolean)
-        .join(', ')
+      const other = String(formData.get(`${name}__other`) ?? '').trim()
+      if (other) values.push(other)
+      raw[field.key] = values.join(', ')
     } else {
-      raw[field.key] = String(formData.get(name) ?? '')
+      const other = String(formData.get(`${name}__other`) ?? '').trim()
+      raw[field.key] = other || String(formData.get(name) ?? '')
     }
   }
   return raw
@@ -159,6 +185,7 @@ export function validateAnswers(
 ): { ok: true; data: Record<string, string> } | { ok: false; error: string } {
   const data: Record<string, string> = {}
   for (const field of fields) {
+    if (field.type === 'section') continue
     const value = (raw[field.key] ?? '').trim()
     if (field.required && !value) {
       return { ok: false, error: `Field "${field.label}" wajib diisi.` }
@@ -172,7 +199,7 @@ export function validateAnswers(
         .filter(Boolean)
       if (field.options) {
         for (const item of values) {
-          if (!field.options.includes(item)) {
+          if (!field.options.includes(item) && !field.allowOther) {
             return { ok: false, error: `Pilihan "${field.label}" tidak valid.` }
           }
         }
@@ -181,9 +208,9 @@ export function validateAnswers(
       continue
     }
 
-    const maxLength = field.type === 'textarea' ? 1000 : 200
+    const maxLength = field.maxLength ?? (field.type === 'textarea' ? 1000 : 200)
     if (value.length > maxLength) {
-      return { ok: false, error: `Field "${field.label}" terlalu panjang.` }
+      return { ok: false, error: `Field "${field.label}" terlalu panjang (maks ${maxLength}).` }
     }
     if (field.type === 'number' && !/^\d+$/.test(value)) {
       return { ok: false, error: `Field "${field.label}" harus berupa angka.` }
@@ -198,7 +225,7 @@ export function validateAnswers(
       return { ok: false, error: `Field "${field.label}" harus berupa tanggal yang valid.` }
     }
     if ((field.type === 'select' || field.type === 'radio') && field.options) {
-      if (!field.options.includes(value)) {
+      if (!field.options.includes(value) && !field.allowOther) {
         return { ok: false, error: `Pilihan "${field.label}" tidak valid.` }
       }
     }
@@ -221,7 +248,7 @@ export function validateAnswers(
 export function displayNameFor(fields: FormField[], data: Record<string, string>): string {
   const preferred =
     fields.find((field) => field.key === 'nama') ??
-    fields.find((field) => /nama/i.test(field.label))
+    fields.find((field) => field.type !== 'section' && /nama/i.test(field.label))
   const value = preferred ? data[preferred.key] : Object.values(data)[0]
   return value || 'Peserta'
 }

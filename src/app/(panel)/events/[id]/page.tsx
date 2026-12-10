@@ -3,6 +3,7 @@ import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { AutoRefresh } from '@/components/auto-refresh'
+import { ConfirmButton } from '@/components/confirm-button'
 import { deleteEventAction, duplicateEventAction, setEventStatusAction } from '@/lib/actions/events'
 import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
@@ -207,19 +208,31 @@ export default async function EventPage({
               </button>
             </form>
             <details>
-              <summary className="btn btn-danger btn-sm" style={{ listStyle: 'none' }}>
-                Hapus event
+              <summary className="btn btn-ghost btn-sm" style={{ listStyle: 'none' }}>
+                Duplikat
               </summary>
-              <form action={deleteEventAction} className="mt-1">
+              <form action={duplicateEventAction} className="mt-1">
                 <input type="hidden" name="eventId" value={event.id} />
-                <p className="small muted mb-1">
-                  Semua data kehadiran event ini ikut terhapus. Yakin?
-                </p>
-                <button className="btn btn-danger btn-sm" type="submit">
-                  Ya, hapus permanen
+                <label className="checkbox-row">
+                  <input type="checkbox" name="copyForm" value="1" defaultChecked /> Form absen
+                </label>
+                <label className="checkbox-row">
+                  <input type="checkbox" name="copyInfo" value="1" defaultChecked /> Info acara
+                </label>
+                <button className="btn btn-navy btn-sm mt-1" type="submit">
+                  Buat salinan
                 </button>
               </form>
             </details>
+            <form action={deleteEventAction}>
+              <input type="hidden" name="eventId" value={event.id} />
+              <ConfirmButton
+                className="btn btn-danger btn-sm"
+                message="Hapus event ini beserta semua data kehadirannya?"
+              >
+                Hapus event
+              </ConfirmButton>
+            </form>
           </div>
         </div>
       </div>

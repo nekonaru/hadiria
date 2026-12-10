@@ -19,6 +19,7 @@ export type FieldType =
   | 'radio'
   | 'checkbox'
   | 'date'
+  | 'section'
 
 export interface FormField {
   key: string
@@ -29,6 +30,8 @@ export interface FormField {
   pattern?: string
   placeholder?: string
   help?: string
+  maxLength?: number
+  allowOther?: boolean
 }
 
 export type EventStatus = 'draft' | 'open' | 'closed'

@@ -14,6 +14,7 @@ import {
   validateAnswers,
 } from '@/lib/events/schema'
 import { fromWibInputValue } from '@/lib/shared/format'
+import { findTemplate } from '@/lib/events/templates'
 
 export interface EventFormState {
   error?: string
@@ -111,23 +112,49 @@ export async function duplicateEventAction(formData: FormData): Promise<void> {
   const id = String(formData.get('eventId') ?? '')
   const owned = await loadOwnedEvent(id)
   if (!owned) return
+  const copyForm = formData.get('copyForm') === '1'
+  const copyInfo = formData.get('copyInfo') === '1'
+  if (!copyForm && !copyInfo) return
   const { user, event } = owned
+  const now = new Date()
+  const fallback = findTemplate('attendance')
+
   const copy = await getStore().createEvent({
-    title: `${event.title} (copy)`.slice(0, 120),
-    description: event.description,
-    location: event.location,
-    eventDate: event.eventDate,
-    openAt: event.openAt,
-    closeAt: event.closeAt,
-    qrMode: event.qrMode,
+    title: copyInfo ? `${event.title} (copy)`.slice(0, 120) : 'Event baru',
+    description: copyInfo ? event.description : '',
+    location: copyInfo ? event.location : '',
+    eventDate: copyInfo ? event.eventDate : now.toISOString().slice(0, 10),
+    openAt: copyInfo ? event.openAt : now.toISOString(),
+    closeAt: copyInfo
+      ? event.closeAt
+      : new Date(now.getTime() + 4 * 60 * 60 * 1000).toISOString(),
+    qrMode: copyInfo ? event.qrMode : 'dynamic',
     qrSecret: crypto.randomBytes(32).toString('hex'),
     status: 'draft',
-    formSchema: event.formSchema,
-    identityField: event.identityField,
+    formSchema: copyForm ? event.formSchema : fallback.fields,
+    identityField: copyForm ? event.identityField : fallback.identityField,
     createdBy: user.id,
   })
   revalidatePath('/dashboard')
   redirect(`/events/${copy.id}/edit`)
+}
+
+export async function closeAllEventsAction(): Promise<void> {
+  const user = await requireUser()
+  const events = await getStore().listEvents(user.role === 'admin' ? null : user.id)
+  for (const event of events) {
+    if (event.status === 'open') await getStore().updateEvent(event.id, { status: 'closed' })
+  }
+  revalidatePath('/dashboard')
+}
+
+export async function deleteClosedEventsAction(): Promise<void> {
+  const user = await requireUser()
+  const events = await getStore().listEvents(user.id)
+  for (const event of events) {
+    if (event.status === 'closed') await getStore().deleteEvent(event.id)
+  }
+  revalidatePath('/dashboard')
 }
 
 export async function manualAttendanceAction(
