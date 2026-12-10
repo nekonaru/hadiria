@@ -3,6 +3,7 @@ import type { FormField } from '@/lib/db/types'
 interface Props {
   field: FormField
   namePrefix?: string
+  idSuffix?: string
   defaultValue?: string
   autoFocus?: boolean
 }
@@ -15,9 +16,9 @@ function isChecked(defaultValue: string | undefined, option: string): boolean {
     .includes(option)
 }
 
-export function FormFieldInput({ field, namePrefix = '', defaultValue, autoFocus }: Props) {
+export function FormFieldInput({ field, namePrefix = '', idSuffix, defaultValue, autoFocus }: Props) {
   const name = `${namePrefix}${field.key}`
-  const id = name
+  const id = idSuffix ? `${name}-${idSuffix}` : name
   const helpId = field.help ? `${id}-help` : undefined
   const label = (
     <>

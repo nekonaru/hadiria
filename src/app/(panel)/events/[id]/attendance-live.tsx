@@ -17,7 +17,7 @@ interface Props {
   total: number
   search: string
   method?: 'qr' | 'manual'
-  cols: string[]
+  cols: string[] | null
   limit: number
   moreHref: string | null
 }
@@ -170,6 +170,7 @@ export function AttendanceLive({
             </summary>
             <form method="get" className="row mt-1">
               <input type="hidden" name="tab" value="daftar" />
+              <input type="hidden" name="cols" value="" />
               {search ? <input type="hidden" name="q" value={search} /> : null}
               {method ? <input type="hidden" name="method" value={method} /> : null}
               {fields
@@ -180,7 +181,7 @@ export function AttendanceLive({
                       type="checkbox"
                       name="cols"
                       value={field.key}
-                      defaultChecked={cols.length === 0 || cols.includes(field.key)}
+                      defaultChecked={cols === null || cols.includes(field.key)}
                     />
                     {field.label}
                   </label>

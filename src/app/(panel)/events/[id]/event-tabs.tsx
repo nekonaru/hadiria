@@ -43,6 +43,7 @@ export function EventTabs({ summary, attendance, settings, initialTab = 'summary
             }}
             type="button"
             role="tab"
+            data-tab-id={tab.id}
             id={`tab-${tab.id}`}
             aria-selected={active === tab.id}
             aria-controls={`panel-${tab.id}`}

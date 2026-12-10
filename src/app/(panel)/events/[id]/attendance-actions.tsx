@@ -50,8 +50,11 @@ export function AttendanceActions({
     toast(`Baris ${undo.displayName} dihapus.`, {
       actionLabel: 'Batalkan',
       onAction: () => {
-        document.getElementById('attendance-undo')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-        document.getElementById('attendance-undo-button')?.focus()
+        document.querySelector<HTMLButtonElement>('[data-tab-id="attendance"]')?.click()
+        window.setTimeout(() => {
+          document.getElementById('attendance-undo')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          document.getElementById('attendance-undo-button')?.focus()
+        }, 50)
       },
     })
     window.dispatchEvent(new CustomEvent(ATTENDANCE_DELETED_EVENT, { detail: { eventId, undo } }))
@@ -76,6 +79,7 @@ export function AttendanceActions({
               key={field.key}
               field={field}
               namePrefix="e_"
+              idSuffix={attendance.id}
               defaultValue={attendance.data[field.key]}
             />
           ))}

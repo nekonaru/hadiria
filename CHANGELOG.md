@@ -2,6 +2,38 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.1.2
+
+Bug hunt results: 30 findings fixed across privacy, PDFs, search and navigation.
+
+### Bug fixes
+
+- **Kiosk privacy.** Shared kiosk devices no longer prefill the previous participant answers.
+- **Kiosk flagging.** Kiosk check-ins record no device id, so the suspicious count no longer fills with false alarms.
+- **PDF text safety.** Names with emoji, CJK or other non-WinAnsi characters no longer fail proof, poster and report PDFs.
+- **Attendance ownership.** Deleting or editing a row now verifies the row belongs to the event being managed.
+- **User deletion on Supabase.** Manual rows typed by a deleted user keep the row and clear the reference (migration 0002, applied by `npm run db:migrate`).
+- **Duplicate identity on edit** now shows the real reason instead of a generic failure.
+- **Search parity.** SQLite and Supabase search behave identically, including answer values, JSON keys and non-ASCII names.
+- **Dashboard counts** load in one grouped query per store instead of one query per event.
+- **Dead duplicate button** removed from event settings.
+- **Longer attend ticket** (30 minutes) for long forms.
+- **Rate limits** are now per device with a generous per-IP ceiling, so busy campus networks are not blocked.
+- **Batch proof PDF** covers up to 500 proofs and states the total when truncated.
+- **Flagged statistic** counts the whole event, not only the newest 1,000 rows.
+- **Unsaved-change warning** also covers in-app navigation, and saved drafts are cleared reliably on submit.
+- **Restore validation.** Restored rows keep their flagged state and reject invalid timestamps.
+- **Real calendar validation** for event dates and open/close times.
+- **No theme flash** on reload for saved dark or light preferences.
+- **Unique edit-form ids** per attendance row, so labels focus the right input.
+
+### Improvements
+
+- **Exact column choice.** Explicitly unchecking every export column now exports no form columns.
+- **Editor limits** match the server: 12 fields and 20 options per choice field.
+- **QR countdown** follows a server-anchored deadline instead of a free-running timer.
+- **Privacy touches.** Verification and success pages are noindex, and the health endpoint reports only status and database type.
+
 ## v2.1.1
 
 Deep audit fixes: consistent search everywhere and snappier refresh behavior.

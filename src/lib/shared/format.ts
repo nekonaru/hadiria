@@ -17,18 +17,23 @@ const dateFormatter = new Intl.DateTimeFormat('id-ID', {
 })
 
 export function formatDateTime(iso: string): string {
-  return dateTimeFormatter.format(new Date(iso))
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime()) ? iso : dateTimeFormatter.format(date)
 }
 
 export function formatTime(iso: string): string {
-  return timeFormatter.format(new Date(iso))
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime()) ? iso : timeFormatter.format(date)
 }
 
 export function formatDate(iso: string): string {
-  return dateFormatter.format(new Date(iso))
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime()) ? iso : dateFormatter.format(date)
 }
 
 export function toWibInputValue(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
   const formatted = new Intl.DateTimeFormat('sv-SE', {
     timeZone: TIME_ZONE,
     year: 'numeric',
@@ -37,7 +42,7 @@ export function toWibInputValue(iso: string): string {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-  }).format(new Date(iso))
+  }).format(date)
   return formatted.replace(' ', 'T')
 }
 

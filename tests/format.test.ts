@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateTime, formatTime, fromWibInputValue, toWibInputValue, todayWib } from '@/lib/shared/format'
+import {
+  formatDate,
+  formatDateTime,
+  formatTime,
+  fromWibInputValue,
+  toWibInputValue,
+  todayWib,
+} from '@/lib/shared/format'
 
 describe('WIB time helpers', () => {
   it('interprets datetime-local values as Asia/Jakarta (UTC+7)', () => {
@@ -22,5 +29,12 @@ describe('WIB time helpers', () => {
 
   it('returns today as a WIB date string', () => {
     expect(todayWib()).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
+  it('does not throw on invalid dates', () => {
+    expect(formatDate('bukan-tanggal')).toBe('bukan-tanggal')
+    expect(formatTime('bukan-tanggal')).toBe('bukan-tanggal')
+    expect(formatDateTime('')).toBe('')
+    expect(toWibInputValue('abc')).toBe('')
   })
 })

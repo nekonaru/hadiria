@@ -226,6 +226,8 @@ export async function deleteAttendanceAction(
   const eventId = String(formData.get('eventId') ?? '')
   const owned = await loadOwnedEvent(eventId)
   if (!owned || !attendanceId) return { error: 'Data tidak ditemukan.' }
+  const existing = await getStore().getAttendance(attendanceId)
+  if (!existing || existing.eventId !== eventId) return { error: 'Baris tidak ada di event ini.' }
   const deleted = await getStore().deleteAttendance(attendanceId)
   if (!deleted) return { error: 'Baris tidak ditemukan.' }
   revalidatePath(`/events/${eventId}`)
@@ -244,6 +246,13 @@ export async function restoreAttendanceAction(formData: FormData): Promise<void>
   }
   const checked = validateAnswers(owned.event.formSchema, parsed.data ?? {})
   if (!checked.ok) return
+  const checkedInAt = new Date(
+    typeof parsed.checkedInAt === 'string' ? parsed.checkedInAt : '',
+  )
+  const inputBy =
+    typeof parsed.inputBy === 'string' && (await getStore().findUserById(parsed.inputBy))
+      ? parsed.inputBy
+      : null
   try {
     await getStore().restoreAttendance({
       eventId,
@@ -253,10 +262,12 @@ export async function restoreAttendanceAction(formData: FormData): Promise<void>
         ? checked.data[owned.event.identityField] ?? null
         : null,
       method: parsed.method === 'manual' ? 'manual' : 'qr',
-      inputBy: parsed.inputBy ?? null,
-      deviceId: parsed.deviceId ?? null,
-      checkedInAt:
-        typeof parsed.checkedInAt === 'string' ? parsed.checkedInAt : new Date().toISOString(),
+      inputBy,
+      deviceId: typeof parsed.deviceId === 'string' ? parsed.deviceId : null,
+      checkedInAt: Number.isNaN(checkedInAt.getTime())
+        ? new Date().toISOString()
+        : checkedInAt.toISOString(),
+      flagged: parsed.flagged === true,
     })
   } catch {
     return
@@ -272,6 +283,8 @@ export async function updateAttendanceAction(
   const eventId = String(formData.get('eventId') ?? '')
   const owned = await loadOwnedEvent(eventId)
   if (!owned || !attendanceId) return { error: 'Data tidak ditemukan.' }
+  const existing = await getStore().getAttendance(attendanceId)
+  if (!existing || existing.eventId !== eventId) return { error: 'Baris tidak ada di event ini.' }
   const { event } = owned
 
   const checked = validateAnswers(

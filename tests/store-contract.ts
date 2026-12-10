@@ -187,6 +187,13 @@ export function runStoreContract(name: string, store: Store): void {
         identityValue: '55500003',
         method: 'qr',
       })
+      await store.createAttendance({
+        eventId: event.id,
+        data: { nama: 'Zoë Prasasti', nim: '55500004' },
+        displayName: 'Zoë Prasasti',
+        identityValue: '55500004',
+        method: 'qr',
+      })
       const manual = await store.listAttendances(event.id, { method: 'manual' })
       expect(manual.map((row) => row.displayName)).toEqual(['Beta'])
       const byName = await store.listAttendances(event.id, { search: 'Alpha' })
@@ -197,6 +204,10 @@ export function runStoreContract(name: string, store: Store): void {
       expect(byAnswerData.map((row) => row.displayName)).toEqual(['Gamma'])
       const byWildcard = await store.listAttendances(event.id, { search: '%' })
       expect(byWildcard).toEqual([])
+      const byJsonKey = await store.listAttendances(event.id, { search: 'nama' })
+      expect(byJsonKey).toEqual([])
+      const byUnicode = await store.listAttendances(event.id, { search: 'zoë' })
+      expect(byUnicode.map((row) => row.displayName)).toEqual(['Zoë Prasasti'])
     })
 
     it('updates and deletes a single attendance', async () => {
@@ -215,8 +226,23 @@ export function runStoreContract(name: string, store: Store): void {
       })
       expect(updated?.displayName).toBe('Baru')
       expect(updated?.identityValue).toBe('44400002')
+      const other = await store.createAttendance({
+        eventId: event.id,
+        data: { nama: 'Lain', nim: '44400009' },
+        displayName: 'Lain',
+        identityValue: '44400009',
+        method: 'qr',
+      })
+      await expect(
+        store.updateAttendance(other.id, {
+          data: { nama: 'Tabrakan', nim: '44400002' },
+          displayName: 'Tabrakan',
+          identityValue: '44400002',
+        }),
+      ).rejects.toBeInstanceOf(DuplicateIdentityError)
       await store.deleteAttendance(row.id)
-      expect(await store.countAttendances(event.id)).toBe(0)
+      expect(await store.countAttendances(event.id)).toBe(1)
+      expect((await store.getAttendance(other.id))?.displayName).toBe('Lain')
     })
 
     it('restores a deleted attendance', async () => {
@@ -240,10 +266,44 @@ export function runStoreContract(name: string, store: Store): void {
         identityValue: row.identityValue,
         method: 'qr',
         checkedInAt: row.checkedInAt,
+        flagged: true,
       })
       expect(restored.displayName).toBe('Undo')
       expect(restored.checkedInAt).toBe(row.checkedInAt)
+      expect(restored.flagged).toBe(true)
       expect(await store.countAttendances(event.id)).toBe(1)
+    })
+
+    it('counts flagged rows, batches counts and clears input_by', async () => {
+      const event = await makeEvent()
+      const first = await store.createAttendance({
+        eventId: event.id,
+        data: { nama: 'Satu', nim: '11100001' },
+        displayName: 'Satu',
+        identityValue: '11100001',
+        method: 'manual',
+        inputBy: userId,
+        deviceId: 'contract-device-a',
+      })
+      const second = await store.createAttendance({
+        eventId: event.id,
+        data: { nama: 'Dua', nim: '11100002' },
+        displayName: 'Dua',
+        identityValue: '11100002',
+        method: 'qr',
+        deviceId: 'contract-device-a',
+      })
+      expect((await store.getAttendance(second.id))?.flagged).toBe(true)
+      expect(await store.getAttendance('00000000-0000-0000-0000-000000000000')).toBeNull()
+      expect(await store.countFlaggedAttendances(event.id)).toBe(1)
+      const counts = await store.countAttendancesByEvent([
+        event.id,
+        '00000000-0000-0000-0000-000000000000',
+      ])
+      expect(counts[event.id]).toBe(2)
+      expect(counts['00000000-0000-0000-0000-000000000000']).toBe(0)
+      await store.clearAttendanceInputBy(userId)
+      expect((await store.getAttendance(first.id))?.inputBy).toBeNull()
     })
 
     it('updates the user role and profile', async () => {

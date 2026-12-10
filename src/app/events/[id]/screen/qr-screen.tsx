@@ -34,7 +34,8 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 export function QrScreen({ eventId, eventTitle, initial }: Props) {
   const [data, setData] = useState<QrPayload>(initial)
-  const [seconds, setSeconds] = useState(initial.secondsLeft)
+  const [endsAt, setEndsAt] = useState(() => Date.now() + initial.secondsLeft * 1000)
+  const [nowMs, setNowMs] = useState(() => Date.now())
   const [stale, setStale] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
   const [mode, setMode] = useState<Mode>('ringkas')
@@ -57,9 +58,7 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
 
   useEffect(() => {
     if (!data.dynamic) return
-    const tick = setInterval(() => {
-      setSeconds((current) => (current <= 1 ? 30 : current - 1))
-    }, 1000)
+    const tick = setInterval(() => setNowMs(Date.now()), 1000)
     return () => clearInterval(tick)
   }, [data.dynamic])
 
@@ -97,7 +96,7 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
         }
         const payload = (await response.json()) as QrPayload
         setData(payload)
-        setSeconds(payload.secondsLeft)
+        setEndsAt(Date.now() + payload.secondsLeft * 1000)
         setStale(false)
       } catch {
         setStale(true)
@@ -143,6 +142,7 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
   }
 
   const shortUrl = data.url.split('?')[0].replace(/^https?:\/\//, '')
+  const seconds = Math.max(0, Math.min(30, Math.ceil((endsAt - nowMs) / 1000)))
   const fraction = Math.min(1, Math.max(0, seconds / 30))
 
   return (

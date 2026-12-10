@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { Client } from 'pg'
 
 async function main(): Promise<void> {
@@ -8,8 +9,13 @@ async function main(): Promise<void> {
   }
   const client = new Client({ connectionString, ssl: { rejectUnauthorized: false } })
   await client.connect()
-  const sql = readFileSync('supabase/migrations/0001_init.sql', 'utf8')
-  await client.query(sql)
+  const files = readdirSync('supabase/migrations')
+    .filter((file) => file.endsWith('.sql'))
+    .sort()
+  for (const file of files) {
+    await client.query(readFileSync(join('supabase/migrations', file), 'utf8'))
+    console.log(`Applied ${file}.`)
+  }
   await client.end()
   console.log('Migration applied.')
 }

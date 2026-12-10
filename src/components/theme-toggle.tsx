@@ -16,9 +16,18 @@ function subscribe(callback: () => void) {
   }
 }
 
+function readStoredTheme(): Theme | null {
+  try {
+    const stored = localStorage.getItem('hadiria-theme')
+    return stored === 'light' || stored === 'dark' ? stored : null
+  } catch {
+    return null
+  }
+}
+
 function getSnapshot(): Theme {
-  const stored = localStorage.getItem('hadiria-theme')
-  if (stored === 'light' || stored === 'dark') return stored
+  const stored = readStoredTheme()
+  if (stored) return stored
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
@@ -26,15 +35,19 @@ export function ThemeToggle() {
   const theme = useSyncExternalStore(subscribe, getSnapshot, () => 'light' as Theme)
 
   useEffect(() => {
-    const stored = localStorage.getItem('hadiria-theme')
-    if (stored === 'light' || stored === 'dark') {
+    const stored = readStoredTheme()
+    if (stored) {
       document.documentElement.dataset.theme = stored
     }
   }, [])
 
   function toggle(): void {
     const next: Theme = theme === 'dark' ? 'light' : 'dark'
-    localStorage.setItem('hadiria-theme', next)
+    try {
+      localStorage.setItem('hadiria-theme', next)
+    } catch {
+      // Storage can be disabled; the toggle still applies for this page.
+    }
     document.documentElement.dataset.theme = next
     window.dispatchEvent(new Event(EVENT))
   }

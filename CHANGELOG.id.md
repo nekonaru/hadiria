@@ -2,6 +2,38 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.1.2
+
+Hasil perburuan bug: 30 temuan diperbaiki di privasi, PDF, pencarian, dan navigasi.
+
+### Perbaikan bug
+
+- **Privasi kiosk.** Perangkat kiosk bersama tidak lagi mengisi otomatis jawaban peserta sebelumnya.
+- **Flag kiosk.** Absen kiosk tidak mencatat id perangkat, jadi hitungan mencurigakan tidak lagi penuh alarm palsu.
+- **Keamanan teks PDF.** Nama dengan emoji, CJK, atau karakter non-WinAnsi lain tidak lagi menggagalkan PDF bukti, poster, dan rekap.
+- **Kepemilikan baris hadir.** Menghapus atau mengedit baris kini memastikan baris itu milik event yang dikelola.
+- **Hapus pengguna di Supabase.** Baris manual yang diinput pengguna terhapus tetap ada dengan referensi dikosongkan (migrasi 0002, dijalankan dengan `npm run db:migrate`).
+- **Identitas duplikat saat edit** kini menampilkan alasan sebenarnya, bukan kegagalan umum.
+- **Paritas pencarian.** SQLite dan Supabase berperilaku identik, termasuk nilai jawaban, kunci JSON, dan nama non-ASCII.
+- **Hitungan dashboard** dimuat dalam satu query tergrup per store, bukan satu query per event.
+- **Tombol Duplikat mati** dihapus dari pengaturan event.
+- **Tiket absen lebih lama** (30 menit) untuk form panjang.
+- **Batas rate limit** kini per perangkat dengan plafon IP yang longgar, jadi jaringan kampus yang ramai tidak terblokir.
+- **PDF bukti massal** mencakup sampai 500 bukti dan menuliskan totalnya bila terpotong.
+- **Statistik ditandai** menghitung seluruh event, bukan hanya 1.000 baris terbaru.
+- **Peringatan perubahan belum disimpan** kini juga mencakup navigasi dalam aplikasi, dan draf tersimpan dibersihkan dengan andal saat submit.
+- **Validasi restore.** Baris yang dipulihkan mempertahankan status flagged dan menolak timestamp tidak valid.
+- **Validasi kalender nyata** untuk tanggal event dan jam buka/tutup.
+- **Tanpa kedip tema** saat reload untuk preferensi gelap atau terang yang tersimpan.
+- **Id form edit unik** per baris hadir, jadi label memfokuskan input yang benar.
+
+### Peningkatan
+
+- **Pilihan kolom tepat.** Mematikan semua kolom export kini mengekspor tanpa kolom form.
+- **Batas editor** sama dengan server: 12 field dan 20 opsi per field pilihan.
+- **Hitung mundur QR** mengikuti tenggat berjangkar server, bukan timer bebas.
+- **Sentuhan privasi.** Halaman verifikasi dan sukses noindex, dan endpoint health hanya melaporkan status dan tipe database.
+
 ## v2.1.1
 
 Perbaikan audit mendalam: pencarian konsisten di semua tempat dan perilaku refresh yang lebih sigap.

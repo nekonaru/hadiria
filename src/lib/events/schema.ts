@@ -57,13 +57,33 @@ export const formFieldSchema = z.object({
   allowOther: z.boolean().optional(),
 })
 
+export function isRealCalendarDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (!match) return false
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  )
+}
+
+export function isValidLocalDateTime(value: string): boolean {
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(value)
+  if (!match) return false
+  const hour = Number(value.slice(11, 13))
+  const minute = Number(value.slice(14, 16))
+  return isRealCalendarDate(match[1]) && hour <= 23 && minute <= 59
+}
+
 export const eventInputSchema = z.object({
   title: z.string().min(3).max(120),
   description: z.string().max(500),
   location: z.string().max(200),
-  eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  openAtLocal: z.string().min(16).max(16),
-  closeAtLocal: z.string().min(16).max(16),
+  eventDate: z.string().refine(isRealCalendarDate, 'Tanggal tidak valid.'),
+  openAtLocal: z.string().refine(isValidLocalDateTime, 'Waktu buka tidak valid.'),
+  closeAtLocal: z.string().refine(isValidLocalDateTime, 'Waktu tutup tidak valid.'),
   qrMode: z.enum(['static', 'dynamic']),
   identityField: z.string().nullable(),
   formSchema: z.array(formFieldSchema).min(1).max(12),
@@ -134,6 +154,7 @@ export function isMultiValue(type: FieldType): boolean {
 
 export function editorErrors(fields: FormField[]): string[] {
   const errors: string[] = []
+  if (fields.length > 12) errors.push('Form maksimal 12 field.')
   fields.forEach((field, index) => {
     const position = `Field ${index + 1}`
     if (!field.label.trim()) errors.push(`${position}: label tidak boleh kosong.`)
@@ -221,7 +242,7 @@ export function validateAnswers(
     if (field.type === 'phone' && !/^[+0-9][0-9\s-]{7,}$/.test(value)) {
       return { ok: false, error: `Field "${field.label}" harus berupa nomor HP yang valid.` }
     }
-    if (field.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    if (field.type === 'date' && !isRealCalendarDate(value)) {
       return { ok: false, error: `Field "${field.label}" harus berupa tanggal yang valid.` }
     }
     if ((field.type === 'select' || field.type === 'radio') && field.options) {

@@ -26,7 +26,8 @@ export default async function DashboardPage({
 }) {
   const user = await requireUser()
   const query = await searchParams
-  const search = typeof query.q === 'string' ? query.q.trim().toLowerCase() : ''
+  const rawSearch = typeof query.q === 'string' ? query.q.trim() : ''
+  const search = rawSearch.toLowerCase()
   const status: Status | undefined =
     query.status === 'open' || query.status === 'closed' || query.status === 'draft'
       ? query.status
@@ -44,9 +45,8 @@ export default async function DashboardPage({
         event.title.toLowerCase().includes(search) ||
         event.location.toLowerCase().includes(search)),
   )
-  const rows = await Promise.all(
-    filtered.map(async (event) => ({ event, count: await store.countAttendances(event.id) })),
-  )
+  const counts = await store.countAttendancesByEvent(filtered.map((event) => event.id))
+  const rows = filtered.map((event) => ({ event, count: counts[event.id] ?? 0 }))
   const sortedRows = [...rows].sort((a, b) => {
     const pinDiff = Number(pinned.has(b.event.id)) - Number(pinned.has(a.event.id))
     if (pinDiff !== 0) return pinDiff
@@ -100,7 +100,7 @@ export default async function DashboardPage({
               className="input"
               style={{ maxWidth: 260 }}
               name="q"
-              defaultValue={search}
+              defaultValue={rawSearch}
               placeholder="Cari nama atau lokasi event"
               aria-label="Cari event"
             />

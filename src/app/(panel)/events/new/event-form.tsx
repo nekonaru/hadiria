@@ -100,7 +100,12 @@ export function EventForm({
     let frame = 0
     try {
       const parsed = JSON.parse(stored) as EventDraft
-      if (Array.isArray(parsed.fields) && parsed.fields.length > 0) {
+      if (
+        Array.isArray(parsed.fields) &&
+        parsed.fields.length > 0 &&
+        parsed.values &&
+        typeof parsed.values === 'object'
+      ) {
         frame = requestAnimationFrame(() => setAvailableDraft(parsed))
       }
     } catch {
@@ -145,15 +150,31 @@ export function EventForm({
   }, [dirty, pending])
 
   useEffect(() => {
-    if (!submittedRef.current || pending || state.error) return
+    // The draft is cleared at submit time. If the server rejects the
+    // submit, mark dirty again so autosave and warnings come back.
+    if (!state.error || !submittedRef.current) return
     submittedRef.current = false
-    setDirty(false)
-    try {
-      localStorage.removeItem(draftKey)
-    } catch {
-      // Ignore storage errors.
+    setDirty(true)
+  }, [state.error])
+
+  useEffect(() => {
+    if (!dirty || pending) return
+    function guardNavigation(event: MouseEvent): void {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const anchor = (event.target as HTMLElement).closest('a[href]')
+      if (!anchor) return
+      const href = anchor.getAttribute('href')
+      if (!href || href.startsWith('#')) return
+      const url = new URL(href, window.location.href)
+      if (url.origin !== window.location.origin) return
+      if (!window.confirm('Perubahan belum disimpan. Tinggalkan halaman?')) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
     }
-  }, [pending, state.error, draftKey])
+    document.addEventListener('click', guardNavigation, true)
+    return () => document.removeEventListener('click', guardNavigation, true)
+  }, [dirty, pending])
 
   function applyDraft(): void {
     if (!availableDraft) return
@@ -163,7 +184,7 @@ export function EventForm({
     setAvailableDraft(null)
     const form = formRef.current
     if (form) {
-      for (const [name, value] of Object.entries(availableDraft.values)) {
+      for (const [name, value] of Object.entries(availableDraft.values ?? {})) {
         const element = form.elements.namedItem(name)
         if (
           (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) &&
@@ -354,6 +375,12 @@ export function EventForm({
         onChange={() => setDirty(true)}
         onSubmit={() => {
           submittedRef.current = true
+          setDirty(false)
+          try {
+            localStorage.removeItem(draftKey)
+          } catch {
+            // Ignore storage errors.
+          }
         }}
       >
         {state.error ? (
@@ -612,6 +639,7 @@ export function EventForm({
                   type="button"
                   className="btn btn-ghost btn-sm"
                   onClick={() => addOption(index)}
+                  disabled={(field.options?.length ?? 0) >= 20}
                 >
                   + Tambah opsi
                 </button>
@@ -670,7 +698,7 @@ export function EventForm({
         ))}
 
         <div className="row mb-2">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={addField}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={addField} disabled={fields.length >= 12}>
             + Tambah field
           </button>
           <button
