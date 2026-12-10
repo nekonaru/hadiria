@@ -230,7 +230,14 @@ export default async function EventPage({
           Untuk peserta yang tidak bisa scan atau HP-nya bermasalah. Tercatat sebagai input
           panitia.
         </p>
-        <ManualForm eventId={event.id} fields={event.formSchema} />
+        <details>
+          <summary className="btn btn-ghost btn-sm" style={{ listStyle: 'none' }}>
+            Buka form manual
+          </summary>
+          <div className="mt-2">
+            <ManualForm eventId={event.id} fields={event.formSchema} />
+          </div>
+        </details>
       </div>
 
       <div className="card">

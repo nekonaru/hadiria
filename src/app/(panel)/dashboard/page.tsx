@@ -51,36 +51,49 @@ export default async function DashboardPage({
       </div>
 
       {events.length > 0 ? (
-        <form method="get" className="row mb-2">
-          <input
-            className="input"
-            style={{ maxWidth: 260 }}
-            name="q"
-            defaultValue={search}
-            placeholder="Cari nama atau lokasi event"
-            aria-label="Cari event"
-          />
-          <select
-            className="select"
-            style={{ maxWidth: 180 }}
-            name="status"
-            defaultValue={status ?? ''}
-            aria-label="Filter status"
-          >
-            <option value="">Semua status</option>
-            <option value="open">Dibuka</option>
-            <option value="draft">Draft</option>
-            <option value="closed">Ditutup</option>
-          </select>
-          <button className="btn btn-navy btn-sm" type="submit">
-            Filter
-          </button>
-          {search || status ? (
-            <Link className="btn btn-ghost btn-sm" href="/dashboard">
-              Reset
-            </Link>
-          ) : null}
-        </form>
+        <>
+          <div className="chip-row">
+            {[
+              { label: 'Semua', value: undefined },
+              { label: 'Dibuka', value: 'open' as const },
+              { label: 'Draft', value: 'draft' as const },
+              { label: 'Ditutup', value: 'closed' as const },
+            ].map((chip) => {
+              const params = new URLSearchParams()
+              if (search) params.set('q', search)
+              if (chip.value) params.set('status', chip.value)
+              const href = params.toString() ? `/dashboard?${params.toString()}` : '/dashboard'
+              return (
+                <Link
+                  key={chip.label}
+                  className={`chip ${status === chip.value ? 'chip-active' : ''}`}
+                  href={href}
+                >
+                  {chip.label}
+                </Link>
+              )
+            })}
+          </div>
+          <form method="get" className="row mb-2">
+            <input
+              className="input"
+              style={{ maxWidth: 260 }}
+              name="q"
+              defaultValue={search}
+              placeholder="Cari nama atau lokasi event"
+              aria-label="Cari event"
+            />
+            {status ? <input type="hidden" name="status" value={status} /> : null}
+            <button className="btn btn-navy btn-sm" type="submit">
+              Cari
+            </button>
+            {search || status ? (
+              <Link className="btn btn-ghost btn-sm" href="/dashboard">
+                Reset
+              </Link>
+            ) : null}
+          </form>
+        </>
       ) : null}
 
       {events.length === 0 ? (

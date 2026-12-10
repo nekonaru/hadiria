@@ -2,6 +2,33 @@
 
 All notable changes to this project are documented in this file.
 
+## v1.5.0
+
+A design refresh: design tokens, dark mode, motion and a smoother participant flow.
+
+### New features
+
+- **Automatic dark mode.** Follows the system theme, with a manual toggle that is remembered.
+- **Motion system.** Page and row transitions, an animated success check, a counting QR total, a progress ring for the rotating QR, toast and skeleton animations, all respecting reduced motion.
+- **Projector polish.** The QR screen shows the last attendee and a countdown ring.
+- **Sticky action.** The participant submit button stays reachable on mobile.
+- **Better blocked state.** The participant page explains the problem and offers a reload.
+
+### Improvements
+
+- **Design tokens.** Spacing, radius, elevation and status colors are centralized.
+- **Fluid typography.** Headings scale with the screen.
+- **Accessible contrast.** Dark mode status colors were reworked; Lighthouse accessibility is 1.0 on login and dashboard in both themes.
+- **Filter chips.** The dashboard status filter is one tap away.
+- **Collapsible manual form.** The event page is shorter.
+- **Active navigation.** The current page is marked.
+- **Robots file.** Private routes are excluded from indexing.
+- **Axe in E2E.** Accessibility violations now fail the test suite.
+
+### Usage
+
+Same as before: `npm install`, `npm run seed`, `npm run dev`.
+
 ## v1.4.0
 
 Deeper integration, a smoother native feel, and audit fixes.

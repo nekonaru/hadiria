@@ -28,12 +28,20 @@ export default async function ScreenPage({ params }: { params: Promise<{ id: str
   const url = token ? `${origin}/a/${event.id}?t=${encodeURIComponent(token)}` : `${origin}/a/${event.id}`
   const svg = await renderQrSvg(url)
   const count = await store.countAttendances(id)
+  const latest = await store.listAttendances(id, { limit: 1 })
 
   return (
     <QrScreen
       eventId={event.id}
       eventTitle={event.title}
-      initial={{ svg, url, count, secondsLeft: secondsLeftInSlot(), dynamic }}
+      initial={{
+        svg,
+        url,
+        count,
+        secondsLeft: secondsLeftInSlot(),
+        dynamic,
+        lastName: latest[0]?.displayName ?? null,
+      }}
     />
   )
 }

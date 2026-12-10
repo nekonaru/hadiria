@@ -112,6 +112,8 @@
 | **Bisa di-install (PWA)** | Tambah ke home screen, jendela standalone, ikon aplikasi dan manifest |
 | **Halaman offline** | Halaman tersimpan yang menjelaskan absen butuh internet |
 | **Terasa native** | Safe area, target sentuh 44 px, fokus terlihat, dukungan reduced motion, state loading dan error |
+| **Mode gelap** | Mengikuti tema sistem, atau ganti manual dan pilihannya diingat |
+| **Animasi halus** | Animasi halaman, baris, toast dan sukses yang menghormati reduced motion |
 | **Tombol install** | Tombol install di halaman peserta saat browser mendukung |
 | **Mode proyektor** | Layar QR menjaga layar tetap menyala dan bisa layar penuh |
 | **Status koneksi** | Layar QR menampilkan saat menyambung ulang, halaman peserta memperingatkan saat offline |

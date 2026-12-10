@@ -2,6 +2,33 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v1.5.0
+
+Pembaruan desain: design token, mode gelap, animasi dan alur peserta yang lebih mulus.
+
+### Fitur baru
+
+- **Mode gelap otomatis.** Mengikuti tema sistem, dengan toggle manual yang diingat.
+- **Sistem animasi.** Transisi halaman dan baris, centang sukses beranimasi, angka hadir berjalan, progress ring untuk QR berputar, animasi toast dan skeleton, semuanya menghormati reduced motion.
+- **Polish mode proyektor.** Layar QR menampilkan peserta terakhir dan ring hitung mundur.
+- **Aksi sticky.** Tombol kirim peserta tetap terjangkau di mobile.
+- **State blocked lebih jelas.** Halaman peserta menjelaskan masalahnya dan menyediakan tombol muat ulang.
+
+### Peningkatan
+
+- **Design token.** Spasi, radius, elevasi dan warna status terpusat.
+- **Tipografi fluid.** Judul menyesuaikan ukuran layar.
+- **Kontras aksesibel.** Warna status mode gelap dirombak; Lighthouse aksesibilitas 1.0 di login dan dashboard pada kedua tema.
+- **Chip filter.** Filter status dashboard cukup satu ketukan.
+- **Form manual bisa dilipat.** Halaman event lebih pendek.
+- **Navigasi aktif.** Halaman yang sedang dibuka ditandai.
+- **File robots.** Rute privat dikecualikan dari indeks.
+- **Axe di E2E.** Pelanggaran aksesibilitas sekarang menggagalkan test.
+
+### Penggunaan
+
+Sama seperti sebelumnya: `npm install`, `npm run seed`, `npm run dev`.
+
 ## v1.4.0
 
 Integrasi lebih dalam, terasa lebih native, dan perbaikan dari audit.

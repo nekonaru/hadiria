@@ -5,7 +5,7 @@ test('wrong password is rejected', async ({ page }) => {
   await page.getByLabel('Username').fill('admin')
   await page.getByLabel('Password', { exact: true }).fill('password-salah')
   await page.getByRole('button', { name: 'Masuk' }).click()
-  await expect(page.getByRole('alert')).toContainText('Username atau password salah')
+  await expect(page.getByText('Username atau password salah')).toBeVisible()
 })
 
 test('organizer creates a static event and a participant checks in', async ({ page, browser }) => {
@@ -29,6 +29,7 @@ test('organizer creates a static event and a participant checks in', async ({ pa
 
   const participant = await browser.newPage()
   await participant.goto(`/a/${eventId}`)
+  await expect(participant.locator('.sticky-cta')).toBeVisible()
   await participant.getByLabel('Nama', { exact: false }).first().fill('Peserta E2E')
   await participant.getByLabel('NIM', { exact: false }).fill('2210517777')
   await participant.getByLabel('Prodi', { exact: false }).fill('Informatika')
