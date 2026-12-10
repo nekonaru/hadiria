@@ -1,0 +1,103 @@
+import type { FormField } from '@/lib/db/types'
+
+interface Props {
+  field: FormField
+  namePrefix?: string
+}
+
+export function FormFieldInput({ field, namePrefix = '' }: Props) {
+  const name = `${namePrefix}${field.key}`
+  const id = name
+  const helpId = field.help ? `${id}-help` : undefined
+  const label = (
+    <>
+      {field.label}
+      {field.required ? ' *' : ''}
+    </>
+  )
+
+  if (field.type === 'radio' || field.type === 'checkbox') {
+    return (
+      <fieldset className="choice-group field">
+        <legend className="label">{label}</legend>
+        {(field.options ?? []).map((option) => (
+          <label className="choice-row" key={option}>
+            <input
+              type={field.type === 'radio' ? 'radio' : 'checkbox'}
+              name={name}
+              value={option}
+              required={field.required && field.type === 'radio'}
+            />
+            {option}
+          </label>
+        ))}
+        {field.help ? (
+          <span className="field-hint" id={helpId}>
+            {field.help}
+          </span>
+        ) : null}
+      </fieldset>
+    )
+  }
+
+  return (
+    <div className="field">
+      <label className="label" htmlFor={id}>
+        {label}
+      </label>
+      {field.type === 'textarea' ? (
+        <textarea
+          className="textarea"
+          id={id}
+          name={name}
+          required={field.required}
+          maxLength={1000}
+          placeholder={field.placeholder}
+          aria-describedby={helpId}
+        />
+      ) : field.type === 'select' ? (
+        <select
+          className="select"
+          id={id}
+          name={name}
+          required={field.required}
+          defaultValue=""
+          aria-describedby={helpId}
+        >
+          <option value="">Pilih...</option>
+          {(field.options ?? []).map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <input
+          className="input"
+          id={id}
+          name={name}
+          required={field.required}
+          type={
+            field.type === 'email'
+              ? 'email'
+              : field.type === 'phone'
+                ? 'tel'
+                : field.type === 'date'
+                  ? 'date'
+                  : 'text'
+          }
+          inputMode={field.type === 'number' ? 'numeric' : undefined}
+          pattern={field.pattern}
+          placeholder={field.placeholder}
+          maxLength={200}
+          aria-describedby={helpId}
+        />
+      )}
+      {field.help ? (
+        <span className="field-hint" id={helpId}>
+          {field.help}
+        </span>
+      ) : null}
+    </div>
+  )
+}

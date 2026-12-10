@@ -2,6 +2,28 @@
 
 All notable changes to this project are documented in this file.
 
+## v1.1.0
+
+Richer forms: more field types, six templates and a friendlier editor.
+
+### New features
+
+- **More field types.** Long text, multiple choice, checkboxes and date, next to text, number, email, phone and dropdown.
+- **Six templates.** Attendance, guest book, seminar, organization meeting, class and competition.
+- **Options editor.** Edit each choice option in its own input, add or remove options.
+- **Duplicate field.** Clone a field with a new key in one click.
+- **Help text.** Add a short hint under any field, shown to the participant.
+- **Live preview.** See the participant form as it will render before opening the event.
+- **Editor validation.** The save button stays disabled while labels or options are invalid.
+
+### Improvements
+
+- **Shared field renderer.** The participant form and the manual check-in form now use the same component.
+
+### Usage
+
+Same as before: `npm install`, `npm run seed`, `npm run dev`.
+
 ## v1.0.0
 
 Hadiria v1.0.0 brings QR attendance and a configurable guest book to campus events.

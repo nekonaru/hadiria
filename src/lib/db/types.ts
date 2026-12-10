@@ -9,7 +9,16 @@ export interface User {
   createdAt: string
 }
 
-export type FieldType = 'text' | 'number' | 'email' | 'phone' | 'select'
+export type FieldType =
+  | 'text'
+  | 'textarea'
+  | 'number'
+  | 'email'
+  | 'phone'
+  | 'select'
+  | 'radio'
+  | 'checkbox'
+  | 'date'
 
 export interface FormField {
   key: string
@@ -19,6 +28,7 @@ export interface FormField {
   options?: string[]
   pattern?: string
   placeholder?: string
+  help?: string
 }
 
 export type EventStatus = 'draft' | 'open' | 'closed'

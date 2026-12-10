@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState, useEffect, useRef } from 'react'
+import { FormFieldInput } from '@/components/form-field-input'
 import { attendAction, type AttendState } from '@/lib/actions/attend'
 import type { FormField } from '@/lib/db/types'
 
@@ -11,6 +12,8 @@ interface Props {
   fields: FormField[]
   ticket: string
 }
+
+type FieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 
 export function AttendForm({ eventId, fields, ticket }: Props) {
   const boundAction = attendAction.bind(null, eventId)
@@ -23,25 +26,42 @@ export function AttendForm({ eventId, fields, ticket }: Props) {
     if (!form) return
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}') as Record<string, string>
-      for (const [key, value] of Object.entries(saved)) {
-        const element = form.elements.namedItem(key)
-        if (element instanceof HTMLInputElement || element instanceof HTMLSelectElement) {
-          element.value = value
+      for (const field of fields) {
+        const value = saved[field.key]
+        if (!value) continue
+        const elements = form.querySelectorAll<FieldElement>(`[name="${field.key}"]`)
+        const first = elements[0]
+        if (!first) continue
+        if (first instanceof HTMLInputElement && first.type === 'checkbox') {
+          const values = value.split(', ')
+          elements.forEach((element) => {
+            if (element instanceof HTMLInputElement) element.checked = values.includes(element.value)
+          })
+        } else {
+          first.value = value
         }
       }
     } catch {
       // Ignore broken local data.
     }
-  }, [storageKey])
+  }, [fields, storageKey])
 
   function rememberAnswers(): void {
     const form = formRef.current
     if (!form) return
     const values: Record<string, string> = {}
     for (const field of fields) {
-      const element = form.elements.namedItem(field.key)
-      if (element instanceof HTMLInputElement || element instanceof HTMLSelectElement) {
-        values[field.key] = element.value
+      const elements = form.querySelectorAll<FieldElement>(`[name="${field.key}"]`)
+      const first = elements[0]
+      if (!first) continue
+      if (first instanceof HTMLInputElement && first.type === 'checkbox') {
+        values[field.key] = [...elements]
+          .filter((element): element is HTMLInputElement => element instanceof HTMLInputElement)
+          .filter((element) => element.checked)
+          .map((element) => element.value)
+          .join(', ')
+      } else {
+        values[field.key] = first.value
       }
     }
     try {
@@ -60,40 +80,7 @@ export function AttendForm({ eventId, fields, ticket }: Props) {
         </div>
       ) : null}
       {fields.map((field) => (
-        <div className="field" key={field.key}>
-          <label className="label" htmlFor={field.key}>
-            {field.label}
-            {field.required ? ' *' : ''}
-          </label>
-          {field.type === 'select' ? (
-            <select
-              className="select"
-              id={field.key}
-              name={field.key}
-              required={field.required}
-              defaultValue=""
-            >
-              <option value="">Pilih...</option>
-              {(field.options ?? []).map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              className="input"
-              id={field.key}
-              name={field.key}
-              required={field.required}
-              type={field.type === 'email' ? 'email' : field.type === 'phone' ? 'tel' : 'text'}
-              inputMode={field.type === 'number' ? 'numeric' : undefined}
-              pattern={field.pattern}
-              placeholder={field.placeholder}
-              maxLength={200}
-            />
-          )}
-        </div>
+        <FormFieldInput key={field.key} field={field} />
       ))}
       <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={pending}>
         {pending ? 'Mengirim...' : 'Absen Sekarang'}
