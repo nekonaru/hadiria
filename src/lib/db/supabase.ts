@@ -3,6 +3,7 @@ import { DuplicateIdentityError, isUniqueViolation, toDatabaseError } from './er
 import { toEventPatch, toEventRow, toUserRow } from './supabase-mapping'
 import {
   Attendance,
+  AttendancePatch,
   EventPatch,
   EventRecord,
   FormField,
@@ -88,6 +89,20 @@ class SupabaseStore implements Store {
     const { data, error } = await this.client.from('users').select('*').eq('id', id).maybeSingle()
     if (error) fail(error)
     return data ? mapUser(data) : null
+  }
+
+  async listUsers(): Promise<User[]> {
+    const { data, error } = await this.client.from('users').select('*').order('created_at')
+    if (error) fail(error)
+    return (data ?? []).map(mapUser)
+  }
+
+  async updateUserPassword(id: string, passwordHash: string): Promise<void> {
+    const { error } = await this.client
+      .from('users')
+      .update({ password_hash: passwordHash })
+      .eq('id', id)
+    if (error) fail(error)
   }
 
   async deleteUser(id: string): Promise<void> {
@@ -185,9 +200,34 @@ class SupabaseStore implements Store {
       .order('checked_in_at', { ascending: false })
       .limit(limit)
     if (options.before) query = query.lt('checked_in_at', options.before)
+    if (options.method) query = query.eq('method', options.method)
+    if (options.search) {
+      const term = options.search.replace(/[,()]/g, ' ').trim()
+      if (term) query = query.or(`display_name.ilike.%${term}%,identity_value.ilike.%${term}%`)
+    }
     const { data, error } = await query
     if (error) fail(error)
     return (data ?? []).map(mapAttendance)
+  }
+
+  async deleteAttendance(id: string): Promise<void> {
+    const { error } = await this.client.from('attendances').delete().eq('id', id)
+    if (error) fail(error)
+  }
+
+  async updateAttendance(id: string, patch: AttendancePatch): Promise<Attendance | null> {
+    const { data, error } = await this.client
+      .from('attendances')
+      .update({
+        data: patch.data,
+        display_name: patch.displayName,
+        identity_value: patch.identityValue,
+      })
+      .eq('id', id)
+      .select()
+      .maybeSingle()
+    if (error) fail(error)
+    return data ? mapAttendance(data) : null
   }
 
   async countAttendances(eventId: string): Promise<number> {

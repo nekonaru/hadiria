@@ -99,6 +99,8 @@ export interface Store {
   findUserByUsername(username: string): Promise<User | null>
   findUserById(id: string): Promise<User | null>
   countUsers(): Promise<number>
+  listUsers(): Promise<User[]>
+  updateUserPassword(id: string, passwordHash: string): Promise<void>
   deleteUser(id: string): Promise<void>
   createEvent(input: NewEvent): Promise<EventRecord>
   getEvent(id: string): Promise<EventRecord | null>
@@ -108,9 +110,19 @@ export interface Store {
   createAttendance(input: NewAttendance): Promise<Attendance>
   listAttendances(eventId: string, options?: ListOptions): Promise<Attendance[]>
   countAttendances(eventId: string): Promise<number>
+  deleteAttendance(id: string): Promise<void>
+  updateAttendance(id: string, patch: AttendancePatch): Promise<Attendance | null>
+}
+
+export interface AttendancePatch {
+  data: Record<string, string>
+  displayName: string
+  identityValue: string | null
 }
 
 export interface ListOptions {
   limit?: number
   before?: string
+  search?: string
+  method?: AttendanceMethod
 }

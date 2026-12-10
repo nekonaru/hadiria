@@ -6,6 +6,7 @@ import { getEnv } from '../env'
 import { DuplicateIdentityError, isUniqueViolation, toDatabaseError } from './errors'
 import {
   Attendance,
+  AttendancePatch,
   EventPatch,
   EventRecord,
   FormField,
@@ -162,6 +163,15 @@ class SqliteStore implements Store {
     return row ? mapUser(row) : null
   }
 
+  async listUsers(): Promise<User[]> {
+    const rows = openDb().prepare('SELECT * FROM users ORDER BY created_at ASC').all() as Row[]
+    return rows.map(mapUser)
+  }
+
+  async updateUserPassword(id: string, passwordHash: string): Promise<void> {
+    openDb().prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, id)
+  }
+
   async deleteUser(id: string): Promise<void> {
     openDb().prepare('DELETE FROM users WHERE id = ?').run(id)
   }
@@ -289,18 +299,43 @@ class SqliteStore implements Store {
   }
 
   async listAttendances(eventId: string, options: ListOptions = {}): Promise<Attendance[]> {
-    const limit = options.limit ?? 50
-    const statement = options.before
-      ? openDb()
-          .prepare(
-            'SELECT * FROM attendances WHERE event_id = ? AND checked_in_at < ? ORDER BY checked_in_at DESC LIMIT ?',
-          )
-      : openDb()
-          .prepare('SELECT * FROM attendances WHERE event_id = ? ORDER BY checked_in_at DESC LIMIT ?')
-    const rows = (options.before
-      ? statement.all(eventId, options.before, limit)
-      : statement.all(eventId, limit)) as Row[]
+    const conditions = ['event_id = ?']
+    const values: (string | number)[] = [eventId]
+    if (options.before) {
+      conditions.push('checked_in_at < ?')
+      values.push(options.before)
+    }
+    if (options.method) {
+      conditions.push('method = ?')
+      values.push(options.method)
+    }
+    if (options.search) {
+      conditions.push('(display_name LIKE ? OR identity_value LIKE ? OR data LIKE ?)')
+      const like = `%${options.search}%`
+      values.push(like, like, like)
+    }
+    values.push(options.limit ?? 50)
+    const rows = openDb()
+      .prepare(
+        `SELECT * FROM attendances WHERE ${conditions.join(' AND ')} ORDER BY checked_in_at DESC LIMIT ?`,
+      )
+      .all(...values) as Row[]
     return rows.map(mapAttendance)
+  }
+
+  async deleteAttendance(id: string): Promise<void> {
+    openDb().prepare('DELETE FROM attendances WHERE id = ?').run(id)
+  }
+
+  async updateAttendance(id: string, patch: AttendancePatch): Promise<Attendance | null> {
+    const connection = openDb()
+    connection
+      .prepare('UPDATE attendances SET data = ?, display_name = ?, identity_value = ? WHERE id = ?')
+      .run(JSON.stringify(patch.data), patch.displayName, patch.identityValue, id)
+    const row = connection.prepare('SELECT * FROM attendances WHERE id = ?').get(id) as
+      | Row
+      | undefined
+    return row ? mapAttendance(row) : null
   }
 
   async countAttendances(eventId: string): Promise<number> {

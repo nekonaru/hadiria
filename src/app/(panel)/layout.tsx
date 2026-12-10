@@ -17,6 +17,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           <nav className="app-nav">
             <Link href="/dashboard">Dashboard</Link>
             <Link href="/events/new">Buat Event</Link>
+            <Link href="/account">Akun</Link>
+            {user.role === 'admin' ? <Link href="/users">Pengguna</Link> : null}
           </nav>
           <div className="header-user">
             <span>{user.name}</span>

@@ -8,6 +8,7 @@ import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
 import { appUrl } from '@/lib/env'
 import { formatDate, formatDateTime, formatTime } from '@/lib/shared/format'
+import { AttendanceActions } from './attendance-actions'
 import { ManualForm } from './manual-form'
 
 export const metadata: Metadata = {
@@ -16,16 +17,48 @@ export const metadata: Metadata = {
 
 const STATUS_LABEL = { draft: 'Draft', open: 'Dibuka', closed: 'Ditutup' } as const
 
-export default async function EventPage({ params }: { params: Promise<{ id: string }> }) {
+const hourFormatter = new Intl.DateTimeFormat('id-ID', {
+  hour: '2-digit',
+  timeZone: 'Asia/Jakarta',
+})
+
+export default async function EventPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ q?: string; method?: string }>
+}) {
   const { id } = await params
+  const query = await searchParams
   const user = await requireUser()
   const store = getStore()
   const event = await store.getEvent(id)
   if (!event || (event.createdBy !== user.id && user.role !== 'admin')) notFound()
 
-  const attendances = await store.listAttendances(id, { limit: 100 })
+  const search = typeof query.q === 'string' ? query.q.trim() : ''
+  const method = query.method === 'qr' || query.method === 'manual' ? query.method : undefined
+  const filterParams = new URLSearchParams()
+  if (search) filterParams.set('q', search)
+  if (method) filterParams.set('method', method)
+  const filterSuffix = filterParams.toString() ? `?${filterParams}` : ''
+
+  const attendances = await store.listAttendances(id, {
+    limit: 100,
+    search: search || undefined,
+    method,
+  })
   const total = await store.countAttendances(id)
   const flagged = attendances.filter((attendance) => attendance.flagged).length
+  const statsRows = search || method ? await store.listAttendances(id, { limit: 1000 }) : attendances
+  const perHour = new Map<string, number>()
+  for (const attendance of statsRows) {
+    const hour = hourFormatter.format(new Date(attendance.checkedInAt))
+    perHour.set(hour, (perHour.get(hour) ?? 0) + 1)
+  }
+  const hours = [...perHour.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+  const maxHour = Math.max(1, ...hours.map(([, count]) => count))
+
   const headerStore = await headers()
   const origin =
     appUrl() ?? `${headerStore.get('x-forwarded-proto') ?? 'http'}://${headerStore.get('host')}`
@@ -49,8 +82,19 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
           <Link className="btn btn-navy" href={`/events/${event.id}/screen`}>
             Layar QR
           </Link>
-          <a className="btn btn-ghost" href={`/events/${event.id}/export.csv`}>
+          <Link className="btn btn-ghost" href={`/events/${event.id}/edit`}>
+            Edit
+          </Link>
+          {event.qrMode === 'static' ? (
+            <a className="btn btn-ghost" href={`/events/${event.id}/poster`}>
+              Poster QR
+            </a>
+          ) : null}
+          <a className="btn btn-ghost" href={`/events/${event.id}/export.csv${filterSuffix}`}>
             Export CSV
+          </a>
+          <a className="btn btn-ghost" href={`/events/${event.id}/export.xlsx${filterSuffix}`}>
+            Excel
           </a>
         </div>
       </div>
@@ -83,6 +127,23 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
       </div>
+
+      {hours.length > 0 ? (
+        <div className="card mb-2">
+          <h3>Kehadiran per jam</h3>
+          <div className="bar-chart">
+            {hours.map(([hour, count]) => (
+              <div className="bar-row" key={hour}>
+                <span className="bar-label">{hour}</span>
+                <span className="bar-track">
+                  <span className="bar-fill" style={{ width: `${(count / maxHour) * 100}%` }} />
+                </span>
+                <span className="bar-count">{count}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       <div className="card mb-2">
         <div className="row row-between">
@@ -134,45 +195,91 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
       </div>
 
       <div className="card">
-        <h3>Daftar hadir terbaru</h3>
+        <div className="row row-between mb-1">
+          <h3 className="mb-0">Daftar hadir</h3>
+          <form method="get" className="row" style={{ gap: 8 }}>
+            <input
+              className="input"
+              style={{ maxWidth: 220 }}
+              name="q"
+              defaultValue={search}
+              placeholder="Cari nama atau NIM"
+              aria-label="Cari peserta"
+            />
+            <select
+              className="select"
+              style={{ maxWidth: 160 }}
+              name="method"
+              defaultValue={method ?? ''}
+              aria-label="Filter metode"
+            >
+              <option value="">Semua metode</option>
+              <option value="qr">QR</option>
+              <option value="manual">Manual</option>
+            </select>
+            <button className="btn btn-navy btn-sm" type="submit">
+              Filter
+            </button>
+            {search || method ? (
+              <Link className="btn btn-ghost btn-sm" href={`/events/${event.id}`}>
+                Reset
+              </Link>
+            ) : null}
+          </form>
+        </div>
         {attendances.length === 0 ? (
-          <p className="empty">Belum ada yang absen.</p>
+          <p className="empty">
+            {search || method ? 'Tidak ada data yang cocok dengan filter.' : 'Belum ada yang absen.'}
+          </p>
         ) : (
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Waktu</th>
-                  <th>Nama</th>
-                  <th>Metode</th>
-                  <th>Data</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {attendances.map((attendance) => (
-                  <tr key={attendance.id}>
-                    <td className="nowrap">{formatDateTime(attendance.checkedInAt)}</td>
-                    <td>{attendance.displayName}</td>
-                    <td>{attendance.method === 'manual' ? 'Manual' : 'QR'}</td>
-                    <td className="small muted">
-                      {event.formSchema
-                        .map((field) => attendance.data[field.key])
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </td>
-                    <td>
-                      {attendance.flagged ? (
-                        <span className="pill pill-flag">Cek</span>
-                      ) : (
-                        <span className="muted small">-</span>
-                      )}
-                    </td>
+          <>
+            <p className="muted small">
+              Menampilkan {attendances.length} dari {total} baris.
+            </p>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Nama</th>
+                    <th>Metode</th>
+                    <th>Data</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {attendances.map((attendance) => (
+                    <tr key={attendance.id}>
+                      <td className="nowrap">{formatDateTime(attendance.checkedInAt)}</td>
+                      <td>{attendance.displayName}</td>
+                      <td>{attendance.method === 'manual' ? 'Manual' : 'QR'}</td>
+                      <td className="small muted">
+                        {event.formSchema
+                          .map((field) => attendance.data[field.key])
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </td>
+                      <td>
+                        {attendance.flagged ? (
+                          <span className="pill pill-flag">Cek</span>
+                        ) : (
+                          <span className="muted small">-</span>
+                        )}
+                      </td>
+                      <td>
+                        <AttendanceActions
+                          eventId={event.id}
+                          attendance={attendance}
+                          fields={event.formSchema}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </>

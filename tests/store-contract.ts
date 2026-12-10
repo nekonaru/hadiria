@@ -157,6 +157,57 @@ export function runStoreContract(name: string, store: Store): void {
       expect(ids.size).toBe(3)
     })
 
+    it('lists users and updates a password hash', async () => {
+      const users = await store.listUsers()
+      expect(users.some((user) => user.id === userId)).toBe(true)
+      await store.updateUserPassword(userId, 'scrypt:aa:bb')
+      expect((await store.findUserById(userId))?.passwordHash).toBe('scrypt:aa:bb')
+    })
+
+    it('filters attendances by method and search', async () => {
+      const event = await makeEvent()
+      await store.createAttendance({
+        eventId: event.id,
+        data: { nama: 'Alpha', nim: '55500001' },
+        displayName: 'Alpha',
+        identityValue: '55500001',
+        method: 'qr',
+      })
+      await store.createAttendance({
+        eventId: event.id,
+        data: { nama: 'Beta', nim: '55500002' },
+        displayName: 'Beta',
+        identityValue: '55500002',
+        method: 'manual',
+      })
+      const manual = await store.listAttendances(event.id, { method: 'manual' })
+      expect(manual.map((row) => row.displayName)).toEqual(['Beta'])
+      const byName = await store.listAttendances(event.id, { search: 'Alpha' })
+      expect(byName.map((row) => row.displayName)).toEqual(['Alpha'])
+      const byIdentity = await store.listAttendances(event.id, { search: '55500002' })
+      expect(byIdentity).toHaveLength(1)
+    })
+
+    it('updates and deletes a single attendance', async () => {
+      const event = await makeEvent()
+      const row = await store.createAttendance({
+        eventId: event.id,
+        data: { nama: 'Lama', nim: '44400001' },
+        displayName: 'Lama',
+        identityValue: '44400001',
+        method: 'qr',
+      })
+      const updated = await store.updateAttendance(row.id, {
+        data: { nama: 'Baru', nim: '44400002' },
+        displayName: 'Baru',
+        identityValue: '44400002',
+      })
+      expect(updated?.displayName).toBe('Baru')
+      expect(updated?.identityValue).toBe('44400002')
+      await store.deleteAttendance(row.id)
+      expect(await store.countAttendances(event.id)).toBe(0)
+    })
+
     it('deletes an event with its attendances', async () => {
       const event = await makeEvent()
       await store.createAttendance({

@@ -8,6 +8,8 @@ const envSchema = z.object({
   SUPABASE_SECRET_KEY: z.string().min(1).optional(),
   DATABASE_FILE: z.string().min(1).optional(),
   NEXT_PUBLIC_APP_URL: z.string().min(1).optional(),
+  UPSTASH_REDIS_REST_URL: z.string().min(1).optional(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
 })
 
 export type Env = z.infer<typeof envSchema>
