@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { InstallPrompt } from '@/components/install-prompt'
 import { getStore } from '@/lib/db'
 import { formatDate, formatTime } from '@/lib/shared/format'
 import { makeTicket } from '@/lib/qr/ticket'
@@ -68,6 +69,9 @@ export default async function AttendPage({
           </div>
         )}
         <p className="muted small center mt-2">Hadiria · absensi QR kegiatan kampus</p>
+        <div className="center">
+          <InstallPrompt />
+        </div>
       </div>
     </main>
   )
