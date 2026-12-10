@@ -7,7 +7,12 @@ import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
 import { DuplicateIdentityError } from '@/lib/db/errors'
 import { EventRecord, User } from '@/lib/db/types'
-import { displayNameFor, eventInputSchema, readAnswers, validateAnswers } from '@/lib/events/schema'
+import {
+  displayNameFor,
+  parseEventFormData,
+  readAnswers,
+  validateAnswers,
+} from '@/lib/events/schema'
 import { fromWibInputValue } from '@/lib/shared/format'
 
 export interface EventFormState {
@@ -32,38 +37,9 @@ export async function createEventAction(
   formData: FormData,
 ): Promise<EventFormState> {
   const user = await requireUser()
-
-  let formSchema: unknown
-  try {
-    formSchema = JSON.parse(String(formData.get('formSchema') ?? '[]'))
-  } catch {
-    return { error: 'Susunan form tidak valid. Coba muat ulang halaman.' }
-  }
-
-  const parsed = eventInputSchema.safeParse({
-    title: String(formData.get('title') ?? '').trim(),
-    description: String(formData.get('description') ?? '').trim(),
-    location: String(formData.get('location') ?? '').trim(),
-    eventDate: String(formData.get('eventDate') ?? ''),
-    openAtLocal: String(formData.get('openAt') ?? ''),
-    closeAtLocal: String(formData.get('closeAt') ?? ''),
-    qrMode: String(formData.get('qrMode') ?? 'static'),
-    identityField: formData.get('identityField') ? String(formData.get('identityField')) : null,
-    formSchema,
-  })
-
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0]
-    return { error: `Isian belum valid: ${issue?.path.join('.')} ${issue?.message}`.trim() }
-  }
-
-  const input = parsed.data
-  if (new Date(input.openAtLocal) >= new Date(input.closeAtLocal)) {
-    return { error: 'Jam tutup harus setelah jam buka.' }
-  }
-  if (input.identityField && !input.formSchema.some((field) => field.key === input.identityField)) {
-    return { error: 'Field identitas harus salah satu field di form.' }
-  }
+  const parsed = parseEventFormData(formData)
+  if (!parsed.ok) return { error: parsed.error }
+  const input = parsed.value
 
   const event = await getStore().createEvent({
     title: input.title,
@@ -82,6 +58,34 @@ export async function createEventAction(
 
   revalidatePath('/dashboard')
   redirect(`/events/${event.id}`)
+}
+
+export async function updateEventAction(
+  eventId: string,
+  _prev: EventFormState,
+  formData: FormData,
+): Promise<EventFormState> {
+  const owned = await loadOwnedEvent(eventId)
+  if (!owned) return { error: 'Event tidak ditemukan.' }
+  const parsed = parseEventFormData(formData)
+  if (!parsed.ok) return { error: parsed.error }
+  const input = parsed.value
+
+  await getStore().updateEvent(eventId, {
+    title: input.title,
+    description: input.description,
+    location: input.location,
+    eventDate: input.eventDate,
+    openAt: fromWibInputValue(input.openAtLocal),
+    closeAt: fromWibInputValue(input.closeAtLocal),
+    qrMode: input.qrMode,
+    formSchema: input.formSchema,
+    identityField: input.identityField,
+  })
+
+  revalidatePath('/dashboard')
+  revalidatePath(`/events/${eventId}`)
+  redirect(`/events/${eventId}`)
 }
 
 export async function setEventStatusAction(formData: FormData): Promise<void> {
@@ -112,7 +116,10 @@ export async function manualAttendanceAction(
   if (!owned) return { error: 'Event tidak ditemukan.' }
   const { user, event } = owned
 
-  const checked = validateAnswers(event.formSchema, readAnswers(event.formSchema, formData, 'f_'))
+  const checked = validateAnswers(
+    event.formSchema,
+    readAnswers(event.formSchema, formData, 'f_'),
+  )
   if (!checked.ok) return { error: checked.error }
 
   const displayName = displayNameFor(event.formSchema, checked.data)
@@ -136,4 +143,49 @@ export async function manualAttendanceAction(
 
   revalidatePath(`/events/${event.id}`)
   return { success: `${displayName} ditandai hadir.` }
+}
+
+export async function deleteAttendanceAction(formData: FormData): Promise<void> {
+  const attendanceId = String(formData.get('attendanceId') ?? '')
+  const eventId = String(formData.get('eventId') ?? '')
+  const owned = await loadOwnedEvent(eventId)
+  if (!owned || !attendanceId) return
+  await getStore().deleteAttendance(attendanceId)
+  revalidatePath(`/events/${eventId}`)
+}
+
+export async function updateAttendanceAction(
+  _prev: ManualState,
+  formData: FormData,
+): Promise<ManualState> {
+  const attendanceId = String(formData.get('attendanceId') ?? '')
+  const eventId = String(formData.get('eventId') ?? '')
+  const owned = await loadOwnedEvent(eventId)
+  if (!owned || !attendanceId) return { error: 'Data tidak ditemukan.' }
+  const { event } = owned
+
+  const checked = validateAnswers(
+    event.formSchema,
+    readAnswers(event.formSchema, formData, 'e_'),
+  )
+  if (!checked.ok) return { error: checked.error }
+
+  const displayName = displayNameFor(event.formSchema, checked.data)
+  const identityValue = event.identityField ? checked.data[event.identityField] ?? null : null
+
+  try {
+    await getStore().updateAttendance(attendanceId, {
+      data: checked.data,
+      displayName,
+      identityValue,
+    })
+  } catch (error) {
+    if (error instanceof DuplicateIdentityError) {
+      return { error: `Identitas itu sudah dipakai baris lain di event ini.` }
+    }
+    return { error: 'Gagal memperbarui. Coba lagi.' }
+  }
+
+  revalidatePath(`/events/${eventId}`)
+  return { success: `Data ${displayName} diperbarui.` }
 }

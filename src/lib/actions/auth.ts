@@ -20,7 +20,7 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
 
   const headerStore = await headers()
   const ip = headerStore.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local'
-  const limit = rateLimit(`login:${ip}:${username}`, 8, 60_000)
+  const limit = await rateLimit(`login:${ip}:${username}`, 8, 60_000)
   if (!limit.ok) {
     return { error: `Terlalu banyak percobaan. Coba lagi dalam ${limit.retryAfter} detik.` }
   }

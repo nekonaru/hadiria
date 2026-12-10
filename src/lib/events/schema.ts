@@ -57,6 +57,46 @@ export const eventInputSchema = z.object({
 
 export type EventInput = z.infer<typeof eventInputSchema>
 
+export function parseEventFormData(
+  formData: FormData,
+): { ok: true; value: EventInput } | { ok: false; error: string } {
+  let formSchema: unknown
+  try {
+    formSchema = JSON.parse(String(formData.get('formSchema') ?? '[]'))
+  } catch {
+    return { ok: false, error: 'Susunan form tidak valid. Coba muat ulang halaman.' }
+  }
+
+  const parsed = eventInputSchema.safeParse({
+    title: String(formData.get('title') ?? '').trim(),
+    description: String(formData.get('description') ?? '').trim(),
+    location: String(formData.get('location') ?? '').trim(),
+    eventDate: String(formData.get('eventDate') ?? ''),
+    openAtLocal: String(formData.get('openAt') ?? ''),
+    closeAtLocal: String(formData.get('closeAt') ?? ''),
+    qrMode: String(formData.get('qrMode') ?? 'static'),
+    identityField: formData.get('identityField') ? String(formData.get('identityField')) : null,
+    formSchema,
+  })
+
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]
+    return {
+      ok: false,
+      error: `Isian belum valid: ${issue?.path.join('.')} ${issue?.message}`.trim(),
+    }
+  }
+
+  const input = parsed.data
+  if (new Date(input.openAtLocal) >= new Date(input.closeAtLocal)) {
+    return { ok: false, error: 'Jam tutup harus setelah jam buka.' }
+  }
+  if (input.identityField && !input.formSchema.some((field) => field.key === input.identityField)) {
+    return { ok: false, error: 'Field identitas harus salah satu field di form.' }
+  }
+  return { ok: true, value: input }
+}
+
 export function slugifyKey(label: string, existing: string[]): string {
   const base =
     label

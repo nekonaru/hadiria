@@ -2,8 +2,9 @@ import { getCurrentUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
 import { toCsv } from '@/lib/shared/csv'
 import { formatDateTime } from '@/lib/shared/format'
+import { parseAttendanceFilters } from '@/lib/events/filters'
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser()
   if (!user) return new Response('Unauthorized', { status: 401 })
 
@@ -14,7 +15,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return new Response('Not found', { status: 404 })
   }
 
-  const attendances = await store.listAttendances(id, { limit: 10000 })
+  const filters = parseAttendanceFilters(new URL(request.url).searchParams)
+  const attendances = await store.listAttendances(id, { limit: 10000, ...filters })
   const headers = [
     'Waktu',
     'Nama',

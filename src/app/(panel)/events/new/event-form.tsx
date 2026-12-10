@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react'
 import { FormFieldInput } from '@/components/form-field-input'
-import { createEventAction, type EventFormState } from '@/lib/actions/events'
+import { createEventAction, updateEventAction, type EventFormState } from '@/lib/actions/events'
 import type { FieldType, FormField } from '@/lib/db/types'
 import {
   CHOICE_TYPES,
@@ -24,21 +24,47 @@ const TYPE_LABELS: Record<FieldType, string> = {
   date: 'Tanggal',
 }
 
+interface EventInitial {
+  title: string
+  description: string
+  location: string
+  eventDate: string
+  openAt: string
+  closeAt: string
+  qrMode: 'static' | 'dynamic'
+  identityField: string | null
+  formSchema: FormField[]
+}
+
 interface Props {
   today: string
   defaultOpen: string
   defaultClose: string
+  mode?: 'create' | 'edit'
+  eventId?: string
+  initial?: EventInitial
 }
 
 const initialState: EventFormState = {}
 
-export function EventForm({ today, defaultOpen, defaultClose }: Props) {
-  const [state, formAction, pending] = useActionState(createEventAction, initialState)
+export function EventForm({
+  today,
+  defaultOpen,
+  defaultClose,
+  mode = 'create',
+  eventId,
+  initial,
+}: Props) {
+  const action =
+    mode === 'edit' && eventId ? updateEventAction.bind(null, eventId) : createEventAction
+  const [state, formAction, pending] = useActionState(action, initialState)
   const [templateId, setTemplateId] = useState('attendance')
   const [fields, setFields] = useState<FormField[]>(() =>
-    findTemplate('attendance').fields.map((field) => ({ ...field })),
+    (initial?.formSchema ?? findTemplate('attendance').fields).map((field) => ({ ...field })),
   )
-  const [identityField, setIdentityField] = useState<string | null>('nim')
+  const [identityField, setIdentityField] = useState<string | null>(
+    initial ? initial.identityField : 'nim',
+  )
   const [showPreview, setShowPreview] = useState(false)
 
   const errors = editorErrors(fields)
@@ -145,7 +171,15 @@ export function EventForm({ today, defaultOpen, defaultClose }: Props) {
           <label className="label" htmlFor="title">
             Nama event
           </label>
-          <input className="input" id="title" name="title" required minLength={3} maxLength={120} />
+          <input
+            className="input"
+            id="title"
+            name="title"
+            required
+            minLength={3}
+            maxLength={120}
+            defaultValue={initial?.title}
+          />
         </div>
         <div className="form-grid">
           <div className="field">
@@ -157,7 +191,7 @@ export function EventForm({ today, defaultOpen, defaultClose }: Props) {
               id="eventDate"
               name="eventDate"
               type="date"
-              defaultValue={today}
+              defaultValue={initial?.eventDate ?? today}
               required
             />
           </div>
@@ -171,6 +205,7 @@ export function EventForm({ today, defaultOpen, defaultClose }: Props) {
               name="location"
               maxLength={200}
               placeholder="Gedung, ruang, atau tautan"
+              defaultValue={initial?.location}
             />
           </div>
         </div>
@@ -184,7 +219,7 @@ export function EventForm({ today, defaultOpen, defaultClose }: Props) {
               id="openAt"
               name="openAt"
               type="datetime-local"
-              defaultValue={defaultOpen}
+              defaultValue={initial?.openAt ?? defaultOpen}
               required
             />
           </div>
@@ -197,7 +232,7 @@ export function EventForm({ today, defaultOpen, defaultClose }: Props) {
               id="closeAt"
               name="closeAt"
               type="datetime-local"
-              defaultValue={defaultClose}
+              defaultValue={initial?.closeAt ?? defaultClose}
               required
             />
           </div>
@@ -206,13 +241,19 @@ export function EventForm({ today, defaultOpen, defaultClose }: Props) {
           <label className="label" htmlFor="description">
             Deskripsi (opsional)
           </label>
-          <textarea className="textarea" id="description" name="description" maxLength={500} />
+          <textarea
+            className="textarea"
+            id="description"
+            name="description"
+            maxLength={500}
+            defaultValue={initial?.description}
+          />
         </div>
         <div className="field">
           <label className="label" htmlFor="qrMode">
             Mode QR
           </label>
-          <select className="select" id="qrMode" name="qrMode" defaultValue="dynamic">
+          <select className="select" id="qrMode" name="qrMode" defaultValue={initial?.qrMode ?? 'dynamic'}>
             <option value="dynamic">Dinamis (QR berganti tiap 30 detik, lebih aman)</option>
             <option value="static">Statis (satu QR sepanjang acara, lebih mudah)</option>
           </select>
@@ -408,7 +449,7 @@ export function EventForm({ today, defaultOpen, defaultClose }: Props) {
           type="submit"
           disabled={pending || errors.length > 0}
         >
-          {pending ? 'Menyimpan...' : 'Buat event'}
+          {pending ? 'Menyimpan...' : mode === 'edit' ? 'Simpan perubahan' : 'Buat event'}
         </button>
       </form>
 

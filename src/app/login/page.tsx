@@ -17,7 +17,10 @@ export default function LoginPage() {
       <div className="card auth-card">
         <LoginForm />
       </div>
-      <p className="muted small">Panitia masuk untuk mengelola event. Peserta cukup scan QR.</p>
+      <p className="muted small">
+        Panitia masuk untuk mengelola event. Peserta cukup scan QR. Data peserta disimpan di
+        database penyelenggara acara, lihat <a href="/privasi">privasi dan data</a>.
+      </p>
     </main>
   )
 }

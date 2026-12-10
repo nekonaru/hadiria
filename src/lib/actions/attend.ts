@@ -42,7 +42,7 @@ export async function attendAction(
 
   const headerStore = await headers()
   const ip = headerStore.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local'
-  const limit = rateLimit(`attend:${ip}:${event.id}`, 30, 60_000)
+  const limit = await rateLimit(`attend:${ip}:${event.id}`, 30, 60_000)
   if (!limit.ok) {
     return { error: `Terlalu banyak percobaan. Coba lagi dalam ${limit.retryAfter} detik.` }
   }

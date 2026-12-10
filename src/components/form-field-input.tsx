@@ -3,9 +3,18 @@ import type { FormField } from '@/lib/db/types'
 interface Props {
   field: FormField
   namePrefix?: string
+  defaultValue?: string
 }
 
-export function FormFieldInput({ field, namePrefix = '' }: Props) {
+function isChecked(defaultValue: string | undefined, option: string): boolean {
+  if (!defaultValue) return false
+  return defaultValue
+    .split(',')
+    .map((item) => item.trim())
+    .includes(option)
+}
+
+export function FormFieldInput({ field, namePrefix = '', defaultValue }: Props) {
   const name = `${namePrefix}${field.key}`
   const id = name
   const helpId = field.help ? `${id}-help` : undefined
@@ -27,6 +36,7 @@ export function FormFieldInput({ field, namePrefix = '' }: Props) {
               name={name}
               value={option}
               required={field.required && field.type === 'radio'}
+              defaultChecked={isChecked(defaultValue, option)}
             />
             {option}
           </label>
@@ -54,6 +64,7 @@ export function FormFieldInput({ field, namePrefix = '' }: Props) {
           maxLength={1000}
           placeholder={field.placeholder}
           aria-describedby={helpId}
+          defaultValue={defaultValue}
         />
       ) : field.type === 'select' ? (
         <select
@@ -61,7 +72,7 @@ export function FormFieldInput({ field, namePrefix = '' }: Props) {
           id={id}
           name={name}
           required={field.required}
-          defaultValue=""
+          defaultValue={defaultValue ?? ''}
           aria-describedby={helpId}
         >
           <option value="">Pilih...</option>
@@ -91,6 +102,7 @@ export function FormFieldInput({ field, namePrefix = '' }: Props) {
           placeholder={field.placeholder}
           maxLength={200}
           aria-describedby={helpId}
+          defaultValue={defaultValue}
           autoComplete={
             field.key === 'nama'
               ? 'name'
