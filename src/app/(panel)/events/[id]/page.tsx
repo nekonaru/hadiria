@@ -6,7 +6,8 @@ import { AutoRefresh } from '@/components/auto-refresh'
 import { deleteEventAction, setEventStatusAction } from '@/lib/actions/events'
 import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
-import { formatDate, formatDateTime, formatTime } from '@/lib/format'
+import { appUrl } from '@/lib/env'
+import { formatDate, formatDateTime, formatTime } from '@/lib/shared/format'
 import { ManualForm } from './manual-form'
 
 export const metadata: Metadata = {
@@ -22,13 +23,12 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   const event = await store.getEvent(id)
   if (!event || (event.createdBy !== user.id && user.role !== 'admin')) notFound()
 
-  const attendances = await store.listAttendances(id, 100)
+  const attendances = await store.listAttendances(id, { limit: 100 })
   const total = await store.countAttendances(id)
   const flagged = attendances.filter((attendance) => attendance.flagged).length
   const headerStore = await headers()
   const origin =
-    process.env.NEXT_PUBLIC_APP_URL ??
-    `${headerStore.get('x-forwarded-proto') ?? 'http'}://${headerStore.get('host')}`
+    appUrl() ?? `${headerStore.get('x-forwarded-proto') ?? 'http'}://${headerStore.get('host')}`
   const publicUrl = `${origin}/a/${event.id}`
 
   return (

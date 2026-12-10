@@ -12,7 +12,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return Response.json({ error: 'not found' }, { status: 404 })
   }
 
-  const recent = await store.listAttendances(id, 20)
+  const recent = await store.listAttendances(id, { limit: 20 })
   return Response.json(
     {
       count: await store.countAttendances(id),

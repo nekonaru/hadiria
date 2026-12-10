@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
-import { formatDate } from '@/lib/format'
+import { formatDate } from '@/lib/shared/format'
 
 export const metadata: Metadata = {
   title: 'Dashboard',

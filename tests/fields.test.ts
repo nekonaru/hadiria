@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FormField } from '@/lib/db/types'
 import { formFieldSchema, readAnswers, validateAnswers } from '@/lib/events/schema'
-import { FORM_TEMPLATES } from '@/lib/events/templates'
+import { FORM_TEMPLATES, findTemplate } from '@/lib/events/templates'
 
 const FIELDS: FormField[] = [
   { key: 'catatan', label: 'Catatan', type: 'textarea', required: false },
@@ -85,6 +85,10 @@ describe('templates', () => {
   it('has unique template ids', () => {
     const ids = FORM_TEMPLATES.map((template) => template.id)
     expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('falls back to the first template for an unknown id', () => {
+    expect(findTemplate('tidak-ada').id).toBe(FORM_TEMPLATES[0].id)
   })
 
   it.each(FORM_TEMPLATES)('template $id is valid', (template) => {

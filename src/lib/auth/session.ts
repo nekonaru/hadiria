@@ -1,20 +1,12 @@
 import crypto from 'node:crypto'
 import { cookies } from 'next/headers'
+import { appSecret, isProduction } from '@/lib/env'
 
 const COOKIE_NAME = 'hadiria_session'
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 7
 
-function getSecret(): string {
-  const secret = process.env.APP_SECRET
-  if (secret) return secret
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('APP_SECRET must be set in production')
-  }
-  return 'hadiria-dev-secret'
-}
-
 function sign(payload: string): string {
-  return crypto.createHmac('sha256', getSecret()).update(payload).digest('base64url')
+  return crypto.createHmac('sha256', appSecret()).update(payload).digest('base64url')
 }
 
 export async function createSession(userId: string): Promise<void> {
@@ -24,7 +16,7 @@ export async function createSession(userId: string): Promise<void> {
   cookieStore.set(COOKIE_NAME, `${payload}.${sign(payload)}`, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: isProduction(),
     path: '/',
     maxAge: MAX_AGE_SECONDS,
   })

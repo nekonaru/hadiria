@@ -3,13 +3,14 @@
 import crypto from 'node:crypto'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { DuplicateIdentityError } from '@/lib/db/errors'
 import { getStore } from '@/lib/db'
-import { DuplicateIdentityError } from '@/lib/db/types'
 import { displayNameFor, readAnswers, validateAnswers } from '@/lib/events/schema'
-import { formatTime } from '@/lib/format'
+import { formatTime } from '@/lib/shared/format'
 import { makeProofToken } from '@/lib/proof/token'
 import { verifyTicket } from '@/lib/qr/ticket'
-import { rateLimit } from '@/lib/rate-limit'
+import { isProduction } from '@/lib/env'
+import { rateLimit } from '@/lib/shared/rate-limit'
 
 export interface AttendState {
   error?: string
@@ -56,7 +57,7 @@ export async function attendAction(
     cookieStore.set(DEVICE_COOKIE, deviceId, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      secure: isProduction(),
       path: '/',
       maxAge: 60 * 60 * 24 * 365,
     })

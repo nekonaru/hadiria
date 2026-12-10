@@ -2,12 +2,14 @@ import crypto from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
+import { getEnv } from '../env'
+import { DuplicateIdentityError, isUniqueViolation, toDatabaseError } from './errors'
 import {
   Attendance,
-  DuplicateIdentityError,
   EventPatch,
   EventRecord,
   FormField,
+  ListOptions,
   NewAttendance,
   NewEvent,
   NewUser,
@@ -68,7 +70,7 @@ function openDb(): DatabaseSync {
   const { DatabaseSync: Database } = process.getBuiltinModule(
     'node:sqlite',
   ) as typeof import('node:sqlite')
-  const file = process.env.DATABASE_FILE ?? join(process.cwd(), 'data', 'hadiria.db')
+  const file = getEnv().DATABASE_FILE ?? join(process.cwd(), 'data', 'hadiria.db')
   if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true })
   db = new Database(file)
   db.exec(SCHEMA)
@@ -158,6 +160,10 @@ class SqliteStore implements Store {
   async findUserById(id: string): Promise<User | null> {
     const row = openDb().prepare('SELECT * FROM users WHERE id = ?').get(id) as Row | undefined
     return row ? mapUser(row) : null
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    openDb().prepare('DELETE FROM users WHERE id = ?').run(id)
   }
 
   async countUsers(): Promise<number> {
@@ -264,8 +270,8 @@ class SqliteStore implements Store {
           flagged ? 1 : 0,
         )
     } catch (error) {
-      if (String(error).includes('UNIQUE constraint failed')) throw new DuplicateIdentityError()
-      throw error
+      if (isUniqueViolation(error)) throw new DuplicateIdentityError()
+      throw toDatabaseError(error)
     }
 
     return {
@@ -282,10 +288,18 @@ class SqliteStore implements Store {
     }
   }
 
-  async listAttendances(eventId: string, limit = 50): Promise<Attendance[]> {
-    const rows = openDb()
-      .prepare('SELECT * FROM attendances WHERE event_id = ? ORDER BY checked_in_at DESC LIMIT ?')
-      .all(eventId, limit) as Row[]
+  async listAttendances(eventId: string, options: ListOptions = {}): Promise<Attendance[]> {
+    const limit = options.limit ?? 50
+    const statement = options.before
+      ? openDb()
+          .prepare(
+            'SELECT * FROM attendances WHERE event_id = ? AND checked_in_at < ? ORDER BY checked_in_at DESC LIMIT ?',
+          )
+      : openDb()
+          .prepare('SELECT * FROM attendances WHERE event_id = ? ORDER BY checked_in_at DESC LIMIT ?')
+    const rows = (options.before
+      ? statement.all(eventId, options.before, limit)
+      : statement.all(eventId, limit)) as Row[]
     return rows.map(mapAttendance)
   }
 

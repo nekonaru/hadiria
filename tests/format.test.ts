@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromWibInputValue, toWibInputValue } from '@/lib/format'
+import { formatDateTime, formatTime, fromWibInputValue, toWibInputValue, todayWib } from '@/lib/shared/format'
 
 describe('WIB time helpers', () => {
   it('interprets datetime-local values as Asia/Jakarta (UTC+7)', () => {
@@ -13,5 +13,14 @@ describe('WIB time helpers', () => {
   it('round trips', () => {
     const value = '2026-12-31T23:59'
     expect(toWibInputValue(fromWibInputValue(value))).toBe(value)
+  })
+
+  it('formats times for display in WIB', () => {
+    expect(formatTime('2026-12-09T01:30:00.000Z')).toBe('08.30')
+    expect(formatDateTime('2026-12-09T01:30:00.000Z')).toMatch(/Des/)
+  })
+
+  it('returns today as a WIB date string', () => {
+    expect(todayWib()).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
 })

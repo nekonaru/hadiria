@@ -1,7 +1,7 @@
 import { getCurrentUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
-import { toCsv } from '@/lib/csv'
-import { formatDateTime } from '@/lib/format'
+import { toCsv } from '@/lib/shared/csv'
+import { formatDateTime } from '@/lib/shared/format'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser()
@@ -14,7 +14,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return new Response('Not found', { status: 404 })
   }
 
-  const attendances = await store.listAttendances(id, 10000)
+  const attendances = await store.listAttendances(id, { limit: 10000 })
   const headers = [
     'Waktu',
     'Nama',

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getStore } from '@/lib/db'
-import { formatDate, formatTime } from '@/lib/format'
+import { formatDate, formatTime } from '@/lib/shared/format'
 import { makeTicket } from '@/lib/qr/ticket'
 import { verifyQrToken } from '@/lib/qr/token'
 import { AttendForm } from './attend-form'

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { requireUser } from '@/lib/auth/dal'
-import { toWibInputValue, todayWib } from '@/lib/format'
+import { toWibInputValue, todayWib } from '@/lib/shared/format'
 import { EventForm } from './event-form'
 
 export const metadata: Metadata = {

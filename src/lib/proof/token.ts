@@ -1,4 +1,5 @@
 import crypto from 'node:crypto'
+import { appSecret } from '@/lib/env'
 
 export interface ProofData {
   eventId: string
@@ -9,17 +10,8 @@ export interface ProofData {
 
 const TTL_MS = 24 * 60 * 60 * 1000
 
-function getSecret(): string {
-  const secret = process.env.APP_SECRET
-  if (secret) return secret
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('APP_SECRET must be set in production')
-  }
-  return 'hadiria-dev-secret'
-}
-
 function sign(payload: string): string {
-  return crypto.createHmac('sha256', getSecret()).update(`proof:${payload}`).digest('base64url')
+  return crypto.createHmac('sha256', appSecret()).update(`proof:${payload}`).digest('base64url')
 }
 
 export function makeProofToken(data: ProofData, now: number = Date.now()): string {

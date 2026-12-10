@@ -1,5 +1,6 @@
 import { getCurrentUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
+import { appUrl } from '@/lib/env'
 import { renderQrSvg } from '@/lib/qr/render'
 import { makeQrToken, secondsLeftInSlot } from '@/lib/qr/token'
 
@@ -14,7 +15,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return Response.json({ error: 'not found' }, { status: 404 })
   }
 
-  const origin = process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin
+  const origin = appUrl() ?? new URL(request.url).origin
   const dynamic = event.qrMode === 'dynamic'
   const token = dynamic ? makeQrToken(event.id, event.qrSecret) : null
   const url = token ? `${origin}/a/${event.id}?t=${encodeURIComponent(token)}` : `${origin}/a/${event.id}`

@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { verifyPassword } from '@/lib/auth/password'
 import { createSession, destroySession } from '@/lib/auth/session'
 import { getStore } from '@/lib/db'
-import { rateLimit } from '@/lib/rate-limit'
+import { rateLimit } from '@/lib/shared/rate-limit'
 
 export interface AuthState {
   error?: string

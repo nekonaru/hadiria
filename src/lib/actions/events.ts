@@ -5,10 +5,10 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
-import { DuplicateIdentityError, type EventRecord } from '@/lib/db/types'
-import { User } from '@/lib/db/types'
+import { DuplicateIdentityError } from '@/lib/db/errors'
+import { EventRecord, User } from '@/lib/db/types'
 import { displayNameFor, eventInputSchema, readAnswers, validateAnswers } from '@/lib/events/schema'
-import { fromWibInputValue } from '@/lib/format'
+import { fromWibInputValue } from '@/lib/shared/format'
 
 export interface EventFormState {
   error?: string

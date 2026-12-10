@@ -94,24 +94,23 @@ export type EventPatch = Partial<
   >
 >
 
-export class DuplicateIdentityError extends Error {
-  constructor() {
-    super('identity already recorded')
-    this.name = 'DuplicateIdentityError'
-  }
-}
-
 export interface Store {
   createUser(input: NewUser): Promise<User>
   findUserByUsername(username: string): Promise<User | null>
   findUserById(id: string): Promise<User | null>
   countUsers(): Promise<number>
+  deleteUser(id: string): Promise<void>
   createEvent(input: NewEvent): Promise<EventRecord>
   getEvent(id: string): Promise<EventRecord | null>
   listEvents(ownerId: string | null): Promise<EventRecord[]>
   updateEvent(id: string, patch: EventPatch): Promise<EventRecord | null>
   deleteEvent(id: string): Promise<void>
   createAttendance(input: NewAttendance): Promise<Attendance>
-  listAttendances(eventId: string, limit?: number): Promise<Attendance[]>
+  listAttendances(eventId: string, options?: ListOptions): Promise<Attendance[]>
   countAttendances(eventId: string): Promise<number>
+}
+
+export interface ListOptions {
+  limit?: number
+  before?: string
 }
