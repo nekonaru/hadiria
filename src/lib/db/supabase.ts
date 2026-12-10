@@ -11,6 +11,8 @@ import {
   NewAttendance,
   NewEvent,
   NewUser,
+  RestoreAttendance,
+  Role,
   Store,
   User,
 } from './types'
@@ -210,9 +212,57 @@ class SupabaseStore implements Store {
     return (data ?? []).map(mapAttendance)
   }
 
-  async deleteAttendance(id: string): Promise<void> {
-    const { error } = await this.client.from('attendances').delete().eq('id', id)
+  async deleteAttendance(id: string): Promise<Attendance | null> {
+    const { data, error } = await this.client
+      .from('attendances')
+      .delete()
+      .eq('id', id)
+      .select()
+      .maybeSingle()
     if (error) fail(error)
+    return data ? mapAttendance(data) : null
+  }
+
+  async restoreAttendance(input: RestoreAttendance): Promise<Attendance> {
+    const { data, error } = await this.client
+      .from('attendances')
+      .insert({
+        event_id: input.eventId,
+        data: input.data,
+        display_name: input.displayName,
+        identity_value: input.identityValue,
+        checked_in_at: input.checkedInAt,
+        method: input.method,
+        input_by: input.inputBy ?? null,
+        device_id: input.deviceId ?? null,
+        flagged: false,
+      })
+      .select()
+      .single()
+    if (error) {
+      if (isUniqueViolation(error)) throw new DuplicateIdentityError()
+      fail(error)
+    }
+    return mapAttendance(data)
+  }
+
+  async setUserRole(id: string, role: Role): Promise<void> {
+    const { error } = await this.client.from('users').update({ role }).eq('id', id)
+    if (error) fail(error)
+  }
+
+  async updateUserProfile(
+    id: string,
+    patch: { name: string; username: string },
+  ): Promise<User | null> {
+    const { data, error } = await this.client
+      .from('users')
+      .update({ name: patch.name, username: patch.username })
+      .eq('id', id)
+      .select()
+      .maybeSingle()
+    if (error) fail(error)
+    return data ? mapUser(data) : null
   }
 
   async updateAttendance(id: string, patch: AttendancePatch): Promise<Attendance | null> {

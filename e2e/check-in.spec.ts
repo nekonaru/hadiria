@@ -24,6 +24,13 @@ test('organizer creates a static event and a participant checks in', async ({ pa
   await page.getByRole('button', { name: 'Buat event' }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible({ timeout: 30_000 })
 
+  await page.getByRole('link', { name: 'Edit' }).click()
+  await page.getByLabel('Nama event').fill(`${title} revisi`)
+  await page.getByRole('button', { name: 'Simpan perubahan' }).click()
+  await expect(page.getByRole('heading', { name: `${title} revisi` })).toBeVisible({
+    timeout: 30_000,
+  })
+
   const screenHref = await page.getByRole('link', { name: 'Layar QR' }).getAttribute('href')
   const eventId = screenHref!.split('/')[2]
 

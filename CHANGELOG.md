@@ -2,6 +2,34 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.0.0
+
+The big update: deeper forms, richer operations, verifiable proofs and a more native app.
+
+### New features
+
+- **Deeper form builder.** Sections, per-field max length, editable validation regex, allow-other answers, drag and drop ordering, JSON import and export, and an interactive preview.
+- **Event tools.** Duplicate an event with selectable parts, an archive view, and bulk close or delete.
+- **Attendance tools.** Undo a deleted row and choose which columns are exported.
+- **QR screen modes.** Compact, poster and attendee list, plus an optional chime on new check-ins.
+- **Kiosk mode.** A shared-device form for the entrance.
+- **Verifiable proofs.** A public verification page linked from a QR on each proof, and a batch proof PDF.
+- **Organizer report.** A printable attendance report PDF.
+- **Account tools.** Profile editing, role promotion, and invites with a generated password.
+- **Stats.** Average arrival time and the busiest hour.
+
+### Improvements
+
+- **Structured logging** of security events without personal data.
+- **Request-scoped cache** for repeated event reads.
+- **Manifest shortcuts** and PWA polish.
+- **E2E coverage** for editing events, plus axe checks.
+- **Guides.** Organizer and admin handbooks in `docs/`.
+
+### Usage
+
+Same as before: `npm install`, `npm run seed`, `npm run dev`.
+
 ## v1.5.0
 
 A design refresh: design tokens, dark mode, motion and a smoother participant flow.

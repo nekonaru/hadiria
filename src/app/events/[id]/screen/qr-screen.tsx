@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export interface QrPayload {
   svg: string
@@ -10,6 +10,7 @@ export interface QrPayload {
   secondsLeft: number
   dynamic: boolean
   lastName: string | null
+  recent: string[]
 }
 
 interface Props {
@@ -26,6 +27,8 @@ type WakeLockNavigator = Navigator & {
   wakeLock?: { request: (type: 'screen') => Promise<WakeLockLike> }
 }
 
+type Mode = 'ringkas' | 'poster' | 'daftar'
+
 const RADIUS = 11
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
@@ -34,6 +37,9 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
   const [seconds, setSeconds] = useState(initial.secondsLeft)
   const [stale, setStale] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
+  const [mode, setMode] = useState<Mode>('ringkas')
+  const [sound, setSound] = useState(true)
+  const previousCount = useRef(initial.count)
 
   useEffect(() => {
     if (!data.dynamic) return
@@ -42,6 +48,30 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
     }, 1000)
     return () => clearInterval(tick)
   }, [data.dynamic])
+
+  useEffect(() => {
+    if (data.count <= previousCount.current || !sound) {
+      previousCount.current = data.count
+      return
+    }
+    previousCount.current = data.count
+    try {
+      const context = new AudioContext()
+      const oscillator = context.createOscillator()
+      const gain = context.createGain()
+      oscillator.frequency.value = 880
+      gain.gain.value = 0.04
+      oscillator.connect(gain)
+      gain.connect(context.destination)
+      oscillator.start()
+      oscillator.stop(context.currentTime + 0.12)
+      oscillator.onended = () => {
+        context.close().catch(() => {})
+      }
+    } catch {
+      // Audio is blocked until the page gets a user gesture.
+    }
+  }, [data.count, sound])
 
   useEffect(() => {
     const poll = setInterval(async () => {
@@ -106,9 +136,16 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
     <div className="qr-screen">
       <h1>{eventTitle}</h1>
       <p className="meta">Scan QR ini untuk absen</p>
-      <div className="qr-box" dangerouslySetInnerHTML={{ __html: data.svg }} />
+      <div
+        className={`qr-box${mode === 'poster' ? ' qr-box-poster' : ''}`}
+        dangerouslySetInnerHTML={{ __html: data.svg }}
+      />
       <p className="qr-count" aria-live="polite">
-        Hadir: <span key={data.count} className="count-pop">{data.count}</span> orang
+        Hadir:{' '}
+        <span key={data.count} className="count-pop">
+          {data.count}
+        </span>{' '}
+        orang
       </p>
       {data.dynamic ? (
         <div className="qr-progress">
@@ -133,15 +170,45 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
           Koneksi terputus, mencoba menyambung ulang...
         </p>
       ) : null}
-      <p className="qr-last">
-        {data.lastName ? `Terakhir masuk: ${data.lastName}` : 'Menunggu peserta pertama...'}
-      </p>
+      {mode === 'daftar' ? (
+        data.recent.length > 0 ? (
+          <ul className="qr-list">
+            {data.recent.map((name, index) => (
+              <li key={`${name}-${index}`}>{name}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="qr-last">Menunggu peserta pertama...</p>
+        )
+      ) : (
+        <p className="qr-last">
+          {data.lastName ? `Terakhir masuk: ${data.lastName}` : 'Menunggu peserta pertama...'}
+        </p>
+      )}
       <p className="qr-hint">
         Tidak bisa scan? Buka <strong>{shortUrl}</strong>
       </p>
       <div className="qr-controls no-print">
         <button className="btn btn-on-dark btn-sm" type="button" onClick={toggleFullscreen}>
           {fullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
+        </button>
+        {(['ringkas', 'poster', 'daftar'] as Mode[]).map((item) => (
+          <button
+            key={item}
+            className={`btn btn-sm ${mode === item ? 'btn-on-dark' : 'btn-on-dark'}`}
+            style={{ opacity: mode === item ? 1 : 0.55 }}
+            type="button"
+            onClick={() => setMode(item)}
+          >
+            {item === 'ringkas' ? 'Ringkas' : item === 'poster' ? 'Poster' : 'Daftar'}
+          </button>
+        ))}
+        <button
+          className="btn btn-on-dark btn-sm"
+          type="button"
+          onClick={() => setSound((current) => !current)}
+        >
+          {sound ? 'Suara: nyala' : 'Suara: mati'}
         </button>
         <Link className="btn btn-on-dark btn-sm" href={`/events/${eventId}`}>
           Kembali

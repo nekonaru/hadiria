@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { closeAllEventsAction, deleteClosedEventsAction } from '@/lib/actions/events'
 import { requireUser } from '@/lib/auth/dal'
+import { ConfirmButton } from '@/components/confirm-button'
 import { getStore } from '@/lib/db'
 import { formatDate } from '@/lib/shared/format'
 
@@ -42,7 +44,7 @@ export default async function DashboardPage({
     <>
       <div className="page-head">
         <div>
-          <h1>Dashboard</h1>
+          <h1>{status === 'closed' ? 'Arsip event' : 'Dashboard'}</h1>
           <p className="sub">Halo, {user.name}. Kelola event dan pantau kehadiran.</p>
         </div>
         <Link className="btn btn-primary" href="/events/new">
@@ -93,6 +95,24 @@ export default async function DashboardPage({
               </Link>
             ) : null}
           </form>
+          <div className="row mb-2">
+            <form action={closeAllEventsAction}>
+              <ConfirmButton
+                className="btn btn-ghost btn-sm"
+                message="Tutup semua event yang sedang dibuka?"
+              >
+                Tutup semua event
+              </ConfirmButton>
+            </form>
+            <form action={deleteClosedEventsAction}>
+              <ConfirmButton
+                className="btn btn-danger btn-sm"
+                message="Hapus semua event milikmu yang sudah ditutup beserta datanya?"
+              >
+                Hapus event yang ditutup
+              </ConfirmButton>
+            </form>
+          </div>
         </>
       ) : null}
 

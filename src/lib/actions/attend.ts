@@ -11,6 +11,7 @@ import { makeProofToken } from '@/lib/proof/token'
 import { verifyTicket } from '@/lib/qr/ticket'
 import { isProduction } from '@/lib/env'
 import { rateLimit } from '@/lib/shared/rate-limit'
+import { logEvent } from '@/lib/logger'
 
 export interface AttendState {
   error?: string
@@ -29,6 +30,7 @@ export async function attendAction(
 
   const ticket = String(formData.get('ticket') ?? '')
   if (!verifyTicket(event.id, event.qrSecret, ticket)) {
+    logEvent('attend_rejected', { eventId: event.id, reason: 'invalid_ticket' })
     return { error: 'Sesi absen kedaluwarsa. Scan ulang QR di layar, lalu isi lagi.' }
   }
 
@@ -79,6 +81,7 @@ export async function attendAction(
     checkedInAt = attendance.checkedInAt
   } catch (error) {
     if (error instanceof DuplicateIdentityError) {
+      logEvent('attend_rejected', { eventId: event.id, reason: 'duplicate' })
       return {
         error: `Kamu sudah tercatat hadir untuk event ini${identityValue ? ` (${identityValue})` : ''}.`,
       }
@@ -92,5 +95,8 @@ export async function attendAction(
     identity: identityValue ?? '',
     checkedInAt,
   })
+  if (String(formData.get('kiosk') ?? '') === event.id) {
+    redirect(`/events/${event.id}/kiosk?done=1`)
+  }
   redirect(`/a/${event.id}/sukses?p=${encodeURIComponent(proofToken)}`)
 }

@@ -2,6 +2,34 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.0.0
+
+Update besar: form lebih dalam, operasional lebih kaya, bukti yang bisa diverifikasi dan aplikasi yang lebih native.
+
+### Fitur baru
+
+- **Form builder lebih dalam.** Judul bagian, panjang maksimum per field, regex validasi yang bisa diedit, jawaban "Lainnya", urutan drag and drop, import dan export JSON, serta preview interaktif.
+- **Peralatan event.** Duplikat event dengan bagian yang bisa dipilih, tampilan arsip, serta tutup atau hapus massal.
+- **Peralatan kehadiran.** Batalkan baris yang terhapus dan pilih kolom yang di-export.
+- **Mode layar QR.** Ringkas, poster dan daftar hadir, plus suara singkat opsional saat ada absen baru.
+- **Mode kiosk.** Form untuk perangkat bersama di pintu masuk.
+- **Bukti bisa diverifikasi.** Halaman verifikasi publik yang ditautkan dari QR di tiap bukti, dan PDF semua bukti sekaligus.
+- **Rekap panitia.** Laporan kehadiran PDF siap tanda tangan.
+- **Peralatan akun.** Edit profil, promosi peran, dan undangan dengan password yang dibuat otomatis.
+- **Statistik.** Rata-rata jam kedatangan dan jam tersibuk.
+
+### Peningkatan
+
+- **Structured logging** untuk event keamanan tanpa data pribadi.
+- **Cache per request** untuk pembacaan event yang berulang.
+- **Shortcut manifest** dan polish PWA.
+- **Cakupan E2E** untuk edit event, plus pemeriksaan axe.
+- **Panduan.** Buku panduan panitia dan admin di `docs/`.
+
+### Penggunaan
+
+Sama seperti sebelumnya: `npm install`, `npm run seed`, `npm run dev`.
+
 ## v1.5.0
 
 Pembaruan desain: design token, mode gelap, animasi dan alur peserta yang lebih mulus.

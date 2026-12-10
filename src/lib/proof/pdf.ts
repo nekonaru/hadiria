@@ -1,4 +1,5 @@
 import { PDFDocument, PDFFont, StandardFonts, rgb } from 'pdf-lib'
+import QRCode from 'qrcode'
 
 export interface ProofPdfInput {
   eventTitle: string
@@ -7,6 +8,7 @@ export interface ProofPdfInput {
   name: string
   identity: string
   checkedInAt: string
+  verifyUrl?: string
 }
 
 const NAVY = rgb(15 / 255, 42 / 255, 67 / 255)
@@ -162,7 +164,7 @@ export async function buildProofPdf(input: ProofPdfInput): Promise<Uint8Array> {
   })
   page.drawText(
     'Bukti ini dibuat otomatis oleh Hadiria. Tunjukkan ke panitia bila diminta.',
-    { x: margin + 12, y: 58, size: 8, font: regular, color: MUTED },
+    { x: margin + 12, y: 74, size: 8, font: regular, color: MUTED },
   )
   page.drawText('hadiria', {
     x: width - margin - regular.widthOfTextAtSize('hadiria', 8) - 12,
@@ -171,6 +173,24 @@ export async function buildProofPdf(input: ProofPdfInput): Promise<Uint8Array> {
     font: regular,
     color: TEAL,
   })
+
+  if (input.verifyUrl) {
+    const qr = await QRCode.toBuffer(input.verifyUrl, {
+      type: 'png',
+      margin: 0,
+      width: 240,
+      color: { dark: '#0f2a43', light: '#ffffff' },
+    })
+    const image = await document.embedPng(qr)
+    page.drawImage(image, { x: width - margin - 52, y: 44, width: 52, height: 52 })
+    page.drawText('Scan untuk verifikasi', {
+      x: margin + 12,
+      y: 58,
+      size: 8,
+      font: regular,
+      color: MUTED,
+    })
+  }
 
   return document.save()
 }

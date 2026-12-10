@@ -208,6 +208,45 @@ export function runStoreContract(name: string, store: Store): void {
       expect(await store.countAttendances(event.id)).toBe(0)
     })
 
+    it('restores a deleted attendance', async () => {
+      const event = await makeEvent()
+      const row = await store.createAttendance({
+        eventId: event.id,
+        data: { nama: 'Undo', nim: '77700001' },
+        displayName: 'Undo',
+        identityValue: '77700001',
+        method: 'qr',
+      })
+      const deleted = await store.deleteAttendance(row.id)
+      expect(deleted?.displayName).toBe('Undo')
+      expect(await store.countAttendances(event.id)).toBe(0)
+      expect(await store.deleteAttendance('00000000-0000-0000-0000-000000000000')).toBeNull()
+
+      const restored = await store.restoreAttendance({
+        eventId: event.id,
+        data: row.data,
+        displayName: row.displayName,
+        identityValue: row.identityValue,
+        method: 'qr',
+        checkedInAt: row.checkedInAt,
+      })
+      expect(restored.displayName).toBe('Undo')
+      expect(restored.checkedInAt).toBe(row.checkedInAt)
+      expect(await store.countAttendances(event.id)).toBe(1)
+    })
+
+    it('updates the user role and profile', async () => {
+      await store.setUserRole(userId, 'panitia')
+      expect((await store.findUserById(userId))?.role).toBe('panitia')
+      await store.setUserRole(userId, 'admin')
+      expect((await store.findUserById(userId))?.role).toBe('admin')
+
+      const username = `contract-updated-${Date.now()}`
+      const updated = await store.updateUserProfile(userId, { name: 'Nama Baru', username })
+      expect(updated?.name).toBe('Nama Baru')
+      expect(updated?.username).toBe(username)
+    })
+
     it('deletes an event with its attendances', async () => {
       const event = await makeEvent()
       await store.createAttendance({

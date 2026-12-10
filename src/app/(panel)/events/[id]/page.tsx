@@ -3,9 +3,11 @@ import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { AutoRefresh } from '@/components/auto-refresh'
+import { ConfirmButton } from '@/components/confirm-button'
 import { deleteEventAction, duplicateEventAction, setEventStatusAction } from '@/lib/actions/events'
 import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
+import { getEventCached } from '@/lib/db/cached'
 import { appUrl } from '@/lib/env'
 import { formatDate, formatDateTime, formatTime, toWibInputValue } from '@/lib/shared/format'
 import { AttendanceActions } from './attendance-actions'
@@ -33,7 +35,7 @@ export default async function EventPage({
   const query = await searchParams
   const user = await requireUser()
   const store = getStore()
-  const event = await store.getEvent(id)
+  const event = await getEventCached(id)
   if (!event || (event.createdBy !== user.id && user.role !== 'admin')) notFound()
 
   const search = typeof query.q === 'string' ? query.q.trim() : ''
@@ -61,6 +63,19 @@ export default async function EventPage({
   }
   const hours = [...perHour.entries()].sort((a, b) => a[0].localeCompare(b[0]))
   const maxHour = Math.max(1, ...hours.map(([, count]) => count))
+  const peakHour = hours.length > 0 ? hours.reduce((best, row) => (row[1] > best[1] ? row : best))[0] : null
+  const arrivalMinutes = statsRows.map((attendance) => {
+    const wib = new Date(new Date(attendance.checkedInAt).getTime() + 7 * 60 * 60 * 1000)
+    return wib.getUTCHours() * 60 + wib.getUTCMinutes()
+  })
+  const averageArrival =
+    arrivalMinutes.length > 0
+      ? Math.round(arrivalMinutes.reduce((sum, value) => sum + value, 0) / arrivalMinutes.length)
+      : null
+  const averageLabel =
+    averageArrival === null
+      ? null
+      : `${String(Math.floor(averageArrival / 60)).padStart(2, '0')}:${String(averageArrival % 60).padStart(2, '0')}`
 
   const perDay = new Map<string, number>()
   for (const attendance of statsRows) {
@@ -100,6 +115,9 @@ export default async function EventPage({
           <Link className="btn btn-ghost" href={`/events/${event.id}/edit`}>
             Edit
           </Link>
+          <Link className="btn btn-ghost" href={`/events/${event.id}/kiosk`}>
+            Kiosk
+          </Link>
           {event.qrMode === 'static' ? (
             <a className="btn btn-ghost" href={`/events/${event.id}/poster`}>
               Poster QR
@@ -110,6 +128,12 @@ export default async function EventPage({
           </a>
           <a className="btn btn-ghost" href={`/events/${event.id}/export.xlsx${filterSuffix}`}>
             Excel
+          </a>
+          <a className="btn btn-ghost" href={`/events/${event.id}/proofs`}>
+            Bukti semua
+          </a>
+          <a className="btn btn-ghost" href={`/events/${event.id}/report`}>
+            Rekap PDF
           </a>
         </div>
       </div>
@@ -175,6 +199,12 @@ export default async function EventPage({
               </div>
             </>
           ) : null}
+          {averageLabel ? (
+            <p className="muted small mt-1 mb-0">
+              Rata-rata hadir pukul {averageLabel}
+              {peakHour ? `, paling ramai pukul ${peakHour}` : ''}.
+            </p>
+          ) : null}
         </div>
       ) : null}
 
@@ -207,19 +237,31 @@ export default async function EventPage({
               </button>
             </form>
             <details>
-              <summary className="btn btn-danger btn-sm" style={{ listStyle: 'none' }}>
-                Hapus event
+              <summary className="btn btn-ghost btn-sm" style={{ listStyle: 'none' }}>
+                Duplikat
               </summary>
-              <form action={deleteEventAction} className="mt-1">
+              <form action={duplicateEventAction} className="mt-1">
                 <input type="hidden" name="eventId" value={event.id} />
-                <p className="small muted mb-1">
-                  Semua data kehadiran event ini ikut terhapus. Yakin?
-                </p>
-                <button className="btn btn-danger btn-sm" type="submit">
-                  Ya, hapus permanen
+                <label className="checkbox-row">
+                  <input type="checkbox" name="copyForm" value="1" defaultChecked /> Form absen
+                </label>
+                <label className="checkbox-row">
+                  <input type="checkbox" name="copyInfo" value="1" defaultChecked /> Info acara
+                </label>
+                <button className="btn btn-navy btn-sm mt-1" type="submit">
+                  Buat salinan
                 </button>
               </form>
             </details>
+            <form action={deleteEventAction}>
+              <input type="hidden" name="eventId" value={event.id} />
+              <ConfirmButton
+                className="btn btn-danger btn-sm"
+                message="Hapus event ini beserta semua data kehadirannya?"
+              >
+                Hapus event
+              </ConfirmButton>
+            </form>
           </div>
         </div>
       </div>

@@ -8,6 +8,7 @@ import {
   CHOICE_TYPES,
   SINGLE_VALUE_TYPES,
   editorErrors,
+  formFieldSchema,
   slugifyKey,
 } from '@/lib/events/schema'
 import { FORM_TEMPLATES, findTemplate } from '@/lib/events/templates'
@@ -22,6 +23,7 @@ const TYPE_LABELS: Record<FieldType, string> = {
   radio: 'Pilihan ganda',
   checkbox: 'Kotak centang',
   date: 'Tanggal',
+  section: 'Judul bagian',
 }
 
 interface EventInitial {
@@ -66,6 +68,10 @@ export function EventForm({
     initial ? initial.identityField : 'nim',
   )
   const [showPreview, setShowPreview] = useState(false)
+  const [previewMessage, setPreviewMessage] = useState('')
+  const [jsonText, setJsonText] = useState('')
+  const [jsonMessage, setJsonMessage] = useState('')
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
 
   const errors = editorErrors(fields)
   const identityCandidates = fields.filter((field) => SINGLE_VALUE_TYPES.includes(field.type))
@@ -73,7 +79,12 @@ export function EventForm({
   function applyTemplate(id: string): void {
     const template = findTemplate(id)
     setTemplateId(id)
-    setFields(template.fields.map((field) => ({ ...field, options: field.options ? [...field.options] : undefined })))
+    setFields(
+      template.fields.map((field) => ({
+        ...field,
+        options: field.options ? [...field.options] : undefined,
+      })),
+    )
     setIdentityField(template.identityField)
   }
 
@@ -86,9 +97,11 @@ export function EventForm({
   function changeType(index: number, type: FieldType): void {
     const field = fields[index]
     if (type === 'checkbox' && identityField === field.key) setIdentityField(null)
+    if (type === 'section' && identityField === field.key) setIdentityField(null)
     updateField(index, {
       type,
       options: CHOICE_TYPES.includes(type) ? field.options ?? ['Opsi 1', 'Opsi 2'] : undefined,
+      pattern: type === 'section' || CHOICE_TYPES.includes(type) ? undefined : field.pattern,
     })
   }
 
@@ -98,6 +111,16 @@ export function EventForm({
       if (target < 0 || target >= current.length) return current
       const copy = [...current]
       ;[copy[index], copy[target]] = [copy[target], copy[index]]
+      return copy
+    })
+  }
+
+  function reorder(from: number, to: number): void {
+    if (from === to) return
+    setFields((current) => {
+      const copy = [...current]
+      const [moved] = copy.splice(from, 1)
+      copy.splice(to, 0, moved)
       return copy
     })
   }
@@ -115,7 +138,7 @@ export function EventForm({
     const copy: FormField = {
       ...source,
       key,
-      label: `${source.label} (copy)`,
+      label: `${source.label} (copy)`.slice(0, 60),
       options: source.options ? [...source.options] : undefined,
     }
     setFields((current) => [...current.slice(0, index + 1), copy, ...current.slice(index + 1)])
@@ -141,7 +164,10 @@ export function EventForm({
     setFields((current) =>
       current.map((field, position) =>
         position === fieldIndex
-          ? { ...field, options: [...(field.options ?? []), `Opsi ${(field.options?.length ?? 0) + 1}`] }
+          ? {
+              ...field,
+              options: [...(field.options ?? []), `Opsi ${(field.options?.length ?? 0) + 1}`],
+            }
           : field,
       ),
     )
@@ -155,6 +181,34 @@ export function EventForm({
           : field,
       ),
     )
+  }
+
+  function exportJson(): void {
+    const text = JSON.stringify(fields, null, 2)
+    setJsonText(text)
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(
+        () => setJsonMessage('Form JSON disalin ke clipboard.'),
+        () => setJsonMessage('Clipboard diblokir. Salin manual dari kotak.'),
+      )
+    } else {
+      setJsonMessage('Salin manual dari kotak.')
+    }
+  }
+
+  function importJson(): void {
+    try {
+      const parsed: unknown = JSON.parse(jsonText)
+      if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('empty')
+      const validated = parsed.map((field) => formFieldSchema.parse(field)) as FormField[]
+      const keys = new Set(validated.map((field) => field.key))
+      if (keys.size !== validated.length) throw new Error('duplicate')
+      setFields(validated)
+      if (identityField && !keys.has(identityField)) setIdentityField(null)
+      setJsonMessage('Form dimuat dari JSON.')
+    } catch {
+      setJsonMessage('JSON tidak valid. Pastikan berupa array field dengan key unik.')
+    }
   }
 
   return (
@@ -287,8 +341,27 @@ export function EventForm({
         </p>
 
         {fields.map((field, index) => (
-          <div className="field-block" key={field.key}>
+          <div
+            className="field-block"
+            key={field.key}
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={(event) => {
+              event.preventDefault()
+              if (dragIndex !== null) reorder(dragIndex, index)
+              setDragIndex(null)
+            }}
+          >
             <div className="field-row">
+              <span
+                className="drag-handle"
+                draggable
+                onDragStart={() => setDragIndex(index)}
+                onDragEnd={() => setDragIndex(null)}
+                title="Geser untuk mengubah urutan"
+                aria-hidden="true"
+              >
+                ⠿
+              </span>
               <input
                 className="input"
                 value={field.label}
@@ -308,14 +381,18 @@ export function EventForm({
                   </option>
                 ))}
               </select>
-              <label className="checkbox-row nowrap">
-                <input
-                  type="checkbox"
-                  checked={field.required}
-                  onChange={(event) => updateField(index, { required: event.target.checked })}
-                />
-                Wajib
-              </label>
+              {field.type === 'section' ? (
+                <span />
+              ) : (
+                <label className="checkbox-row nowrap">
+                  <input
+                    type="checkbox"
+                    checked={field.required}
+                    onChange={(event) => updateField(index, { required: event.target.checked })}
+                  />
+                  Wajib
+                </label>
+              )}
               <div className="row" style={{ gap: 4 }}>
                 <button
                   type="button"
@@ -354,14 +431,20 @@ export function EventForm({
                 </button>
               </div>
             </div>
+
             <input
               className="input mb-1"
               value={field.help ?? ''}
               onChange={(event) => updateField(index, { help: event.target.value || undefined })}
-              placeholder="Teks bantuan di bawah field (opsional)"
+              placeholder={
+                field.type === 'section'
+                  ? 'Deskripsi bagian (opsional)'
+                  : 'Teks bantuan di bawah field (opsional)'
+              }
               aria-label={`Teks bantuan ${field.label}`}
               maxLength={120}
             />
+
             {CHOICE_TYPES.includes(field.type) ? (
               <div className="options-editor">
                 {(field.options ?? []).map((option, optionIndex) => (
@@ -392,6 +475,55 @@ export function EventForm({
                 </button>
               </div>
             ) : null}
+
+            <details className="mt-1">
+              <summary className="small muted" style={{ cursor: 'pointer' }}>
+                Pengaturan lanjutan
+              </summary>
+              <div className="row mt-1">
+                {field.type !== 'section' && !CHOICE_TYPES.includes(field.type) ? (
+                  <>
+                    <input
+                      className="input"
+                      style={{ maxWidth: 160 }}
+                      type="number"
+                      min={1}
+                      max={2000}
+                      value={field.maxLength ?? ''}
+                      onChange={(event) =>
+                        updateField(index, {
+                          maxLength: event.target.value ? Number(event.target.value) : undefined,
+                        })
+                      }
+                      placeholder="Maks panjang"
+                      aria-label="Panjang maksimum"
+                    />
+                    <input
+                      className="input"
+                      style={{ maxWidth: 260 }}
+                      value={field.pattern ?? ''}
+                      onChange={(event) =>
+                        updateField(index, { pattern: event.target.value || undefined })
+                      }
+                      placeholder="Regex validasi (opsional)"
+                      aria-label="Pola validasi"
+                    />
+                  </>
+                ) : null}
+                {CHOICE_TYPES.includes(field.type) ? (
+                  <label className="checkbox-row">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(field.allowOther)}
+                      onChange={(event) =>
+                        updateField(index, { allowOther: event.target.checked })
+                      }
+                    />
+                    Izinkan jawaban {'"Lainnya"'}
+                  </label>
+                ) : null}
+              </div>
+            </details>
           </div>
         ))}
 
@@ -408,7 +540,30 @@ export function EventForm({
           </button>
         </div>
 
-        <div className="field">
+        <details className="json-tools">
+          <summary className="small" style={{ cursor: 'pointer', fontWeight: 600 }}>
+            Import / export form JSON
+          </summary>
+          <textarea
+            className="textarea mono mt-1"
+            value={jsonText}
+            onChange={(event) => setJsonText(event.target.value)}
+            placeholder="Tempel JSON field di sini"
+            rows={4}
+            aria-label="JSON form"
+          />
+          <div className="row mt-1">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={exportJson}>
+              Salin JSON form
+            </button>
+            <button type="button" className="btn btn-navy btn-sm" onClick={importJson}>
+              Muat dari JSON
+            </button>
+            {jsonMessage ? <span className="small muted">{jsonMessage}</span> : null}
+          </div>
+        </details>
+
+        <div className="field mt-2">
           <label className="label" htmlFor="identityField">
             Field identitas (dicek unik)
           </label>
@@ -456,13 +611,25 @@ export function EventForm({
       {showPreview ? (
         <div className="card mt-3 preview-card">
           <h3>Preview form peserta</h3>
-          <p className="muted small">Tampilan perkiraan di HP peserta.</p>
-          {fields.map((field) => (
-            <FormFieldInput key={field.key} field={field} namePrefix="preview_" />
-          ))}
-          <button className="btn btn-primary btn-block" type="button" disabled>
-            Absen Sekarang
-          </button>
+          <p className="muted small">Bisa diisi dan diuji validasinya seperti form asli.</p>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              setPreviewMessage(
+                event.currentTarget.checkValidity()
+                  ? 'Semua field valid. Form siap dipakai.'
+                  : 'Ada field yang belum valid. Periksa isian bertanda merah.',
+              )
+            }}
+          >
+            {fields.map((field) => (
+              <FormFieldInput key={field.key} field={field} namePrefix="preview_" />
+            ))}
+            <button className="btn btn-primary btn-block" type="submit">
+              Uji validasi
+            </button>
+            {previewMessage ? <p className="small muted mt-1 mb-0">{previewMessage}</p> : null}
+          </form>
         </div>
       ) : null}
     </>

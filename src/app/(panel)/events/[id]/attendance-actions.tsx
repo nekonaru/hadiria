@@ -4,12 +4,28 @@ import { useActionState } from 'react'
 import { FormFieldInput } from '@/components/form-field-input'
 import {
   deleteAttendanceAction,
+  restoreAttendanceAction,
   updateAttendanceAction,
   type ManualState,
 } from '@/lib/actions/events'
 import type { Attendance, FormField } from '@/lib/db/types'
 
 const initialState: ManualState = {}
+
+function UndoForm({ eventId, undo }: { eventId: string; undo: Attendance }) {
+  return (
+    <form action={restoreAttendanceAction} className="mt-1">
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="attendance" value={JSON.stringify(undo)} />
+      <div className="alert alert-success mb-0">
+        <span>Baris dihapus.</span>{' '}
+        <button className="btn btn-ghost btn-sm" type="submit">
+          Batalkan
+        </button>
+      </div>
+    </form>
+  )
+}
 
 export function AttendanceActions({
   eventId,
@@ -21,6 +37,7 @@ export function AttendanceActions({
   fields: FormField[]
 }) {
   const [state, formAction, pending] = useActionState(updateAttendanceAction, initialState)
+  const [deleteState, deleteAction, deleting] = useActionState(deleteAttendanceAction, initialState)
 
   return (
     <details>
@@ -49,11 +66,17 @@ export function AttendanceActions({
             {pending ? 'Menyimpan...' : 'Simpan koreksi'}
           </button>
         </form>
-        <form action={deleteAttendanceAction} className="mt-1">
+        {deleteState.error ? (
+          <div className="alert alert-error" role="alert">
+            {deleteState.error}
+          </div>
+        ) : null}
+        {deleteState.undo ? <UndoForm eventId={eventId} undo={deleteState.undo} /> : null}
+        <form action={deleteAction} className="mt-1">
           <input type="hidden" name="attendanceId" value={attendance.id} />
           <input type="hidden" name="eventId" value={eventId} />
-          <button className="btn btn-danger btn-sm" type="submit">
-            Hapus baris ini
+          <button className="btn btn-danger btn-sm" type="submit" disabled={deleting}>
+            {deleting ? 'Menghapus...' : 'Hapus baris ini'}
           </button>
         </form>
       </div>
