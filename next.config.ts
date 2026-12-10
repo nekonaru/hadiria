@@ -10,6 +10,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   cacheComponents: false,
+  agentRules: false,
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
   },
