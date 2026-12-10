@@ -12,6 +12,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     <>
       <header className="app-header">
         <div className="container">
+          <a className="skip-link" href="#main">
+            Lewati ke konten
+          </a>
           <Link className="brand" href="/dashboard">
             <Image src="/logo-mark.svg" alt="" width={30} height={30} />
             Hadiria
