@@ -91,6 +91,18 @@ export function FormFieldInput({ field, namePrefix = '' }: Props) {
           placeholder={field.placeholder}
           maxLength={200}
           aria-describedby={helpId}
+          autoComplete={
+            field.key === 'nama'
+              ? 'name'
+              : field.type === 'email'
+                ? 'email'
+                : field.type === 'phone'
+                  ? 'tel'
+                  : 'off'
+          }
+          autoCapitalize={field.type === 'email' || field.type === 'phone' ? 'none' : 'sentences'}
+          spellCheck={field.type !== 'email' && field.type !== 'phone'}
+          enterKeyHint="next"
         />
       )}
       {field.help ? (

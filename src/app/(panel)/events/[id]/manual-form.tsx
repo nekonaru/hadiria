@@ -18,7 +18,6 @@ export function ManualForm({ eventId, fields }: { eventId: string; fields: FormF
           {state.error}
         </div>
       ) : null}
-      {state.success ? <div className="alert alert-success">{state.success}</div> : null}
       <div className="form-grid">
         {fields.map((field) => (
           <FormFieldInput key={field.key} field={field} namePrefix="f_" />
@@ -27,6 +26,11 @@ export function ManualForm({ eventId, fields }: { eventId: string; fields: FormF
       <button className="btn btn-navy btn-sm" type="submit" disabled={pending}>
         {pending ? 'Menyimpan...' : 'Tandai hadir manual'}
       </button>
+      {state.success ? (
+        <div className="toast toast-auto" role="status">
+          {state.success}
+        </div>
+      ) : null}
     </form>
   )
 }

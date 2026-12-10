@@ -31,6 +31,7 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
 
   useEffect(() => {
     const poll = setInterval(async () => {
+      if (document.hidden) return
       try {
         const response = await fetch(`/api/events/${eventId}/token`, { cache: 'no-store' })
         if (!response.ok) return
@@ -51,7 +52,7 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
       <h1>{eventTitle}</h1>
       <p className="meta">Scan QR ini untuk absen</p>
       <div className="qr-box" dangerouslySetInnerHTML={{ __html: data.svg }} />
-      <p className="qr-count">Hadir: {data.count} orang</p>
+      <p className="qr-count" aria-live="polite">Hadir: {data.count} orang</p>
       {data.dynamic ? (
         <p className="qr-timer">QR berganti dalam {seconds} detik</p>
       ) : (
