@@ -1,6 +1,6 @@
 'use client'
 
-import { useOptimistic, useTransition } from 'react'
+import { useState } from 'react'
 import { setUserRoleAction } from '@/lib/actions/users'
 import type { Role } from '@/lib/db/types'
 
@@ -13,28 +13,24 @@ export function RoleForm({
   username: string
   role: Role
 }) {
-  const [optimisticRole, setOptimisticRole] = useOptimistic(role, (_current, next: Role) => next)
-  const [, startTransition] = useTransition()
+  const [value, setValue] = useState<Role>(role)
+  const [lastRole, setLastRole] = useState<Role>(role)
+
+  // After the server action refreshes the page, follow the stored role.
+  // Adjusting state during render is the documented alternative to an effect.
+  if (role !== lastRole) {
+    setLastRole(role)
+    setValue(role)
+  }
 
   return (
-    <form
-      action={(formData) => {
-        startTransition(async () => {
-          setOptimisticRole(formData.get('role') === 'admin' ? 'admin' : 'panitia')
-          await setUserRoleAction(formData)
-        })
-      }}
-      className="row"
-      style={{ gap: 4 }}
-    >
+    <form action={setUserRoleAction} className="row" style={{ gap: 4 }}>
       <input type="hidden" name="userId" value={userId} />
       <select
         className="select"
         name="role"
-        value={optimisticRole}
-        onChange={(event) => {
-          startTransition(() => setOptimisticRole(event.target.value as Role))
-        }}
+        value={value}
+        onChange={(event) => setValue(event.target.value as Role)}
         style={{ maxWidth: 120 }}
         aria-label={`Peran ${username}`}
       >

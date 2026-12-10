@@ -61,10 +61,16 @@ async function safeAudit(entry: Parameters<ReturnType<typeof getStore>['recordAu
 async function resolveSessionId(
   eventId: string,
   raw: string,
-): Promise<string | null> {
+): Promise<string | { error: string } | null> {
   if (!raw) return null
   const sessions = await getStore().listSessions(eventId)
-  return sessions.some((session) => session.id === raw) ? raw : null
+  const session = sessions.find((candidate) => candidate.id === raw)
+  if (!session) return { error: 'Sesi tidak ditemukan. Muat ulang halaman.' }
+  const now = new Date()
+  if (now < new Date(session.openAt) || now > new Date(session.closeAt)) {
+    return { error: `Sesi ${session.name} sedang tidak dibuka.` }
+  }
+  return session.id
 }
 
 export async function createEventAction(
@@ -194,7 +200,8 @@ export async function togglePinnedEventAction(formData: FormData): Promise<void>
 
 export async function closeAllEventsAction(): Promise<void> {
   const user = await requireUser()
-  const events = await getStore().listEvents(user.role === 'admin' ? null : user.id)
+  const events =
+    user.role === 'admin' ? await getStore().listEvents(null) : await getStore().listAccessibleEvents(user.id)
   for (const event of events) {
     if (event.status === 'open') await getStore().updateEvent(event.id, { status: 'closed' })
   }
@@ -227,7 +234,11 @@ export async function manualAttendanceAction(
 
   const displayName = displayNameFor(event.formSchema, checked.data)
   const identityValue = event.identityField ? checked.data[event.identityField] ?? null : null
-  const sessionId = await resolveSessionId(event.id, String(formData.get('sessionId') ?? ''))
+  const resolvedSession = await resolveSessionId(event.id, String(formData.get('sessionId') ?? ''))
+  if (resolvedSession !== null && typeof resolvedSession === 'object') {
+    return { error: resolvedSession.error }
+  }
+  const sessionId = resolvedSession
   const clientUuidRaw = String(formData.get('client_uuid') ?? '')
   const clientUuid = clientUuidRaw && clientUuidRaw.length <= 64 ? clientUuidRaw : null
 
@@ -409,6 +420,38 @@ export async function updateAttendanceAction(
   return { success: `Data ${displayName} diperbarui.` }
 }
 
+export async function promoteWaitlistAction(
+  _prev: ManualState,
+  formData: FormData,
+): Promise<ManualState> {
+  const attendanceId = String(formData.get('attendanceId') ?? '')
+  const eventId = String(formData.get('eventId') ?? '')
+  const owned = await loadOwnedEvent(eventId)
+  if (!owned || !attendanceId) return { error: 'Data tidak ditemukan.' }
+  const existing = await getStore().getAttendance(attendanceId)
+  if (!existing || existing.eventId !== eventId) return { error: 'Baris tidak ada di event ini.' }
+  if (existing.status !== 'waitlist') return { error: 'Baris ini bukan daftar tunggu.' }
+  const event = owned.event
+  if (event.capacity != null) {
+    const present = await getStore().countAttendances(event.id, {
+      sessionId: existing.sessionId ?? undefined,
+    })
+    if (present >= event.capacity) {
+      return { error: 'Kuota sesi ini masih penuh. Naikkan kapasitas atau kosongkan kursi dulu.' }
+    }
+  }
+  await getStore().updateAttendance(attendanceId, { status: 'present' })
+  await safeAudit({
+    eventId,
+    attendanceId,
+    actorId: owned.user.id,
+    action: 'promoted',
+    detail: existing.displayName,
+  })
+  revalidatePath(`/events/${eventId}`)
+  return { success: `${existing.displayName} dipindahkan ke daftar hadir.` }
+}
+
 export async function setAttendanceFlaggedAction(
   _prev: ManualState,
   formData: FormData,
@@ -587,7 +630,7 @@ export async function createTemplateAction(
     formSchema: fields,
     identityField: fields.some((f) => f.key === identityRaw) ? identityRaw : null,
   })
-  revalidatePath('/events/new')
+  revalidatePath('/events', 'layout')
   return { success: `Template ${name} disimpan.` }
 }
 
@@ -598,5 +641,5 @@ export async function deleteTemplateAction(formData: FormData): Promise<void> {
   const templates = await getStore().listTemplates(user.id)
   if (!templates.some((t) => t.id === id)) return
   await getStore().deleteTemplate(id)
-  revalidatePath('/events/new')
+  revalidatePath('/events', 'layout')
 }

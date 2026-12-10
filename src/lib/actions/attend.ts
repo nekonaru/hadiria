@@ -81,8 +81,8 @@ export async function attendAction(
 
   const sessionIdRaw = String(formData.get('sessionId') ?? '')
   let sessionId: string | null = null
+  const sessions = await store.listSessions(event.id)
   if (sessionIdRaw) {
-    const sessions = await store.listSessions(event.id)
     const session = sessions.find((candidate) => candidate.id === sessionIdRaw)
     if (!session) {
       return { error: 'Sesi absen tidak ditemukan. Muat ulang halaman.' }
@@ -91,6 +91,8 @@ export async function attendAction(
       return { error: `Sesi ${session.name} sedang tidak dibuka.` }
     }
     sessionId = session.id
+  } else if (sessions.length > 0) {
+    return { error: 'Sesi absen sedang tidak dibuka. Hubungi panitia.' }
   }
 
   const clientUuidRaw = String(formData.get('client_uuid') ?? '')
@@ -145,6 +147,8 @@ export async function attendAction(
   }
 
   let createdAttendance: Awaited<ReturnType<typeof store.createAttendance>> | null = null
+  const capacity = event.capacity ?? null
+  const waitlistEnabled = Boolean(event.waitlistEnabled)
   try {
     createdAttendance = await store.createAttendance({
       eventId: event.id,
@@ -159,6 +163,20 @@ export async function attendAction(
       clientUuid,
       status,
     })
+    if (createdAttendance.status === 'present' && capacity !== null) {
+      // Two simultaneous submissions can both pass the pre-check. Reconcile
+      // after insert so the seat count never stays over capacity.
+      const after = await store.countAttendances(event.id, { sessionId: sessionId ?? undefined })
+      if (after > capacity) {
+        if (waitlistEnabled) {
+          const moved = await store.updateAttendance(createdAttendance.id, { status: 'waitlist' })
+          if (moved) createdAttendance = moved
+        } else {
+          await store.deleteAttendance(createdAttendance.id)
+          return { error: 'Kuota kehadiran sesi ini sudah penuh. Hubungi panitia.' }
+        }
+      }
+    }
     try {
       await store.recordAudit({
         eventId: event.id,

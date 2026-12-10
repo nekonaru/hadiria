@@ -85,7 +85,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   return new Response(new Uint8Array(await master.save()), {
     headers: {
       'content-type': 'application/pdf',
-      'content-disposition': `attachment; filename="bukti-semua-${exportFilename(event, 'pdf')}"`,
+      'content-disposition': `attachment; filename="bukti-semua-bagian-${chunk}-${exportFilename(event, 'pdf')}"`,
       'cache-control': 'no-store',
     },
   })

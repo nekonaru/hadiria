@@ -1,4 +1,5 @@
 import type { Attendance, EventRecord, EventSession, User } from '@/lib/db/types'
+import { answerForDisplay } from '@/lib/events/schema'
 import { formatDateTime } from '@/lib/shared/format'
 
 export function buildAttendanceExport(
@@ -53,7 +54,7 @@ export function buildAttendanceExport(
       ? 'ya'
       : '',
     attendance.flagged ? 'ya' : '',
-    ...fields.map((field) => attendance.data[field.key] ?? ''),
+    ...fields.map((field) => answerForDisplay(field, attendance.data[field.key])),
     ...extraKeys.map((key) => attendance.data[key] ?? ''),
   ])
   return { headers, rows }

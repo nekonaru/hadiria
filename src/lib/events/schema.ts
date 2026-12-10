@@ -247,7 +247,12 @@ export function validateAnswers(
           }
         }
       }
-      data[field.key] = joinMultiValue(values)
+      const joined = joinMultiValue(values)
+      const maxLength = field.maxLength ?? 1000
+      if (joined.length > maxLength) {
+        return { ok: false, error: `Field "${field.label}" terlalu panjang (maks ${maxLength}).` }
+      }
+      data[field.key] = joined
       continue
     }
 
@@ -294,4 +299,9 @@ export function displayNameFor(fields: FormField[], data: Record<string, string>
     fields.find((field) => field.type !== 'section' && /nama/i.test(field.label))
   const value = preferred ? data[preferred.key] : Object.values(data)[0]
   return value || 'Peserta'
+}
+
+export function answerForDisplay(field: FormField, value: string | undefined): string {
+  if (!value) return ''
+  return field.type === 'checkbox' ? splitMultiValue(value).join(', ') : value
 }

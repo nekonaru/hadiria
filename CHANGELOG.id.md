@@ -2,6 +2,36 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.2.2
+
+Putaran audit 4: perbaikan dari review gelombang 2, plus regresi tiket QR yang tertangkap saat self review.
+
+### Perbaikan bug
+
+- **Tiket QR dinamis.** Token QR yang tidak valid atau kedaluwarsa tidak lagi tetap mendapat tiket absen baru.
+- **Promosi daftar tunggu.** Baris daftar tunggu punya aksi "Jadikan hadir" yang menghormati kapasitas, dan filter status untuk menemukannya.
+- **Ganti password tetap membuatmu masuk.** Sesi saat ini diterbitkan ulang dengan hash dan versi sesi baru; perangkat lain dikeluarkan.
+- **Sesi harus aktif.** Bila event punya sesi dan tidak ada yang dibuka, halaman peserta, kiosk, dan server action menolak absen, bukan mencatat tanpa sesi.
+- **Keamanan kiosk offline.** Perangkat kiosk tidak pernah mengirim otomatis antrean peserta sebelumnya, dan submit offline di kiosk tidak diantrekan.
+- **Tautan undangan sekali pakai** bahkan saat submit bersamaan.
+- **Sesi lama menghormati cabut semua.** Cookie tanpa versi sesi dihitung versi 0.
+- **Pengguna terhapus tidak meninggalkan data yatim di SQLite** (anggota, template, undangan dibersihkan seperti cascade Supabase).
+- **Jawaban "Lainnya"** dipulihkan dan diingat dengan benar.
+- **Kapasitas tidak tetap melebihi batas.** Hitung ulang setelah insert memindahkan kelebihan ke daftar tunggu atau menolaknya.
+- **Absen manual menghormati jendela sesi.**
+- **"Tutup semua event"** mencakup event yang kamu kelola bersama.
+
+### Peningkatan
+
+- **Halaman event lebih ringan.** Panel tab dipasang saat pertama dibuka, editor baris dirender hanya saat dibuka, dan riwayat audit dibatasi 5 entri terbaru.
+- **Satu query audit per halaman event.**
+- **Nilai multi pilihan tampil wajar** (tanpa escape) di tabel dan export.
+- **Catatan export.** Ringkasan Excel menyebut bila mengikuti filter, dan PDF rekap menyebut bila terpotong.
+- **Bagian bukti bernomor** punya nama file berbeda.
+- **Manajemen template.** Template tersimpan bisa dihapus dari editor.
+- **Tautan undangan berupa URL absolut.**
+- **Test aksesibilitas stabil.** Playwright berjalan dengan reduced motion agar snapshot axe tidak diambil di tengah animasi.
+
 ## v2.2.1
 
 Audit mendalam fitur gelombang 2: perbaikan ditemukan di jalur kode baru.

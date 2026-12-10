@@ -16,7 +16,9 @@ export function KeyboardShortcuts() {
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return
       if (event.key === '/') {
-        const search = document.querySelector<HTMLElement>('[aria-label^="Cari"]')
+        const search = [...document.querySelectorAll<HTMLElement>('[aria-label^="Cari"]')].find(
+          (element) => element.offsetParent !== null,
+        )
         if (search) {
           event.preventDefault()
           search.focus()

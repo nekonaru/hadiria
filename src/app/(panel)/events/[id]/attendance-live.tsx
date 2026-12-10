@@ -13,6 +13,7 @@ import {
   type RestoreState,
 } from '@/lib/actions/events'
 import type { Attendance, AuditEntry, FormField } from '@/lib/db/types'
+import { answerForDisplay } from '@/lib/events/schema'
 import { ATTENDANCE_DELETED_EVENT, AttendanceActions } from './attendance-actions'
 import { ManualForm } from './manual-form'
 
@@ -160,6 +161,7 @@ interface Props {
   method?: 'qr' | 'manual'
   flaggedOnly?: boolean
   sessionFilter?: string
+  statusFilter?: 'present' | 'waitlist'
   sessions?: Array<{ id: string; name: string }>
   lateAfter?: string | null
   auditByAttendance?: Record<string, AuditEntry[]>
@@ -183,6 +185,7 @@ export function AttendanceLive({
   method,
   flaggedOnly = false,
   sessionFilter = '',
+  statusFilter,
   sessions = [],
   lateAfter = null,
   auditByAttendance = {},
@@ -195,7 +198,7 @@ export function AttendanceLive({
   const [selected, setSelected] = useState<string[]>([])
   const pendingRef = useRef<Set<string>>(new Set())
   const sessionNames = new Map(sessions.map((session) => [session.id, session.name]))
-  const hasFilter = Boolean(search || method || flaggedOnly || sessionFilter)
+  const hasFilter = Boolean(search || method || flaggedOnly || sessionFilter || statusFilter)
 
   function toggleSelected(id: string, checked: boolean): void {
     setSelected((prev) => (checked ? [...new Set([...prev, id])] : prev.filter((item) => item !== id)))
@@ -242,8 +245,7 @@ export function AttendanceLive({
   }
 
   const optimisticCount = rows.filter((row) => row.id.startsWith('optimistic-')).length
-  const visibleWaitlist = rows.filter((row) => row.status === 'waitlist').length
-  const displayTotal = total + optimisticCount + visibleWaitlist
+  const displayTotal = total + optimisticCount
 
   return (
     <>
@@ -327,6 +329,17 @@ export function AttendanceLive({
                 ))}
               </select>
             ) : null}
+            <select
+              className="select"
+              style={{ maxWidth: 150 }}
+              name="status"
+              defaultValue={statusFilter ?? ''}
+              aria-label="Filter status"
+            >
+              <option value="">Hadir dan antre</option>
+              <option value="present">Hadir saja</option>
+              <option value="waitlist">Daftar tunggu</option>
+            </select>
             <button className="btn btn-navy btn-sm" type="submit">
               Filter
             </button>
@@ -347,6 +360,7 @@ export function AttendanceLive({
               {method ? <input type="hidden" name="method" value={method} /> : null}
               {flaggedOnly ? <input type="hidden" name="flagged" value="1" /> : null}
               {sessionFilter ? <input type="hidden" name="session" value={sessionFilter} /> : null}
+              {statusFilter ? <input type="hidden" name="status" value={statusFilter} /> : null}
               {fields
                 .filter((field) => field.type !== 'section')
                 .map((field) => (
@@ -447,7 +461,7 @@ export function AttendanceLive({
                       <td>{attendance.method === 'manual' ? 'Manual' : 'QR'}</td>
                       <td className="small muted">
                         {fields
-                          .map((field) => attendance.data[field.key])
+                          .map((field) => answerForDisplay(field, attendance.data[field.key]))
                           .filter(Boolean)
                           .join(' · ')}
                       </td>

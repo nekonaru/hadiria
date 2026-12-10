@@ -11,6 +11,9 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'retain-on-failure',
+    // Axe snapshots mid-animation produce false contrast failures. Reduced
+    // motion is a supported user setting, so test in that mode.
+    reducedMotion: 'reduce',
   },
   webServer: process.env.E2E_BASE_URL
     ? undefined

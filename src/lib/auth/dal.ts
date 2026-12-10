@@ -16,6 +16,11 @@ export async function getCurrentUser(): Promise<User | null> {
   if (session.sessionVersion !== undefined && session.sessionVersion !== (user.sessionVersion ?? 0)) {
     return null
   }
+  // Cookies from before session versions existed count as version 0, so a
+  // revoke-all still invalidates them.
+  if (session.sessionVersion === undefined && (user.sessionVersion ?? 0) !== 0) {
+    return null
+  }
   return user
 }
 

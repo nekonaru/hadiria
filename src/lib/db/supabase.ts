@@ -730,12 +730,15 @@ class SupabaseStore implements Store {
     return data ? mapInvite(data) : null
   }
 
-  async markInviteUsed(id: string): Promise<void> {
-    const { error } = await this.client
+  async markInviteUsed(id: string): Promise<boolean> {
+    const { data, error } = await this.client
       .from('invite_tokens')
       .update({ used_at: new Date().toISOString() })
       .eq('id', id)
+      .is('used_at', null)
+      .select('id')
     if (error) fail(error)
+    return (data ?? []).length > 0
   }
 
   async bumpSessionVersion(userId: string): Promise<void> {

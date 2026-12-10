@@ -323,7 +323,11 @@ class SqliteStore implements Store {
   }
 
   async deleteUser(id: string): Promise<void> {
-    openDb().prepare('DELETE FROM users WHERE id = ?').run(id)
+    const connection = openDb()
+    connection.prepare('DELETE FROM event_members WHERE user_id = ?').run(id)
+    connection.prepare('DELETE FROM event_templates WHERE owner_id = ?').run(id)
+    connection.prepare('DELETE FROM invite_tokens WHERE created_by = ?').run(id)
+    connection.prepare('DELETE FROM users WHERE id = ?').run(id)
   }
 
   async countUsers(): Promise<number> {
@@ -825,10 +829,11 @@ class SqliteStore implements Store {
     return row ? mapInvite(row) : null
   }
 
-  async markInviteUsed(id: string): Promise<void> {
-    openDb()
-      .prepare('UPDATE invite_tokens SET used_at = ? WHERE id = ?')
+  async markInviteUsed(id: string): Promise<boolean> {
+    const result = openDb()
+      .prepare('UPDATE invite_tokens SET used_at = ? WHERE id = ? AND used_at IS NULL')
       .run(new Date().toISOString(), id)
+    return Number(result.changes) > 0
   }
 
   async bumpSessionVersion(userId: string): Promise<void> {

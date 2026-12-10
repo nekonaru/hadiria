@@ -23,9 +23,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return new Response('Not found', { status: 404 })
   }
 
-  const [attendances, waitlistCount] = await Promise.all([
+  const [attendances, waitlistCount, presentTotal] = await Promise.all([
     store.listAttendances(id, { limit: 5000, status: 'present' }),
     store.countAttendances(id, { status: 'waitlist' }),
+    store.countAttendances(id),
   ])
   const reportCode = crypto
     .createHash('sha256')
@@ -130,6 +131,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
           font: regular,
           color: muted,
         })
+      }
+      if (presentTotal > attendances.length) {
+        drawPdfText(
+          page,
+          `Rekap memuat ${attendances.length} baris terbaru dari ${presentTotal} kehadiran.`,
+          { x: MARGIN, y: y - 40, size: 8, font: regular, color: muted },
+        )
       }
     }
 

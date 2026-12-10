@@ -418,7 +418,8 @@ export function runStoreContract(name: string, store: Store): void {
         expiresAt: new Date(Date.now() + 60_000).toISOString(),
       })
       expect((await store.getInviteByHash(invite.tokenHash))?.id).toBe(invite.id)
-      await store.markInviteUsed(invite.id)
+      expect(await store.markInviteUsed(invite.id)).toBe(true)
+      expect(await store.markInviteUsed(invite.id)).toBe(false)
       expect((await store.getInviteByHash(invite.tokenHash))?.usedAt).not.toBeNull()
 
       const before = (await store.findUserById(userId))?.sessionVersion ?? 0
