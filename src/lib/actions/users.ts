@@ -1,5 +1,6 @@
 'use server'
 
+import crypto from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { hashPassword, verifyPassword } from '@/lib/auth/password'
 import { requireUser } from '@/lib/auth/dal'
@@ -19,7 +20,8 @@ export async function createUserAction(
 
   const name = String(formData.get('name') ?? '').trim()
   const username = String(formData.get('username') ?? '').trim().toLowerCase()
-  const password = String(formData.get('password') ?? '')
+  const typedPassword = String(formData.get('password') ?? '')
+  const password = typedPassword || crypto.randomBytes(9).toString('base64url').slice(0, 12)
 
   if (!name) return { error: 'Nama wajib diisi.' }
   if (!/^[a-z0-9._-]{3,30}$/.test(username)) {
@@ -37,7 +39,11 @@ export async function createUserAction(
     role: 'panitia',
   })
   revalidatePath('/users')
-  return { success: `Pengguna ${username} ditambahkan.` }
+  return {
+    success: typedPassword
+      ? `Pengguna ${username} ditambahkan.`
+      : `Pengguna ${username} ditambahkan. Password sementara: ${password}. Catat sekarang, tidak ditampilkan lagi.`,
+  }
 }
 
 export async function deleteUserAction(formData: FormData): Promise<void> {
@@ -80,4 +86,42 @@ export async function changePasswordAction(
 
   await getStore().updateUserPassword(user.id, await hashPassword(next))
   return { success: 'Password diperbarui.' }
+}
+
+export async function updateProfileAction(
+  _prev: UserState,
+  formData: FormData,
+): Promise<UserState> {
+  const user = await requireUser()
+  const name = String(formData.get('name') ?? '').trim()
+  const username = String(formData.get('username') ?? '').trim().toLowerCase()
+
+  if (!name) return { error: 'Nama wajib diisi.' }
+  if (!/^[a-z0-9._-]{3,30}$/.test(username)) {
+    return { error: 'Username 3-30 karakter: huruf kecil, angka, titik, garis bawah atau strip.' }
+  }
+  const store = getStore()
+  const existing = await store.findUserByUsername(username)
+  if (existing && existing.id !== user.id) return { error: 'Username sudah dipakai.' }
+
+  await store.updateUserProfile(user.id, { name, username })
+  return { success: 'Profil diperbarui.' }
+}
+
+export async function setUserRoleAction(formData: FormData): Promise<void> {
+  const current = await requireUser()
+  if (current.role !== 'admin') return
+  const id = String(formData.get('userId') ?? '')
+  const role = formData.get('role') === 'admin' ? 'admin' : 'panitia'
+  if (!id) return
+
+  const store = getStore()
+  const target = await store.findUserById(id)
+  if (!target) return
+  if (target.role === 'admin' && role === 'panitia') {
+    const admins = (await store.listUsers()).filter((user) => user.role === 'admin')
+    if (admins.length <= 1) return
+  }
+  await store.setUserRole(id, role)
+  revalidatePath('/users')
 }

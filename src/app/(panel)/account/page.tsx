@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { requireUser } from '@/lib/auth/dal'
 import { PasswordForm } from './password-form'
+import { ProfileForm } from './profile-form'
 
 export const metadata: Metadata = {
   title: 'Akun',
@@ -15,13 +16,19 @@ export default async function AccountPage() {
         <div>
           <h1>Akun</h1>
           <p className="sub">
-            Masuk sebagai <strong>{user.name}</strong> ({user.username}).
+            Masuk sebagai <strong>{user.name}</strong> ({user.username}, {user.role}).
           </p>
         </div>
       </div>
-      <div className="card" style={{ maxWidth: 520 }}>
-        <h2>Ganti password</h2>
-        <PasswordForm />
+      <div className="grid grid-cards">
+        <div className="card">
+          <h2>Profil</h2>
+          <ProfileForm name={user.name} username={user.username} />
+        </div>
+        <div className="card">
+          <h2>Ganti password</h2>
+          <PasswordForm />
+        </div>
       </div>
     </>
   )

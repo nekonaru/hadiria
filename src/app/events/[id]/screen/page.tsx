@@ -28,7 +28,7 @@ export default async function ScreenPage({ params }: { params: Promise<{ id: str
   const url = token ? `${origin}/a/${event.id}?t=${encodeURIComponent(token)}` : `${origin}/a/${event.id}`
   const svg = await renderQrSvg(url)
   const count = await store.countAttendances(id)
-  const latest = await store.listAttendances(id, { limit: 1 })
+  const recent = await store.listAttendances(id, { limit: 5 })
 
   return (
     <QrScreen
@@ -40,7 +40,8 @@ export default async function ScreenPage({ params }: { params: Promise<{ id: str
         count,
         secondsLeft: secondsLeftInSlot(),
         dynamic,
-        lastName: latest[0]?.displayName ?? null,
+        lastName: recent[0]?.displayName ?? null,
+        recent: recent.map((row) => row.displayName),
       }}
     />
   )

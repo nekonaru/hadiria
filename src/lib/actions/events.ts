@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
 import { DuplicateIdentityError } from '@/lib/db/errors'
-import { EventRecord, User } from '@/lib/db/types'
+import { Attendance, EventRecord, User } from '@/lib/db/types'
 import {
   displayNameFor,
   parseEventFormData,
@@ -23,6 +23,7 @@ export interface EventFormState {
 export interface ManualState {
   error?: string
   success?: string
+  undo?: Attendance
 }
 
 async function loadOwnedEvent(id: string): Promise<{ user: User; event: EventRecord } | null> {
@@ -195,12 +196,49 @@ export async function manualAttendanceAction(
   return { success: `${displayName} ditandai hadir.` }
 }
 
-export async function deleteAttendanceAction(formData: FormData): Promise<void> {
+export async function deleteAttendanceAction(
+  _prev: ManualState,
+  formData: FormData,
+): Promise<ManualState> {
   const attendanceId = String(formData.get('attendanceId') ?? '')
   const eventId = String(formData.get('eventId') ?? '')
   const owned = await loadOwnedEvent(eventId)
-  if (!owned || !attendanceId) return
-  await getStore().deleteAttendance(attendanceId)
+  if (!owned || !attendanceId) return { error: 'Data tidak ditemukan.' }
+  const deleted = await getStore().deleteAttendance(attendanceId)
+  if (!deleted) return { error: 'Baris tidak ditemukan.' }
+  revalidatePath(`/events/${eventId}`)
+  return { success: `Baris ${deleted.displayName} dihapus.`, undo: deleted }
+}
+
+export async function restoreAttendanceAction(formData: FormData): Promise<void> {
+  const eventId = String(formData.get('eventId') ?? '')
+  const owned = await loadOwnedEvent(eventId)
+  if (!owned) return
+  let parsed: Attendance
+  try {
+    parsed = JSON.parse(String(formData.get('attendance') ?? '{}')) as Attendance
+  } catch {
+    return
+  }
+  const checked = validateAnswers(owned.event.formSchema, parsed.data ?? {})
+  if (!checked.ok) return
+  try {
+    await getStore().restoreAttendance({
+      eventId,
+      data: checked.data,
+      displayName: displayNameFor(owned.event.formSchema, checked.data),
+      identityValue: owned.event.identityField
+        ? checked.data[owned.event.identityField] ?? null
+        : null,
+      method: parsed.method === 'manual' ? 'manual' : 'qr',
+      inputBy: parsed.inputBy ?? null,
+      deviceId: parsed.deviceId ?? null,
+      checkedInAt:
+        typeof parsed.checkedInAt === 'string' ? parsed.checkedInAt : new Date().toISOString(),
+    })
+  } catch {
+    return
+  }
   revalidatePath(`/events/${eventId}`)
 }
 

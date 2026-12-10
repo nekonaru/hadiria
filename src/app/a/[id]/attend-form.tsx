@@ -11,11 +11,12 @@ interface Props {
   eventId: string
   fields: FormField[]
   ticket: string
+  kiosk?: boolean
 }
 
 type FieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 
-export function AttendForm({ eventId, fields, ticket }: Props) {
+export function AttendForm({ eventId, fields, ticket, kiosk = false }: Props) {
   const boundAction = attendAction.bind(null, eventId)
   const [state, formAction, pending] = useActionState(boundAction, initialState)
   const formRef = useRef<HTMLFormElement>(null)
@@ -74,6 +75,7 @@ export function AttendForm({ eventId, fields, ticket }: Props) {
   return (
     <form ref={formRef} action={formAction} onSubmit={rememberAnswers}>
       <input type="hidden" name="ticket" value={ticket} />
+      <input type="hidden" name="kiosk" value={kiosk ? eventId : ''} />
       {state.error ? (
         <div className="alert alert-error" role="alert">
           {state.error}

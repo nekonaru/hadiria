@@ -47,10 +47,13 @@ export function UserForm() {
             id="user-password"
             name="password"
             type="password"
-            required
             minLength={8}
             autoComplete="new-password"
+            placeholder="Kosongkan untuk dibuat otomatis"
           />
+          <span className="field-hint">
+            Kalau kosong, password acak dibuat dan ditampilkan sekali setelah disimpan.
+          </span>
         </div>
       </div>
       <button className="btn btn-navy btn-sm" type="submit" disabled={pending}>

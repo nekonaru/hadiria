@@ -14,6 +14,8 @@ import {
   NewAttendance,
   NewEvent,
   NewUser,
+  RestoreAttendance,
+  Role,
   Store,
   User,
 } from './types'
@@ -323,8 +325,65 @@ class SqliteStore implements Store {
     return rows.map(mapAttendance)
   }
 
-  async deleteAttendance(id: string): Promise<void> {
-    openDb().prepare('DELETE FROM attendances WHERE id = ?').run(id)
+  async deleteAttendance(id: string): Promise<Attendance | null> {
+    const connection = openDb()
+    const row = connection.prepare('SELECT * FROM attendances WHERE id = ?').get(id) as
+      | Row
+      | undefined
+    if (!row) return null
+    connection.prepare('DELETE FROM attendances WHERE id = ?').run(id)
+    return mapAttendance(row)
+  }
+
+  async restoreAttendance(input: RestoreAttendance): Promise<Attendance> {
+    const connection = openDb()
+    const id = crypto.randomUUID()
+    try {
+      connection
+        .prepare(
+          `INSERT INTO attendances (id, event_id, data, display_name, identity_value, checked_in_at, method, input_by, device_id, flagged)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+        )
+        .run(
+          id,
+          input.eventId,
+          JSON.stringify(input.data),
+          input.displayName,
+          input.identityValue,
+          input.checkedInAt,
+          input.method,
+          input.inputBy ?? null,
+          input.deviceId ?? null,
+        )
+    } catch (error) {
+      if (isUniqueViolation(error)) throw new DuplicateIdentityError()
+      throw toDatabaseError(error)
+    }
+    return {
+      id,
+      eventId: input.eventId,
+      data: input.data,
+      displayName: input.displayName,
+      identityValue: input.identityValue,
+      checkedInAt: input.checkedInAt,
+      method: input.method,
+      inputBy: input.inputBy ?? null,
+      deviceId: input.deviceId ?? null,
+      flagged: false,
+    }
+  }
+
+  async setUserRole(id: string, role: Role): Promise<void> {
+    openDb().prepare('UPDATE users SET role = ? WHERE id = ?').run(role, id)
+  }
+
+  async updateUserProfile(id: string, patch: { name: string; username: string }): Promise<User | null> {
+    openDb().prepare('UPDATE users SET name = ?, username = ? WHERE id = ?').run(
+      patch.name,
+      patch.username,
+      id,
+    )
+    return this.findUserById(id)
   }
 
   async updateAttendance(id: string, patch: AttendancePatch): Promise<Attendance | null> {

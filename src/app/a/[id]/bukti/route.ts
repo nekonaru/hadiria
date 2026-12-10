@@ -1,6 +1,7 @@
 import { getStore } from '@/lib/db'
 import { buildProofPdf } from '@/lib/proof/pdf'
 import { verifyProofToken } from '@/lib/proof/token'
+import { appUrl } from '@/lib/env'
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -23,6 +24,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     name: proof.name,
     identity: proof.identity,
     checkedInAt: proof.checkedInAt,
+    verifyUrl: `${appUrl() ?? new URL(request.url).origin}/verifikasi?p=${encodeURIComponent(token)}`,
   })
 
   const slug =

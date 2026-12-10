@@ -113,14 +113,21 @@ export interface Store {
   createAttendance(input: NewAttendance): Promise<Attendance>
   listAttendances(eventId: string, options?: ListOptions): Promise<Attendance[]>
   countAttendances(eventId: string): Promise<number>
-  deleteAttendance(id: string): Promise<void>
+  deleteAttendance(id: string): Promise<Attendance | null>
+  restoreAttendance(input: RestoreAttendance): Promise<Attendance>
   updateAttendance(id: string, patch: AttendancePatch): Promise<Attendance | null>
+  setUserRole(id: string, role: Role): Promise<void>
+  updateUserProfile(id: string, patch: { name: string; username: string }): Promise<User | null>
 }
 
 export interface AttendancePatch {
   data: Record<string, string>
   displayName: string
   identityValue: string | null
+}
+
+export interface RestoreAttendance extends NewAttendance {
+  checkedInAt: string
 }
 
 export interface ListOptions {
