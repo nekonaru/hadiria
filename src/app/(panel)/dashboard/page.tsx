@@ -10,12 +10,32 @@ export const metadata: Metadata = {
 
 const STATUS_LABEL = { draft: 'Draft', open: 'Dibuka', closed: 'Ditutup' } as const
 
-export default async function DashboardPage() {
+type Status = keyof typeof STATUS_LABEL
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string }>
+}) {
   const user = await requireUser()
+  const query = await searchParams
+  const search = typeof query.q === 'string' ? query.q.trim().toLowerCase() : ''
+  const status: Status | undefined =
+    query.status === 'open' || query.status === 'closed' || query.status === 'draft'
+      ? query.status
+      : undefined
+
   const store = getStore()
   const events = await store.listEvents(user.role === 'admin' ? null : user.id)
+  const filtered = events.filter(
+    (event) =>
+      (!status || event.status === status) &&
+      (!search ||
+        event.title.toLowerCase().includes(search) ||
+        event.location.toLowerCase().includes(search)),
+  )
   const rows = await Promise.all(
-    events.map(async (event) => ({ event, count: await store.countAttendances(event.id) })),
+    filtered.map(async (event) => ({ event, count: await store.countAttendances(event.id) })),
   )
 
   return (
@@ -30,11 +50,51 @@ export default async function DashboardPage() {
         </Link>
       </div>
 
-      {rows.length === 0 ? (
+      {events.length > 0 ? (
+        <form method="get" className="row mb-2">
+          <input
+            className="input"
+            style={{ maxWidth: 260 }}
+            name="q"
+            defaultValue={search}
+            placeholder="Cari nama atau lokasi event"
+            aria-label="Cari event"
+          />
+          <select
+            className="select"
+            style={{ maxWidth: 180 }}
+            name="status"
+            defaultValue={status ?? ''}
+            aria-label="Filter status"
+          >
+            <option value="">Semua status</option>
+            <option value="open">Dibuka</option>
+            <option value="draft">Draft</option>
+            <option value="closed">Ditutup</option>
+          </select>
+          <button className="btn btn-navy btn-sm" type="submit">
+            Filter
+          </button>
+          {search || status ? (
+            <Link className="btn btn-ghost btn-sm" href="/dashboard">
+              Reset
+            </Link>
+          ) : null}
+        </form>
+      ) : null}
+
+      {events.length === 0 ? (
         <div className="card empty">
           <p>Belum ada event.</p>
           <Link className="btn btn-primary" href="/events/new">
             Buat event pertama
+          </Link>
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="card empty">
+          <p>Tidak ada event yang cocok dengan filter.</p>
+          <Link className="btn btn-ghost btn-sm" href="/dashboard">
+            Reset filter
           </Link>
         </div>
       ) : (

@@ -481,6 +481,29 @@ p {
   color: var(--navy);
 }
 
+.input-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-on-dark {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+
+.btn-on-dark:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.qr-controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+
 /* Alerts */
 
 .alert {

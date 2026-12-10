@@ -4,6 +4,7 @@ interface Props {
   field: FormField
   namePrefix?: string
   defaultValue?: string
+  autoFocus?: boolean
 }
 
 function isChecked(defaultValue: string | undefined, option: string): boolean {
@@ -14,7 +15,7 @@ function isChecked(defaultValue: string | undefined, option: string): boolean {
     .includes(option)
 }
 
-export function FormFieldInput({ field, namePrefix = '', defaultValue }: Props) {
+export function FormFieldInput({ field, namePrefix = '', defaultValue, autoFocus }: Props) {
   const name = `${namePrefix}${field.key}`
   const id = name
   const helpId = field.help ? `${id}-help` : undefined
@@ -37,6 +38,7 @@ export function FormFieldInput({ field, namePrefix = '', defaultValue }: Props) 
               value={option}
               required={field.required && field.type === 'radio'}
               defaultChecked={isChecked(defaultValue, option)}
+              autoFocus={autoFocus && option === (field.options ?? [])[0]}
             />
             {option}
           </label>
@@ -65,6 +67,7 @@ export function FormFieldInput({ field, namePrefix = '', defaultValue }: Props) 
           placeholder={field.placeholder}
           aria-describedby={helpId}
           defaultValue={defaultValue}
+          autoFocus={autoFocus}
         />
       ) : field.type === 'select' ? (
         <select
@@ -74,6 +77,7 @@ export function FormFieldInput({ field, namePrefix = '', defaultValue }: Props) 
           required={field.required}
           defaultValue={defaultValue ?? ''}
           aria-describedby={helpId}
+          autoFocus={autoFocus}
         >
           <option value="">Pilih...</option>
           {(field.options ?? []).map((option) => (
@@ -115,6 +119,7 @@ export function FormFieldInput({ field, namePrefix = '', defaultValue }: Props) 
           autoCapitalize={field.type === 'email' || field.type === 'phone' ? 'none' : 'sentences'}
           spellCheck={field.type !== 'email' && field.type !== 'phone'}
           enterKeyHint="next"
+          autoFocus={autoFocus}
         />
       )}
       {field.help ? (
