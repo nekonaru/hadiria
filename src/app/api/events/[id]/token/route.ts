@@ -20,8 +20,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const token = dynamic ? makeQrToken(event.id, event.qrSecret) : null
   const url = token ? `${origin}/a/${event.id}?t=${encodeURIComponent(token)}` : `${origin}/a/${event.id}`
   const svg = await renderQrSvg(url)
-  const count = await store.countAttendances(id)
-  const recent = await store.listAttendances(id, { limit: 5 })
+  const [count, recent] = await Promise.all([
+    store.countAttendances(id),
+    store.listAttendances(id, { limit: 5 }),
+  ])
 
   return Response.json(
     {

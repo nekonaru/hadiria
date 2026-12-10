@@ -2,6 +2,23 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.1.1
+
+Perbaikan audit mendalam: pencarian konsisten di semua tempat dan perilaku refresh yang lebih sigap.
+
+### Perbaikan bug
+
+- **Paritas pencarian.** Mencari peserta berdasarkan jawaban apa pun (misalnya NIM atau prodi) sekarang mengembalikan baris yang sama di SQLite dan Supabase. Pencarian memperlakukan `%` dan `_` sebagai teks literal.
+- **Grafik akurat.** Statistik event selalu memakai 1.000 absen terbaru, diambil paralel bersama daftar, dan menuliskannya bila event punya lebih banyak baris.
+
+### Peningkatan
+
+- **Bagikan tautan peserta** dari ringkasan event lewat share sheet native atau clipboard.
+- **Layar QR lebih mulus.** Suara chime terbuka pada sentuhan atau klik pertama dan memakai satu konteks audio.
+- **Refresh instan saat kembali.** Auto-refresh juga berjalan saat tab kembali terlihat.
+- **Ikon lebih segar.** Service worker memvalidasi ulang ikon dan logo di latar belakang (cache v2).
+- **Haptic sukses** dan prompt install di halaman sukses absen.
+
 ## v2.1.0
 
 Panel yang lebih tenang dan cepat: tab halaman event, umpan balik instan, dan lebih sedikit jalan buntu.

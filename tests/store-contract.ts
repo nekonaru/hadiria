@@ -180,12 +180,23 @@ export function runStoreContract(name: string, store: Store): void {
         identityValue: '55500002',
         method: 'manual',
       })
+      await store.createAttendance({
+        eventId: event.id,
+        data: { nama: 'Gamma', nim: '55500003', prodi: 'Teknik Elektro' },
+        displayName: 'Gamma',
+        identityValue: '55500003',
+        method: 'qr',
+      })
       const manual = await store.listAttendances(event.id, { method: 'manual' })
       expect(manual.map((row) => row.displayName)).toEqual(['Beta'])
       const byName = await store.listAttendances(event.id, { search: 'Alpha' })
       expect(byName.map((row) => row.displayName)).toEqual(['Alpha'])
       const byIdentity = await store.listAttendances(event.id, { search: '55500002' })
       expect(byIdentity).toHaveLength(1)
+      const byAnswerData = await store.listAttendances(event.id, { search: 'elektro' })
+      expect(byAnswerData.map((row) => row.displayName)).toEqual(['Gamma'])
+      const byWildcard = await store.listAttendances(event.id, { search: '%' })
+      expect(byWildcard).toEqual([])
     })
 
     it('updates and deletes a single attendance', async () => {

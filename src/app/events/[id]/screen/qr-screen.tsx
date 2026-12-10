@@ -40,6 +40,20 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
   const [mode, setMode] = useState<Mode>('ringkas')
   const [sound, setSound] = useState(true)
   const previousCount = useRef(initial.count)
+  const audioRef = useRef<AudioContext | null>(null)
+
+  useEffect(() => {
+    const unlock = () => {
+      try {
+        audioRef.current ??= new AudioContext()
+        void audioRef.current.resume()
+      } catch {
+        // Audio stays a progressive enhancement.
+      }
+    }
+    window.addEventListener('pointerdown', unlock)
+    return () => window.removeEventListener('pointerdown', unlock)
+  }, [])
 
   useEffect(() => {
     if (!data.dynamic) return
@@ -55,8 +69,10 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
       return
     }
     previousCount.current = data.count
+    const context = audioRef.current
+    if (!context) return
     try {
-      const context = new AudioContext()
+      if (context.state === 'suspended') void context.resume()
       const oscillator = context.createOscillator()
       const gain = context.createGain()
       oscillator.frequency.value = 880
@@ -65,9 +81,6 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
       gain.connect(context.destination)
       oscillator.start()
       oscillator.stop(context.currentTime + 0.12)
-      oscillator.onended = () => {
-        context.close().catch(() => {})
-      }
     } catch {
       // Audio is blocked until the page gets a user gesture.
     }
@@ -195,7 +208,7 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
         {(['ringkas', 'poster', 'daftar'] as Mode[]).map((item) => (
           <button
             key={item}
-            className={`btn btn-sm ${mode === item ? 'btn-on-dark' : 'btn-on-dark'}`}
+            className="btn btn-on-dark btn-sm"
             style={{ opacity: mode === item ? 1 : 0.55 }}
             type="button"
             onClick={() => setMode(item)}

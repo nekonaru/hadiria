@@ -312,8 +312,11 @@ class SqliteStore implements Store {
       values.push(options.method)
     }
     if (options.search) {
-      conditions.push('(display_name LIKE ? OR identity_value LIKE ? OR data LIKE ?)')
-      const like = `%${options.search}%`
+      const escaped = options.search.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_')
+      conditions.push(
+        "(display_name LIKE ? ESCAPE '\\' OR identity_value LIKE ? ESCAPE '\\' OR data LIKE ? ESCAPE '\\')",
+      )
+      const like = `%${escaped}%`
       values.push(like, like, like)
     }
     values.push(options.limit ?? 50)

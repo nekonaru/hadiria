@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { InstallPrompt } from '@/components/install-prompt'
 import { ShareProof } from '@/components/share-proof'
+import { SuccessHaptic } from '@/components/success-haptic'
 import { getStore } from '@/lib/db'
 import { formatTime } from '@/lib/shared/format'
 import { verifyProofToken } from '@/lib/proof/token'
@@ -27,6 +29,7 @@ export default async function SuccessPage({
 
   return (
     <main className="center-page">
+      <SuccessHaptic />
       <div className="participant-card card confirm-screen">
         <div className="confirm-icon" aria-hidden="true">
           <svg viewBox="0 0 48 48">
@@ -65,6 +68,9 @@ export default async function SuccessPage({
         <p className="small muted mb-0 mt-2">Tunjukkan layar ini ke panitia bila diminta.</p>
       </div>
       <p className="muted small center">{event.title}</p>
+      <div className="center">
+        <InstallPrompt />
+      </div>
     </main>
   )
 }
