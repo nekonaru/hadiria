@@ -233,8 +233,10 @@ Import the repository on [Vercel](https://vercel.com) and deploy. Set the enviro
 | **APP_SECRET** | Production | Signs session cookies, QR tickets and proof links. Use a long random string |
 | **SUPABASE_URL** | Optional | Switches the data layer to Supabase Postgres |
 | **SUPABASE_SERVICE_ROLE_KEY** | Optional | Server-only key for Supabase. Never expose it to the browser |
-| **DATABASE_FILE** | Optional | SQLite file path, defaults to `data/hadiria.db` |
+| **DATABASE_FILE** | Optional | SQLite file path, defaults to `data/hadiria.db`. Setting it forces SQLite even when Supabase is configured |
 | **NEXT_PUBLIC_APP_URL** | Optional | Absolute base URL inside QR codes. Falls back to the request host |
+| **UPSTASH_REDIS_REST_URL** | Optional | Shared rate limit store for multi-instance deployments |
+| **UPSTASH_REDIS_REST_TOKEN** | Optional | Shared rate limit store for multi-instance deployments |
 | **ADMIN_USERNAME** | Optional | Seed values for `npm run seed` |
 | **ADMIN_PASSWORD** | Optional | Seed values for `npm run seed` |
 | **ADMIN_NAME** | Optional | Seed values for `npm run seed` |
@@ -247,43 +249,52 @@ Import the repository on [Vercel](https://vercel.com) and deploy. Set the enviro
 hadiria/
 ├── src/
 │   ├── app/
-│   │   ├── (panel)/                  # dashboard and event pages (logged in)
-│   │   │   ├── dashboard/page.tsx
-│   │   │   ├── events/[id]/          # detail, manual form, CSV export
+│   │   ├── (panel)/                  # organizer pages (logged in)
+│   │   │   ├── account/             # change password
+│   │   │   ├── dashboard/
+│   │   │   ├── events/[id]/          # detail, edit, manual form, export, poster
 │   │   │   ├── events/new/           # event + form builder
+│   │   │   ├── users/                # admin account management
 │   │   │   └── layout.tsx
 │   │   ├── a/[id]/                   # participant form, success page, PDF proof
-│   │   ├── api/events/[id]/          # current QR token and live stats
+│   │   ├── api/events/[id]/          # QR token, live stats, health
 │   │   ├── events/[id]/screen/       # full-screen QR for the projector
 │   │   ├── login/
+│   │   ├── offline/                 # PWA offline page
+│   │   ├── privasi/                 # privacy and data page
 │   │   ├── globals.css              # design system
 │   │   ├── icon.svg
 │   │   └── layout.tsx
 │   ├── components/                  # shared client components
-│   └── lib/
-│       ├── actions/                 # server actions: auth, events, attend
-│       ├── auth/                    # password hashing, session, current user
-│       ├── db/                      # types, SQLite driver, Supabase driver
-│       ├── events/                  # form schema validation and templates
-│       ├── proof/                   # signed proof token and PDF builder
-│       ├── qr/                      # HMAC QR tokens, tickets, SVG rendering
-│       ├── csv.ts
-│       ├── format.ts
-│       └── rate-limit.ts
+│   ├── lib/
+│   │   ├── actions/                 # server actions: auth, events, users, attend
+│   │   ├── auth/                    # password hashing, session, current user
+│   │   ├── db/                      # types, errors, SQLite driver, Supabase driver
+│   │   ├── events/                  # form schema, templates, filters
+│   │   ├── proof/                   # signed proof token and PDF builder
+│   │   ├── qr/                      # HMAC QR tokens, tickets, SVG rendering
+│   │   ├── shared/                  # CSV, WIB formatting, rate limit
+│   │   └── env.ts                   # validated environment
+│   └── proxy.ts                     # CSP nonce per request
 ├── assets/                          # logo used by this README
-├── docs/specs/                      # feature specs
-├── public/logo-mark.svg
-├── scripts/                         # database seed, secret scan
+├── docs/                            # architecture, load test, feature specs
+├── e2e/                             # Playwright end-to-end tests
+├── public/                          # logo, icons, service worker
+├── scripts/                         # seed, migrate, load test, secret scan
 ├── supabase/migrations/             # Postgres schema for production
-├── tests/                           # unit and store tests
-├── .github/workflows/ci.yml
+├── tests/                           # unit and store contract tests
+├── .github/workflows/               # ci.yml, uptime.yml
 ├── .env.example
 ├── AGENTS.md
 ├── CHANGELOG.md                     # changelog (English)
 ├── CHANGELOG.id.md                  # changelog (Bahasa Indonesia)
 ├── LICENSE
 ├── README.md                        # documentation (English)
-└── README.id.md                     # documentation (Bahasa Indonesia)
+├── README.id.md                     # documentation (Bahasa Indonesia)
+├── next.config.ts
+├── package.json
+├── playwright.config.ts
+└── vitest.config.mts
 ```
 
 ---
@@ -317,6 +328,8 @@ npm run lint
 npm run test
 npm run test:coverage
 npm run build
+npm run e2e
+npm run loadtest -- "http://localhost:3000/a/<event-id>" 300 50
 ```
 
 | Check | Requirement |
@@ -325,6 +338,10 @@ npm run build
 | `npm run test` | The full suite passes |
 | `npm run test:coverage` | Coverage thresholds met: 85% lines, 85% statements, 80% functions, 75% branches |
 | `npm run build` | Production build succeeds |
+| `npm run e2e` | Playwright end-to-end suite passes (needs a build and a seeded database) |
+| `npm run loadtest -- <url>` | Prints latency percentiles for the participant page |
+
+The Supabase contract suite also runs when `SUPABASE_URL` and a service key are set. Load test numbers from this machine are recorded in [`docs/load-test.md`](docs/load-test.md).
 
 Lints are enforced through `eslint.config.mjs` with the Next.js core web vitals and TypeScript rules.
 
@@ -343,7 +360,8 @@ Sessions are signed httpOnly cookies, passwords are hashed with scrypt, every in
 
 | Workflow | Purpose |
 |----------|---------|
-| `ci.yml` | Lint, secret scan, dependency audit, tests with coverage, and production build on every push and pull request |
+| `ci.yml` | Lint, secret scan, dependency audit, tests with coverage, production build, and Playwright end-to-end tests on every push and pull request |
+| `uptime.yml` | Checks the production health endpoint every 15 minutes |
 
 ---
 

@@ -12,7 +12,9 @@
     "seed": "tsx scripts/seed.ts",
     "verify": "npm run lint && npm run test && npm run build",
     "test:coverage": "vitest run --coverage",
-    "db:migrate": "tsx scripts/migrate.ts"
+    "db:migrate": "tsx scripts/migrate.ts",
+    "e2e": "playwright test",
+    "loadtest": "node scripts/load-test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.58.0",
@@ -26,6 +28,7 @@
     "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.5",

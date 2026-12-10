@@ -20,7 +20,7 @@ export default async function AccountPage() {
         </div>
       </div>
       <div className="card" style={{ maxWidth: 520 }}>
-        <h3>Ganti password</h3>
+        <h2>Ganti password</h2>
         <PasswordForm />
       </div>
     </>

@@ -130,7 +130,7 @@ export default async function EventPage({
 
       {hours.length > 0 ? (
         <div className="card mb-2">
-          <h3>Kehadiran per jam</h3>
+          <h2>Kehadiran per jam</h2>
           <div className="bar-chart">
             {hours.map(([hour, count]) => (
               <div className="bar-row" key={hour}>
@@ -148,7 +148,7 @@ export default async function EventPage({
       <div className="card mb-2">
         <div className="row row-between">
           <div>
-            <h3 className="mb-0">Kontrol event</h3>
+            <h2 className="mb-0">Kontrol event</h2>
             <p className="muted small mb-0">
               {event.qrMode === 'dynamic'
                 ? 'QR dinamis: token berganti tiap 30 detik.'
@@ -186,7 +186,7 @@ export default async function EventPage({
       </div>
 
       <div className="card mb-2">
-        <h3>Absen manual</h3>
+        <h2>Absen manual</h2>
         <p className="muted small">
           Untuk peserta yang tidak bisa scan atau HP-nya bermasalah. Tercatat sebagai input
           panitia.
@@ -196,7 +196,7 @@ export default async function EventPage({
 
       <div className="card">
         <div className="row row-between mb-1">
-          <h3 className="mb-0">Daftar hadir</h3>
+          <h2 className="mb-0">Daftar hadir</h2>
           <form method="get" className="row" style={{ gap: 8 }}>
             <input
               className="input"
