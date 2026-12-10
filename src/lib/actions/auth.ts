@@ -40,7 +40,7 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
     return { error: 'Username atau password salah.' }
   }
 
-  await createSession(user.id, user.passwordHash)
+  await createSession(user.id, user.passwordHash, user.sessionVersion ?? 0)
   redirect('/dashboard')
 }
 

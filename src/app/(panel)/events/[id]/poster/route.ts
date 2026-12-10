@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import QRCode from 'qrcode'
 import { getCurrentUser } from '@/lib/auth/dal'
+import { canAccessEvent } from '@/lib/events/access'
 import { getStore } from '@/lib/db'
 import { appUrl } from '@/lib/env'
 import { drawPdfText } from '@/lib/proof/pdf'
@@ -12,7 +13,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   const { id } = await params
   const event = await getStore().getEvent(id)
-  if (!event || (event.createdBy !== user.id && user.role !== 'admin')) {
+  if (!event || !(await canAccessEvent(user, event))) {
     return new Response('Not found', { status: 404 })
   }
 

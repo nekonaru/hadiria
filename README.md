@@ -59,6 +59,13 @@
 | **Duplicate guard** | A chosen identity field (NIM, email) can only check in once per event, enforced by a unique index in the database |
 | **Time window** | Check-in only works between the open and close time |
 | **Manual check-in** | Organizers mark someone present by hand, recorded with the organizer name |
+| **Sessions** | Split one event into named sessions (days or waves) with their own windows, counts and export column |
+| **Capacity and waitlist** | Cap present check-ins per session or event; overflow joins a waitlist instead of failing |
+| **Late marker** | Rows after a set time show a late badge in the list and export |
+| **Co-organizers** | Invite other organizers to manage one event with you, removable any time |
+| **Audit trail** | Create, edit, delete, restore and flag actions are recorded per row |
+| **Offline queue** | A participant form filled offline is stored on the device and sent automatically when back online, protected by an idempotency key |
+| **Duplicate friendly** | A repeat check-in lands on a "already recorded" page with the original proof instead of a dead-end error |
 
 ### Forms and guest book
 
@@ -227,7 +234,7 @@ Import the repository on [Vercel](https://vercel.com) and deploy. Set the enviro
 4. Attendees scan the QR and fill the form
 
 > [!NOTE]
-> Dynamic QR mode rotates the code every 30 seconds. A scanned page stays usable for 10 minutes while the attendee types.
+> Dynamic QR mode rotates the code every 30 seconds. A scanned page stays usable for 30 minutes while the attendee types.
 
 ### Everyday use
 
@@ -270,7 +277,7 @@ hadiria/
 │   │   │   ├── users/                # admin account management
 │   │   │   └── layout.tsx
 │   │   ├── a/[id]/                   # participant form, success page, PDF proof
-│   │   ├── api/events/[id]/          # QR token, live stats, health
+│   │   ├── api/events/[id]/          # QR token, health
 │   │   ├── events/[id]/screen/       # full-screen QR for the projector
 │   │   ├── login/
 │   │   ├── offline/                 # PWA offline page
@@ -411,7 +418,7 @@ Only in your own database (SQLite or your Supabase project). There is no analyti
 <details>
 <summary><b>How do I change the organizer password?</b></summary>
 
-There is no account settings page yet. Set `ADMIN_PASSWORD` before running `npm run seed` on a fresh database. To reset an existing account, update the `password_hash` column with a new scrypt hash.
+There is an account page for profile and password changes, plus "sign out everywhere" to revoke every session. Set `ADMIN_PASSWORD` before running `npm run seed` on a fresh database.
 
 </details>
 

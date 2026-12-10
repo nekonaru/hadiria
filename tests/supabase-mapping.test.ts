@@ -5,7 +5,7 @@ describe('supabase row mapping', () => {
   it('maps a user to snake_case columns', () => {
     expect(
       toUserRow({ name: 'Panitia', username: 'panitia', passwordHash: 'hash', role: 'admin' }),
-    ).toEqual({ name: 'Panitia', username: 'panitia', password_hash: 'hash', role: 'admin' })
+    ).toEqual({ name: 'Panitia', username: 'panitia', password_hash: 'hash', role: 'admin', session_version: 0 })
   })
 
   it('maps an event to snake_case columns', () => {

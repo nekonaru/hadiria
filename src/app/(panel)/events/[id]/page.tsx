@@ -6,15 +6,28 @@ import { Suspense } from 'react'
 import { AutoRefresh } from '@/components/auto-refresh'
 import { ConfirmButton } from '@/components/confirm-button'
 import { ShareProof } from '@/components/share-proof'
-import { deleteEventAction, duplicateEventAction, setEventStatusAction } from '@/lib/actions/events'
+import {
+  deleteEventAction,
+  deleteSessionAction,
+  duplicateEventAction,
+  removeEventMemberAction,
+  setEventStatusAction,
+} from '@/lib/actions/events'
 import { requireUser } from '@/lib/auth/dal'
+import {
+  canAccessEvent,
+  effectiveEventStatus,
+  isEventOwnerOrAdmin,
+  isPastClose,
+} from '@/lib/events/access'
 import { getStore } from '@/lib/db'
 import { getEventCached } from '@/lib/db/cached'
-import type { EventRecord } from '@/lib/db/types'
+import type { AuditEntry, EventRecord, User } from '@/lib/db/types'
 import { appUrl } from '@/lib/env'
-import { formatDate, formatTime, toWibInputValue } from '@/lib/shared/format'
+import { formatDate, formatDateTime, formatTime, toWibInputValue } from '@/lib/shared/format'
 import { AttendanceLive } from './attendance-live'
 import { EventTabs, type EventTabId } from './event-tabs'
+import { EventSettingsForm, MemberAddForm, SessionCreateForm } from './settings-forms'
 
 export const metadata: Metadata = {
   title: 'Detail Event',
@@ -51,17 +64,23 @@ function EventBodySkeleton() {
 
 async function EventBody({
   event,
+  user,
   publicUrl,
   search,
   method,
+  flaggedOnly,
+  sessionFilter,
   cols,
   limit,
   initialTab,
 }: {
   event: EventRecord
+  user: User
   publicUrl: string
   search: string
   method?: 'qr' | 'manual'
+  flaggedOnly: boolean
+  sessionFilter: string
   cols: string[] | null
   limit: number
   initialTab: EventTabId
@@ -70,22 +89,47 @@ async function EventBody({
   const filterParams = new URLSearchParams()
   if (search) filterParams.set('q', search)
   if (method) filterParams.set('method', method)
+  if (flaggedOnly) filterParams.set('flagged', '1')
+  if (sessionFilter) filterParams.set('session', sessionFilter)
   if (cols !== null) filterParams.set('cols', cols.join(','))
 
   const moreParams = new URLSearchParams(filterParams)
   moreParams.set('tab', 'daftar')
   moreParams.set('limit', String(Math.min(500, limit * 2)))
 
-  const [attendances, total, statsRows, flagged] = await Promise.all([
-    store.listAttendances(event.id, {
-      limit,
-      search: search || undefined,
-      method,
-    }),
-    store.countAttendances(event.id),
-    store.listAttendances(event.id, { limit: 1000 }),
-    store.countFlaggedAttendances(event.id),
-  ])
+  const [attendances, total, statsRows, flagged, sessions, members, allUsers, waitlistTotal] =
+    await Promise.all([
+      store.listAttendances(event.id, {
+        limit,
+        search: search || undefined,
+        method,
+        flagged: flaggedOnly || undefined,
+        sessionId: sessionFilter || undefined,
+      }),
+      store.countAttendances(event.id),
+      store.listAttendances(event.id, { limit: 1000, status: 'present' }),
+      store.countFlaggedAttendances(event.id),
+      store.listSessions(event.id),
+      store.listEventMembers(event.id),
+      store.listUsers(),
+      store.countAttendances(event.id, { status: 'waitlist' }),
+    ])
+  const sessionCounts = await Promise.all(
+    sessions.map(async (session) => ({
+      session,
+      count: await store.countAttendances(event.id, { sessionId: session.id }),
+    })),
+  )
+  const auditLists = await Promise.all(
+    attendances.slice(0, 100).map((attendance) => store.listAudit(attendance.id)),
+  )
+  const auditByAttendance: Record<string, AuditEntry[]> = {}
+  attendances.slice(0, 100).forEach((attendance, index) => {
+    auditByAttendance[attendance.id] = auditLists[index]
+  })
+  const userNames = new Map(allUsers.map((entry) => [entry.id, entry.username]))
+  const canManage = await isEventOwnerOrAdmin(user, event)
+  const effectiveStatus = effectiveEventStatus(event)
   const perHour = new Map<string, number>()
   for (const attendance of statsRows) {
     const hour = hourFormatter.format(new Date(attendance.checkedInAt))
@@ -162,6 +206,29 @@ async function EventBody({
         </div>
       </div>
 
+      {sessions.length > 0 ? (
+        <div className="card mb-2">
+          <h2>Kehadiran per sesi</h2>
+          <div className="bar-chart">
+            {sessionCounts.map(({ session, count }) => (
+              <div className="bar-row" key={session.id}>
+                <span className="bar-label">{session.name}</span>
+                <span className="bar-track">
+                  <span
+                    className="bar-fill"
+                    style={{ width: `${Math.min(100, (count / Math.max(1, total)) * 100)}%` }}
+                  />
+                </span>
+                <span className="bar-count">{count}</span>
+              </div>
+            ))}
+          </div>
+          {waitlistTotal > 0 ? (
+            <p className="muted small mt-1 mb-0">{waitlistTotal} peserta di daftar tunggu.</p>
+          ) : null}
+        </div>
+      ) : null}
+
       {hours.length > 0 ? (
         <div className="card mb-2">
           <h2>Kehadiran per jam</h2>
@@ -220,6 +287,11 @@ async function EventBody({
       total={total}
       search={search}
       method={method}
+      flaggedOnly={flaggedOnly}
+      sessionFilter={sessionFilter}
+      sessions={sessions.map((session) => ({ id: session.id, name: session.name }))}
+      lateAfter={event.lateAfter ?? null}
+      auditByAttendance={auditByAttendance}
       cols={cols}
       limit={limit}
       moreHref={moreHref}
@@ -227,6 +299,7 @@ async function EventBody({
   )
 
   const settings = (
+    <>
     <div className="card mb-2">
       <div className="row row-between">
         <div>
@@ -243,10 +316,10 @@ async function EventBody({
             <input
               type="hidden"
               name="status"
-              value={event.status === 'open' ? 'closed' : 'open'}
+              value={effectiveStatus === 'open' ? 'closed' : 'open'}
             />
             <button className="btn btn-ghost btn-sm" type="submit">
-              {event.status === 'open' ? 'Tutup absen' : 'Buka absen'}
+              {effectiveStatus === 'open' ? 'Tutup absen' : 'Buka absen'}
             </button>
           </form>
           <details>
@@ -278,6 +351,82 @@ async function EventBody({
         </div>
       </div>
     </div>
+
+    <div className="card mb-2">
+      <h2>Sesi acara</h2>
+      <p className="muted small">
+        Sesi membagi kehadiran per hari atau gelombang. QR tetap satu, sesi aktif mengikuti
+        jamnya.
+      </p>
+      {sessions.length === 0 ? (
+        <p className="muted small">Belum ada sesi. Absen tercatat tanpa sesi.</p>
+      ) : (
+        <ul className="plain-list mb-1">
+          {sessions.map((session) => (
+            <li key={session.id}>
+              <strong>{session.name}</strong> · {formatDateTime(session.openAt)} sampai{' '}
+              {formatDateTime(session.closeAt)}
+              {canManage ? (
+                <form action={deleteSessionAction} style={{ display: 'inline', marginLeft: 8 }}>
+                  <input type="hidden" name="eventId" value={event.id} />
+                  <input type="hidden" name="sessionId" value={session.id} />
+                  <button className="btn btn-ghost btn-sm" type="submit">
+                    Hapus sesi
+                  </button>
+                </form>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canManage ? <SessionCreateForm eventId={event.id} /> : null}
+    </div>
+
+    <div className="card mb-2">
+      <h2>Kapasitas dan keterlambatan</h2>
+      {canManage ? (
+        <EventSettingsForm
+          eventId={event.id}
+          capacity={event.capacity ?? null}
+          waitlistEnabled={Boolean(event.waitlistEnabled)}
+          lateAfterLocal={event.lateAfter ? toWibInputValue(event.lateAfter) : ''}
+        />
+      ) : (
+        <p className="muted small mb-0">Hanya pemilik atau admin yang bisa mengubah ini.</p>
+      )}
+    </div>
+
+    <div className="card mb-2">
+      <h2>Panitia event</h2>
+      <p className="muted small">
+        Pemilik: {userNames.get(event.createdBy) ?? 'pemilik'}
+        {members.length > 0 ? ` · Anggota: ${members.map((m) => userNames.get(m.userId) ?? m.userId).join(', ')}` : ''}
+      </p>
+      {canManage ? (
+        <>
+          <MemberAddForm eventId={event.id} />
+          {members.length > 0 ? (
+            <ul className="plain-list mt-1">
+              {members.map((member) => (
+                <li key={member.userId}>
+                  {userNames.get(member.userId) ?? member.userId}
+                  <form action={removeEventMemberAction} style={{ display: 'inline', marginLeft: 8 }}>
+                    <input type="hidden" name="eventId" value={event.id} />
+                    <input type="hidden" name="userId" value={member.userId} />
+                    <button className="btn btn-ghost btn-sm" type="submit">
+                      Lepas akses
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      ) : (
+        <p className="muted small mb-0">Hanya pemilik atau admin yang bisa mengelola anggota.</p>
+      )}
+    </div>
+    </>
   )
 
   return (
@@ -290,16 +439,26 @@ export default async function EventPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ q?: string; method?: string; limit?: string; cols?: string | string[]; tab?: string }>
+  searchParams: Promise<{
+    q?: string
+    method?: string
+    flagged?: string
+    session?: string
+    limit?: string
+    cols?: string | string[]
+    tab?: string
+  }>
 }) {
   const { id } = await params
   const query = await searchParams
   const user = await requireUser()
   const event = await getEventCached(id)
-  if (!event || (event.createdBy !== user.id && user.role !== 'admin')) notFound()
+  if (!event || !(await canAccessEvent(user, event))) notFound()
 
   const search = typeof query.q === 'string' ? query.q.trim() : ''
   const method = query.method === 'qr' || query.method === 'manual' ? query.method : undefined
+  const flaggedOnly = query.flagged === '1'
+  const sessionFilter = typeof query.session === 'string' ? query.session : ''
   const cols: string[] | null =
     query.cols === undefined
       ? null
@@ -307,6 +466,8 @@ export default async function EventPage({
   const filterParams = new URLSearchParams()
   if (search) filterParams.set('q', search)
   if (method) filterParams.set('method', method)
+  if (flaggedOnly) filterParams.set('flagged', '1')
+  if (sessionFilter) filterParams.set('session', sessionFilter)
   if (cols !== null) filterParams.set('cols', cols.join(','))
   const filterSuffix = filterParams.toString() ? `?${filterParams}` : ''
   const limit = Math.min(500, Math.max(100, Number(query.limit) || 100))
@@ -317,15 +478,17 @@ export default async function EventPage({
   const origin =
     appUrl() ?? `${headerStore.get('x-forwarded-proto') ?? 'http'}://${headerStore.get('host')}`
   const publicUrl = `${origin}/a/${event.id}`
+  const effectiveStatus = effectiveEventStatus(event)
+  const statusLabel = isPastClose(event) ? 'Lewat waktu' : STATUS_LABEL[effectiveStatus]
 
   return (
     <>
-      <AutoRefresh seconds={10} enabled={event.status === 'open'} />
+      <AutoRefresh seconds={10} enabled={effectiveStatus === 'open'} />
       <div className="page-head">
         <div>
           <div className="row">
             <h1 className="mb-0">{event.title}</h1>
-            <span className={`pill pill-${event.status}`}>{STATUS_LABEL[event.status]}</span>
+            <span className={`pill pill-${effectiveStatus}`}>{statusLabel}</span>
           </div>
           <p className="sub">
             {formatDate(event.eventDate)} · {formatTime(event.openAt)} sampai{' '}
@@ -365,9 +528,12 @@ export default async function EventPage({
       <Suspense fallback={<EventBodySkeleton />}>
         <EventBody
           event={event}
+          user={user}
           publicUrl={publicUrl}
           search={search}
           method={method}
+          flaggedOnly={flaggedOnly}
+          sessionFilter={sessionFilter}
           cols={cols}
           limit={limit}
           initialTab={initialTab}

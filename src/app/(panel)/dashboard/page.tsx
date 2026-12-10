@@ -6,6 +6,8 @@ import { requireUser } from '@/lib/auth/dal'
 import { parsePinnedCookie, PINNED_COOKIE } from '@/lib/shared/pinned'
 import { ConfirmButton } from '@/components/confirm-button'
 import { EmptyState } from '@/components/empty-state'
+import { PinToggle } from '@/components/pin-toggle'
+import { effectiveEventStatus, isPastClose } from '@/lib/events/access'
 import { getStore } from '@/lib/db'
 import { formatDate } from '@/lib/shared/format'
 
@@ -37,10 +39,11 @@ export default async function DashboardPage({
   const pinned = new Set(parsePinnedCookie((await cookies()).get(PINNED_COOKIE)?.value))
 
   const store = getStore()
-  const events = await store.listEvents(user.role === 'admin' ? null : user.id)
+  const events =
+    user.role === 'admin' ? await store.listEvents(null) : await store.listAccessibleEvents(user.id)
   const filtered = events.filter(
     (event) =>
-      (!status || event.status === status) &&
+      (!status || effectiveEventStatus(event) === status) &&
       (!search ||
         event.title.toLowerCase().includes(search) ||
         event.location.toLowerCase().includes(search)),
@@ -171,20 +174,15 @@ export default async function DashboardPage({
             return (
               <article className="card" key={event.id}>
                 <div className="row row-between">
-                  <span className={`pill pill-${event.status}`}>{STATUS_LABEL[event.status]}</span>
+                  <span className={`pill pill-${effectiveEventStatus(event)}`}>{isPastClose(event) ? 'Lewat waktu' : STATUS_LABEL[effectiveEventStatus(event)]}</span>
                   <span className="row" style={{ gap: 6 }}>
                     <span className="muted small">{formatDate(event.eventDate)}</span>
-                    <form action={togglePinnedEventAction}>
-                      <input type="hidden" name="eventId" value={event.id} />
-                      <button
-                        type="submit"
-                        className="btn btn-ghost btn-sm pin-btn"
-                        aria-pressed={isPinned}
-                        aria-label={isPinned ? `Lepas pin ${event.title}` : `Sematkan ${event.title}`}
-                      >
-                        {isPinned ? '★ Terpin' : '☆ Sematkan'}
-                      </button>
-                    </form>
+                    <PinToggle
+                      eventId={event.id}
+                      title={event.title}
+                      initialPinned={isPinned}
+                      action={togglePinnedEventAction}
+                    />
                   </span>
                 </div>
                 <h2 className="mt-1">{event.title}</h2>

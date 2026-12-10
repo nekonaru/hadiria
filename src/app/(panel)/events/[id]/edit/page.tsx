@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { requireUser } from '@/lib/auth/dal'
+import { canAccessEvent } from '@/lib/events/access'
 import { getStore } from '@/lib/db'
 import { toWibInputValue, todayWib } from '@/lib/shared/format'
 import { EventForm } from '../../new/event-form'
@@ -13,7 +14,8 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
   const { id } = await params
   const user = await requireUser()
   const event = await getStore().getEvent(id)
-  if (!event || (event.createdBy !== user.id && user.role !== 'admin')) notFound()
+  if (!event || !(await canAccessEvent(user, event))) notFound()
+  const templates = await getStore().listTemplates(user.id)
 
   return (
     <>
@@ -43,6 +45,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
             identityField: event.identityField,
             formSchema: event.formSchema,
           }}
+          templates={templates}
         />
       </div>
     </>

@@ -1,6 +1,7 @@
 'use client'
 
-import { useActionState, useEffect, useRef } from 'react'
+import { useRouter } from 'next/navigation'
+import { useActionState, useEffect, useRef, useState } from 'react'
 import { FormFieldInput } from '@/components/form-field-input'
 import { Spinner } from '@/components/spinner'
 import { attendAction, type AttendState } from '@/lib/actions/attend'
@@ -14,79 +15,83 @@ interface Props {
   fields: FormField[]
   ticket: string
   kiosk?: boolean
+  sessionId?: string | null
 }
 
 type FieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 
-export function AttendForm({ eventId, fields, ticket, kiosk = false }: Props) {
+interface QueuedSubmission {
+  values: Record<string, string>
+  clientUuid: string
+  savedAt: string
+}
+
+export function AttendForm({ eventId, fields, ticket, kiosk = false, sessionId }: Props) {
+  const router = useRouter()
   const boundAction = attendAction.bind(null, eventId)
   const [state, formAction, pending] = useActionState(boundAction, initialState)
+  const [queued, setQueued] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
   const errorRef = useRef<HTMLDivElement>(null)
   const mountedAtRef = useRef(0)
   const dirtyRef = useRef(false)
+  const filledRef = useRef(false)
+  const refreshedRef = useRef(false)
   const storageKey = `hadiria:${eventId}`
+  const queueKey = `hadiria:queue:${eventId}`
 
   useEffect(() => {
     if (state.error) errorRef.current?.focus()
   }, [state.error])
 
   useEffect(() => {
-    if (!kiosk) return
     mountedAtRef.current = Date.now()
     const timer = setInterval(() => {
-      if (Date.now() - mountedAtRef.current > 25 * 60_000 && !dirtyRef.current) {
-        window.location.reload()
+      const age = Date.now() - mountedAtRef.current
+      if (age <= 25 * 60_000 || document.hidden) return
+      if (kiosk) {
+        if (!dirtyRef.current) window.location.reload()
+      } else if (!refreshedRef.current) {
+        refreshedRef.current = true
+        mountedAtRef.current = Date.now()
+        router.refresh()
       }
     }, 60_000)
     return () => clearInterval(timer)
-  }, [kiosk])
+  }, [kiosk, router])
 
-  useEffect(() => {
-    // Kiosk devices are shared between participants. Remembered answers
-    // would leak one person's data into the next person's form.
-    if (kiosk) return
+  function applyValues(values: Record<string, string>): void {
     const form = formRef.current
     if (!form) return
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}') as Record<string, string>
-      for (const field of fields) {
-        const value = saved[field.key]
-        if (!value) continue
-        const elements = form.querySelectorAll<FieldElement>(`[name="${field.key}"]`)
-        const first = elements[0]
-        if (!first) continue
-        if (first instanceof HTMLInputElement && first.type === 'checkbox') {
-          const values = splitMultiValue(value)
-          elements.forEach((element) => {
-            if (element instanceof HTMLInputElement) element.checked = values.includes(element.value)
-          })
-        } else if (first instanceof HTMLInputElement && first.type === 'radio') {
-          elements.forEach((element) => {
-            if (element instanceof HTMLInputElement) element.checked = element.value === value
-          })
-        } else {
-          first.value = value
-        }
+    for (const field of fields) {
+      const value = values[field.key]
+      if (!value) continue
+      const elements = form.querySelectorAll<FieldElement>(`[name="${field.key}"]`)
+      const first = elements[0]
+      if (!first) continue
+      if (first instanceof HTMLInputElement && first.type === 'checkbox') {
+        const selected = splitMultiValue(value)
+        elements.forEach((element) => {
+          if (element instanceof HTMLInputElement) element.checked = selected.includes(element.value)
+        })
+      } else if (first instanceof HTMLInputElement && first.type === 'radio') {
+        elements.forEach((element) => {
+          if (element instanceof HTMLInputElement) element.checked = element.value === value
+        })
+      } else {
+        first.value = value
       }
-    } catch {
-      // Ignore broken local data.
+      const other = form.querySelector<FieldElement>(`[name="${field.key}__other"]`)
+      if (other && value.includes(other.value) && other.value) {
+        // The joined value already carries the free-text answer.
+      }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fields, storageKey])
+  }
 
-  function rememberAnswers(): void {
-    if (kiosk) {
-      try {
-        localStorage.removeItem(storageKey)
-      } catch {
-        // Storage can be disabled.
-      }
-      return
-    }
+  function collectValues(): Record<string, string> {
     const form = formRef.current
-    if (!form) return
     const values: Record<string, string> = {}
+    if (!form) return values
     for (const field of fields) {
       const elements = form.querySelectorAll<FieldElement>(`[name="${field.key}"]`)
       const first = elements[0]
@@ -108,8 +113,93 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false }: Props) {
         values[field.key] = first.value
       }
     }
+    return values
+  }
+
+  function ensureClientUuid(): string {
+    const form = formRef.current
+    const input = form?.querySelector<HTMLInputElement>('[name="client_uuid"]')
+    if (input && input.value) return input.value
+    let uuid = ''
     try {
-      localStorage.setItem(storageKey, JSON.stringify(values))
+      uuid = crypto.randomUUID()
+    } catch {
+      uuid = `offline-${Date.now()}`
+    }
+    if (input) input.value = uuid
+    return uuid
+  }
+
+  useEffect(() => {
+    if (filledRef.current) return
+    filledRef.current = true
+    // Kiosk devices are shared between participants. Remembered answers
+    // would leak one person's data into the next person's form.
+    if (kiosk) return
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}') as Record<string, string>
+      applyValues(saved)
+    } catch {
+      // Ignore broken local data.
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fields, storageKey, kiosk])
+
+  useEffect(() => {
+    function flushQueue(): void {
+      const form = formRef.current
+      if (!form || document.hidden) return
+      try {
+        const raw = localStorage.getItem(queueKey)
+        if (!raw) return
+        const queuedSubmission = JSON.parse(raw) as QueuedSubmission
+        applyValues(queuedSubmission.values)
+        const uuidInput = form.querySelector<HTMLInputElement>('[name="client_uuid"]')
+        if (uuidInput && queuedSubmission.clientUuid) uuidInput.value = queuedSubmission.clientUuid
+        window.setTimeout(() => formRef.current?.requestSubmit(), 300)
+      } catch {
+        // Ignore broken queue data.
+      }
+    }
+    window.addEventListener('online', flushQueue)
+    flushQueue()
+    return () => window.removeEventListener('online', flushQueue)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queueKey])
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>): void {
+    const clientUuid = ensureClientUuid()
+    if (!navigator.onLine) {
+      event.preventDefault()
+      const payload: QueuedSubmission = {
+        values: collectValues(),
+        clientUuid,
+        savedAt: new Date().toISOString(),
+      }
+      try {
+        localStorage.setItem(queueKey, JSON.stringify(payload))
+      } catch {
+        // Storage can be full or disabled; the filled form stays on screen.
+      }
+      setQueued(true)
+      return
+    }
+    setQueued(false)
+    try {
+      localStorage.removeItem(queueKey)
+    } catch {
+      // Ignore storage errors.
+    }
+    if (kiosk) {
+      try {
+        localStorage.removeItem(storageKey)
+      } catch {
+        // Storage can be disabled.
+      }
+      return
+    }
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(collectValues()))
     } catch {
       // Storage can be full or disabled.
     }
@@ -119,13 +209,21 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false }: Props) {
     <form
       ref={formRef}
       action={formAction}
-      onSubmit={rememberAnswers}
+      onSubmit={handleSubmit}
       onChange={() => {
         dirtyRef.current = true
       }}
     >
       <input type="hidden" name="ticket" value={ticket} />
       <input type="hidden" name="kiosk" value={kiosk ? eventId : ''} />
+      <input type="hidden" name="sessionId" value={sessionId ?? ''} />
+      <input type="hidden" name="client_uuid" defaultValue="" />
+      {queued ? (
+        <div className="alert alert-warning" role="status">
+          Kamu sedang offline. Jawaban tersimpan di perangkat ini dan akan dikirim otomatis
+          saat internet kembali.
+        </div>
+      ) : null}
       {state.error ? (
         <div className="alert alert-error" role="alert" tabIndex={-1} ref={errorRef}>
           {state.error}

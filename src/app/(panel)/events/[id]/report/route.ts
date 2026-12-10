@@ -1,5 +1,7 @@
+import crypto from 'node:crypto'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { getCurrentUser } from '@/lib/auth/dal'
+import { canAccessEvent } from '@/lib/events/access'
 import { getStore } from '@/lib/db'
 import { exportFilename } from '@/lib/events/export'
 import { drawPdfText } from '@/lib/proof/pdf'
@@ -17,11 +19,19 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { id } = await params
   const store = getStore()
   const event = await store.getEvent(id)
-  if (!event || (event.createdBy !== user.id && user.role !== 'admin')) {
+  if (!event || !(await canAccessEvent(user, event))) {
     return new Response('Not found', { status: 404 })
   }
 
-  const attendances = await store.listAttendances(id, { limit: 5000 })
+  const [attendances, waitlistCount] = await Promise.all([
+    store.listAttendances(id, { limit: 5000, status: 'present' }),
+    store.countAttendances(id, { status: 'waitlist' }),
+  ])
+  const reportCode = crypto
+    .createHash('sha256')
+    .update(`${event.id}|${attendances.length}|${attendances.map((a) => a.id).join(',')}`)
+    .digest('hex')
+    .slice(0, 16)
   const pdf = await PDFDocument.create()
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
   const regular = await pdf.embedFont(StandardFonts.Helvetica)
@@ -105,6 +115,22 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         font: bold,
         color: navy,
       })
+      drawPdfText(page, `Kode rekap: ${reportCode}`, {
+        x: MARGIN,
+        y: y - 12,
+        size: 8,
+        font: regular,
+        color: muted,
+      })
+      if (waitlistCount > 0) {
+        drawPdfText(page, `Daftar tunggu: ${waitlistCount} peserta.`, {
+          x: MARGIN,
+          y: y - 26,
+          size: 8,
+          font: regular,
+          color: muted,
+        })
+      }
     }
 
     drawPdfText(page, `Halaman ${chunkIndex + 1} dari ${chunks.length}`, {

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { LoginForm } from './login-form'
 
 export const metadata: Metadata = {
@@ -16,6 +17,9 @@ export default function LoginPage() {
       </div>
       <div className="card auth-card">
         <LoginForm />
+      </div>
+      <div className="center">
+        <ThemeToggle />
       </div>
       <p className="muted small">
         Panitia masuk untuk mengelola event. Peserta cukup scan QR. Data peserta disimpan di

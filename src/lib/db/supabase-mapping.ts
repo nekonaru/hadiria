@@ -8,6 +8,7 @@ export function toUserRow(input: NewUser): Row {
     username: input.username,
     password_hash: input.passwordHash,
     role: input.role,
+    session_version: 0,
   }
 }
 
@@ -25,6 +26,9 @@ export function toEventRow(input: NewEvent): Row {
     form_schema: input.formSchema,
     identity_field: input.identityField,
     created_by: input.createdBy,
+    capacity: input.capacity ?? null,
+    waitlist_enabled: input.waitlistEnabled ?? false,
+    late_after: input.lateAfter ?? null,
   }
 }
 
@@ -39,6 +43,9 @@ const EVENT_COLUMNS: Record<string, string> = {
   status: 'status',
   formSchema: 'form_schema',
   identityField: 'identity_field',
+  capacity: 'capacity',
+  waitlistEnabled: 'waitlist_enabled',
+  lateAfter: 'late_after',
 }
 
 export function toEventPatch(patch: EventPatch): Row {

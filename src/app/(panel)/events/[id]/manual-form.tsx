@@ -14,6 +14,7 @@ interface Props {
   eventId: string
   fields: FormField[]
   identityField?: string | null
+  sessions?: Array<{ id: string; name: string }>
   onOptimistic?: (temp: Attendance) => void
   onSettled?: (tempId: string, ok: boolean) => void
 }
@@ -71,7 +72,7 @@ function buildTempAttendance(
   }
 }
 
-export function ManualForm({ eventId, fields, identityField, onOptimistic, onSettled }: Props) {
+export function ManualForm({ eventId, fields, identityField, sessions, onOptimistic, onSettled }: Props) {
   const [state, formAction, pending] = useActionState(manualAttendanceAction, initialState)
   const toast = useToast()
   const formRef = useRef<HTMLFormElement>(null)
@@ -103,6 +104,14 @@ export function ManualForm({ eventId, fields, identityField, onOptimistic, onSet
   }, [state.error])
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>): void {
+    const uuidInput = event.currentTarget.querySelector<HTMLInputElement>('[name="client_uuid"]')
+    if (uuidInput && !uuidInput.value) {
+      try {
+        uuidInput.value = crypto.randomUUID()
+      } catch {
+        uuidInput.value = `manual-${Date.now()}`
+      }
+    }
     if (!onOptimistic || !formRef.current) return
     const tempId = `optimistic-${Date.now()}`
     tempIdRef.current = tempId
@@ -112,6 +121,22 @@ export function ManualForm({ eventId, fields, identityField, onOptimistic, onSet
   return (
     <form ref={formRef} action={formAction} key={state.success ?? 'manual-form'} onSubmit={handleSubmit}>
       <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="client_uuid" defaultValue="" />
+      {sessions && sessions.length > 0 ? (
+        <div className="field">
+          <label className="label" htmlFor="manual-session">
+            Sesi
+          </label>
+          <select className="select" id="manual-session" name="sessionId" defaultValue="">
+            <option value="">Tanpa sesi</option>
+            {sessions.map((session) => (
+              <option key={session.id} value={session.id}>
+                {session.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
       {state.error ? (
         <div className="alert alert-error" role="alert" tabIndex={-1} ref={errorRef}>
           {state.error}

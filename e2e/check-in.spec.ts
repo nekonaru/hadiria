@@ -50,7 +50,7 @@ test('organizer creates a static event and a participant checks in', async ({ pa
   await participant.getByLabel('Nama', { exact: false }).first().fill('Peserta E2E')
   await participant.getByLabel('NIM', { exact: false }).fill('2210517777')
   await participant.getByRole('button', { name: 'Absen Sekarang' }).click()
-  await expect(participant.getByText(/sudah tercatat hadir/)).toBeVisible({ timeout: 30_000 })
+  await expect(participant.getByRole('heading', { name: 'Sudah tercatat' })).toBeVisible({ timeout: 30_000 })
 
   await page.reload()
   await page.getByRole('tab', { name: 'Daftar hadir' }).click()

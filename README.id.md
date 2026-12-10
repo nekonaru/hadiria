@@ -59,6 +59,13 @@
 | **Cegah absen ganda** | Field identitas pilihan (NIM, email) hanya bisa absen sekali per event, dijaga indeks unik di database |
 | **Jendela waktu** | Absen hanya bisa di antara jam buka dan tutup |
 | **Absen manual** | Panitia menandai hadir secara manual, tercatat dengan nama panitia |
+| **Sesi** | Bagi satu event menjadi sesi bernama (hari atau gelombang) dengan jendela, hitungan, dan kolom export sendiri |
+| **Kapasitas dan daftar tunggu** | Batasi absen hadir per sesi atau event; kelebihan masuk daftar tunggu, bukan gagal |
+| **Penanda terlambat** | Baris setelah jam tertentu berlabel terlambat di daftar dan export |
+| **Co-organizer** | Undang panitia lain mengelola satu event bersama, bisa dilepas kapan saja |
+| **Jejak audit** | Aksi buat, edit, hapus, pulihkan, dan tandai tercatat per baris |
+| **Antrean offline** | Form yang diisi offline tersimpan di perangkat dan terkirim otomatis saat online, dilindungi kunci idempotensi |
+| **Duplikat ramah** | Absen ulang mendarat di halaman "sudah tercatat" dengan bukti asli, bukan error buntu |
 
 ### Form dan buku tamu
 
@@ -227,7 +234,7 @@ Import repository di [Vercel](https://vercel.com) lalu deploy. Isi variabel envi
 4. Peserta scan QR dan mengisi form
 
 > [!NOTE]
-> Mode QR dinamis mengganti kode tiap 30 detik. Halaman hasil scan tetap bisa dipakai 10 menit selama peserta mengetik.
+> Mode QR dinamis mengganti kode tiap 30 detik. Halaman hasil scan tetap bisa dipakai 30 menit selama peserta mengetik.
 
 ### Pemakaian sehari-hari
 
@@ -270,7 +277,7 @@ hadiria/
 │   │   │   ├── users/                # manajemen akun (admin)
 │   │   │   └── layout.tsx
 │   │   ├── a/[id]/                   # form peserta, halaman sukses, bukti PDF
-│   │   ├── api/events/[id]/          # token QR, statistik langsung, health
+│   │   ├── api/events/[id]/          # token QR, health
 │   │   ├── events/[id]/screen/       # QR layar penuh untuk proyektor
 │   │   ├── login/
 │   │   ├── offline/                 # halaman offline PWA
@@ -411,7 +418,7 @@ Hanya di database milikmu (SQLite atau project Supabase kamu). Tidak ada analiti
 <details>
 <summary><b>Bagaimana cara mengganti password panitia?</b></summary>
 
-Belum ada halaman pengaturan akun. Set `ADMIN_PASSWORD` sebelum menjalankan `npm run seed` di database baru. Untuk mereset akun yang sudah ada, perbarui kolom `password_hash` dengan hash scrypt baru.
+Halaman akun tersedia untuk profil dan ganti password, plus "keluar dari semua perangkat" untuk mencabut semua sesi. Set `ADMIN_PASSWORD` sebelum menjalankan `npm run seed` di database baru.
 
 </details>
 

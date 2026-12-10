@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import { getCurrentUser } from '@/lib/auth/dal'
+import { canAccessEvent } from '@/lib/events/access'
 import { getStore } from '@/lib/db'
 import { appUrl } from '@/lib/env'
 import { exportFilename } from '@/lib/events/export'
@@ -18,19 +19,21 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { id } = await params
   const store = getStore()
   const event = await store.getEvent(id)
-  if (!event || (event.createdBy !== user.id && user.role !== 'admin')) {
+  if (!event || !(await canAccessEvent(user, event))) {
     return new Response('Not found', { status: 404 })
   }
 
+  const chunk = Math.max(1, Number(new URL(request.url).searchParams.get('chunk') ?? '1') || 1)
+  const offset = (chunk - 1) * MAX_PROOFS
   const [attendances, total] = await Promise.all([
-    store.listAttendances(id, { limit: MAX_PROOFS }),
+    store.listAttendances(id, { limit: MAX_PROOFS, offset, status: 'present' }),
     store.countAttendances(id),
   ])
-  if (attendances.length === 0) return new Response('Belum ada kehadiran.', { status: 404 })
+  if (attendances.length === 0) return new Response('Belum ada kehadiran di bagian ini.', { status: 404 })
 
   const origin = appUrl() ?? new URL(request.url).origin
   const master = await PDFDocument.create()
-  if (total > attendances.length) {
+  if (total > offset + attendances.length || chunk > 1) {
     const cover = master.addPage([595.28, 419.53])
     const font = await master.embedFont(StandardFonts.Helvetica)
     drawPdfText(cover, 'Bukti kehadiran (terpotong)', {
@@ -41,10 +44,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     })
     drawPdfText(
       cover,
-      `PDF ini berisi ${attendances.length} bukti terbaru dari ${total} kehadiran.`,
+      `Bagian ${chunk}: ${attendances.length} bukti (urutan ${offset + 1} dari ${total} kehadiran).`,
       { x: 40, y: 310, size: 11, font },
     )
-    drawPdfText(cover, 'Minta panitia membagi daftar bila perlu mencetak semuanya.', {
+    drawPdfText(cover, 'Tambahkan ?chunk=2, ?chunk=3, dan seterusnya di URL untuk bagian berikutnya.', {
       x: 40,
       y: 292,
       size: 11,

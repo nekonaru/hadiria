@@ -6,6 +6,7 @@ import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
 import { formatDate } from '@/lib/shared/format'
 import { UserForm } from './user-form'
+import { InviteForm } from './invite-form'
 
 export const metadata: Metadata = {
   title: 'Pengguna',
@@ -28,6 +29,11 @@ export default async function UsersPage() {
       <div className="card mb-2">
         <h2>Tambah panitia</h2>
         <UserForm />
+      </div>
+
+      <div className="card mb-2">
+        <h2>Undang panitia</h2>
+        <InviteForm />
       </div>
 
       <div className="card">

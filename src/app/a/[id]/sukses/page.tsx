@@ -17,7 +17,7 @@ export default async function SuccessPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ p?: string | string[] }>
+  searchParams: Promise<{ p?: string | string[]; sudah?: string | string[]; antre?: string | string[] }>
 }) {
   const { id } = await params
   const query = await searchParams
@@ -27,6 +27,8 @@ export default async function SuccessPage({
   const token = typeof query.p === 'string' ? query.p : ''
   const proof = verifyProofToken(token)
   const validProof = proof && proof.eventId === id ? proof : null
+  const alreadyRecorded = query.sudah === '1'
+  const waitlisted = query.antre === '1'
 
   return (
     <main className="center-page">
@@ -44,8 +46,13 @@ export default async function SuccessPage({
             />
           </svg>
         </div>
-        <h1>Berhasil!</h1>
-        {validProof ? (
+        <h1>{waitlisted ? 'Daftar tunggu' : alreadyRecorded ? 'Sudah tercatat' : 'Berhasil!'}</h1>
+        {waitlisted ? (
+          <p className="muted">
+            Kuota kehadiran sudah penuh, jadi kamu masuk daftar tunggu. Panitia akan
+            menghubungimu bila ada kursi yang kosong.
+          </p>
+        ) : validProof ? (
           <>
             <p>
               Halo, <strong>{validProof.name}</strong>.

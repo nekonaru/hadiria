@@ -4,13 +4,89 @@ import Link from 'next/link'
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { EmptyState } from '@/components/empty-state'
 import { Spinner } from '@/components/spinner'
+import { useToast } from '@/components/toast'
 import { formatDateTime } from '@/lib/shared/format'
-import { restoreAttendanceAction, type RestoreState } from '@/lib/actions/events'
-import type { Attendance, FormField } from '@/lib/db/types'
+import {
+  bulkAttendanceAction,
+  restoreAttendanceAction,
+  type ManualState,
+  type RestoreState,
+} from '@/lib/actions/events'
+import type { Attendance, AuditEntry, FormField } from '@/lib/db/types'
 import { ATTENDANCE_DELETED_EVENT, AttendanceActions } from './attendance-actions'
 import { ManualForm } from './manual-form'
 
 const restoreInitialState: RestoreState = {}
+const bulkInitialState: ManualState = {}
+
+function BulkBar({
+  eventId,
+  ids,
+  onDone,
+}: {
+  eventId: string
+  ids: string[]
+  onDone: () => void
+}) {
+  const [state, formAction, pending] = useActionState(bulkAttendanceAction, bulkInitialState)
+  const toast = useToast()
+  const submittedRef = useRef(false)
+
+  useEffect(() => {
+    if (submittedRef.current && !pending && state.success) {
+      toast(state.success)
+      onDone()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, state.success])
+
+  return (
+    <div className="alert alert-warning row" role="status">
+      <span>
+        <strong>{ids.length}</strong> baris dipilih.
+      </span>
+      {state.error ? (
+        <span role="alert">{state.error}</span>
+      ) : null}
+      <form
+        action={formAction}
+        onSubmit={(event) => {
+          submittedRef.current = true
+          if (!window.confirm(`Hapus ${ids.length} baris terpilih? Tindakan ini tidak bisa diurungkan massal.`)) {
+            event.preventDefault()
+          }
+        }}
+      >
+        <input type="hidden" name="eventId" value={eventId} />
+        <input type="hidden" name="mode" value="delete" />
+        {ids.map((id) => (
+          <input key={id} type="hidden" name="attendanceId" value={id} />
+        ))}
+        <button className="btn btn-danger btn-sm" type="submit" disabled={pending} aria-busy={pending}>
+          Hapus massal
+        </button>
+      </form>
+      <form
+        action={formAction}
+        onSubmit={() => {
+          submittedRef.current = true
+        }}
+      >
+        <input type="hidden" name="eventId" value={eventId} />
+        <input type="hidden" name="mode" value="unflag" />
+        {ids.map((id) => (
+          <input key={id} type="hidden" name="attendanceId" value={id} />
+        ))}
+        <button className="btn btn-ghost btn-sm" type="submit" disabled={pending} aria-busy={pending}>
+          Tandai aman
+        </button>
+      </form>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={onDone}>
+        Batalkan pilihan
+      </button>
+    </div>
+  )
+}
 
 function UndoBar({
   eventId,
@@ -82,6 +158,11 @@ interface Props {
   total: number
   search: string
   method?: 'qr' | 'manual'
+  flaggedOnly?: boolean
+  sessionFilter?: string
+  sessions?: Array<{ id: string; name: string }>
+  lateAfter?: string | null
+  auditByAttendance?: Record<string, AuditEntry[]>
   cols: string[] | null
   limit: number
   moreHref: string | null
@@ -100,13 +181,32 @@ export function AttendanceLive({
   total,
   search,
   method,
+  flaggedOnly = false,
+  sessionFilter = '',
+  sessions = [],
+  lateAfter = null,
+  auditByAttendance = {},
   cols,
   limit,
   moreHref,
 }: Props) {
   const [rows, setRows] = useState<Attendance[]>(initialAttendances)
   const [undoRow, setUndoRow] = useState<Attendance | null>(null)
+  const [selected, setSelected] = useState<string[]>([])
   const pendingRef = useRef<Set<string>>(new Set())
+  const sessionNames = new Map(sessions.map((session) => [session.id, session.name]))
+  const hasFilter = Boolean(search || method || flaggedOnly || sessionFilter)
+
+  function toggleSelected(id: string, checked: boolean): void {
+    setSelected((prev) => (checked ? [...new Set([...prev, id])] : prev.filter((item) => item !== id)))
+  }
+
+  function toggleAllVisible(checked: boolean): void {
+    const visible = rows
+      .filter((row) => !row.id.startsWith('optimistic-'))
+      .map((row) => row.id)
+    setSelected(checked ? visible : [])
+  }
 
   useEffect(() => {
     setRows((prev) => {
@@ -161,6 +261,7 @@ export function AttendanceLive({
               eventId={eventId}
               fields={fields}
               identityField={identityField}
+              sessions={sessions}
               onOptimistic={addOptimistic}
               onSettled={settleOptimistic}
             />
@@ -199,10 +300,36 @@ export function AttendanceLive({
               <option value="qr">QR</option>
               <option value="manual">Manual</option>
             </select>
+            <select
+              className="select"
+              style={{ maxWidth: 170 }}
+              name="flagged"
+              defaultValue={flaggedOnly ? '1' : ''}
+              aria-label="Filter ditandai"
+            >
+              <option value="">Semua baris</option>
+              <option value="1">Ditandai saja</option>
+            </select>
+            {sessions.length > 0 ? (
+              <select
+                className="select"
+                style={{ maxWidth: 170 }}
+                name="session"
+                defaultValue={sessionFilter}
+                aria-label="Filter sesi"
+              >
+                <option value="">Semua sesi</option>
+                {sessions.map((session) => (
+                  <option key={session.id} value={session.id}>
+                    {session.name}
+                  </option>
+                ))}
+              </select>
+            ) : null}
             <button className="btn btn-navy btn-sm" type="submit">
               Filter
             </button>
-            {search || method ? (
+            {hasFilter ? (
               <Link className="btn btn-ghost btn-sm" href={`/events/${eventId}?tab=daftar`}>
                 Reset
               </Link>
@@ -217,6 +344,8 @@ export function AttendanceLive({
               <input type="hidden" name="cols" value="" />
               {search ? <input type="hidden" name="q" value={search} /> : null}
               {method ? <input type="hidden" name="method" value={method} /> : null}
+              {flaggedOnly ? <input type="hidden" name="flagged" value="1" /> : null}
+              {sessionFilter ? <input type="hidden" name="session" value={sessionFilter} /> : null}
               {fields
                 .filter((field) => field.type !== 'section')
                 .map((field) => (
@@ -238,15 +367,15 @@ export function AttendanceLive({
         </div>
         {rows.length === 0 ? (
           <EmptyState
-            variant={search || method ? 'search' : 'attendance'}
-            title={search || method ? 'Tidak ada yang cocok' : 'Belum ada yang absen'}
+            variant={hasFilter ? 'search' : 'attendance'}
+            title={hasFilter ? 'Tidak ada yang cocok' : 'Belum ada yang absen'}
             description={
-              search || method
+              hasFilter
                 ? 'Coba ubah kata kunci atau reset filter untuk melihat semua peserta.'
                 : 'Bagikan QR event atau gunakan absen manual. Peserta yang hadir akan muncul di sini.'
             }
           >
-            {search || method ? (
+            {hasFilter ? (
               <Link className="btn btn-ghost btn-sm" href={`/events/${eventId}?tab=daftar`}>
                 Reset filter
               </Link>
@@ -257,11 +386,27 @@ export function AttendanceLive({
             <p className="muted small">
               Menampilkan {rows.length} dari {displayTotal} baris.
             </p>
+            {selected.length > 0 ? (
+              <BulkBar eventId={eventId} ids={selected} onDone={() => setSelected([])} />
+            ) : null}
             <div className="table-wrap">
               <table className="table">
                 <caption>Daftar peserta yang tercatat hadir pada event ini</caption>
                 <thead>
                   <tr>
+                    <th scope="col">
+                      <input
+                        type="checkbox"
+                        aria-label="Pilih semua baris yang tampil"
+                        checked={
+                          rows.length > 0 &&
+                          rows
+                            .filter((row) => !row.id.startsWith('optimistic-'))
+                            .every((row) => selected.includes(row.id))
+                        }
+                        onChange={(event) => toggleAllVisible(event.target.checked)}
+                      />
+                    </th>
                     <th scope="col">Waktu</th>
                     <th scope="col">Nama</th>
                     <th scope="col">Metode</th>
@@ -271,13 +416,31 @@ export function AttendanceLive({
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((attendance) => (
+                  {rows.map((attendance) => {
+                    const isLate =
+                      (attendance.status ?? 'present') === 'present' &&
+                      lateAfter !== null &&
+                      new Date(attendance.checkedInAt).getTime() > new Date(lateAfter).getTime()
+                    return (
                     <tr key={attendance.id} aria-label={attendance.id.startsWith('optimistic-') ? 'Sedang disimpan' : undefined}>
+                      <td>
+                        {attendance.id.startsWith('optimistic-') ? null : (
+                          <input
+                            type="checkbox"
+                            aria-label={`Pilih ${attendance.displayName}`}
+                            checked={selected.includes(attendance.id)}
+                            onChange={(event) => toggleSelected(attendance.id, event.target.checked)}
+                          />
+                        )}
+                      </td>
                       <td className="nowrap">{formatDateTime(attendance.checkedInAt)}</td>
                       <td>
                         {attendance.displayName}
                         {attendance.id.startsWith('optimistic-') ? (
                           <span className="muted small"> (menyimpan...)</span>
+                        ) : null}
+                        {attendance.sessionId && sessionNames.has(attendance.sessionId) ? (
+                          <div className="muted small">Sesi {sessionNames.get(attendance.sessionId)}</div>
                         ) : null}
                       </td>
                       <td>{attendance.method === 'manual' ? 'Manual' : 'QR'}</td>
@@ -288,21 +451,34 @@ export function AttendanceLive({
                           .join(' · ')}
                       </td>
                       <td>
-                        {attendance.flagged ? (
+                        {attendance.status === 'waitlist' ? (
+                          <span className="pill pill-closed">Antre</span>
+                        ) : attendance.flagged ? (
                           <span className="pill pill-flag">Cek</span>
+                        ) : isLate ? (
+                          <span className="pill pill-closed">Terlambat</span>
                         ) : (
                           <span className="muted small">-</span>
                         )}
+                        {attendance.status !== 'waitlist' && attendance.flagged && isLate ? (
+                          <span className="pill pill-closed"> Terlambat</span>
+                        ) : null}
                       </td>
                       <td>
                         {attendance.id.startsWith('optimistic-') ? (
                           <span className="muted small">Menunggu konfirmasi server</span>
                         ) : (
-                          <AttendanceActions eventId={eventId} attendance={attendance} fields={fields} />
+                          <AttendanceActions
+                            eventId={eventId}
+                            attendance={attendance}
+                            fields={fields}
+                            auditEntries={auditByAttendance[attendance.id] ?? []}
+                          />
                         )}
                       </td>
                     </tr>
-                  ))}
+                    )
+                  })}
                 </tbody>
               </table>
             </div>

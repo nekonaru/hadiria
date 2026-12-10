@@ -79,9 +79,74 @@ export async function attendAction(
   const displayName = displayNameFor(event.formSchema, checked.data)
   const identityValue = event.identityField ? checked.data[event.identityField] ?? null : null
 
-  let checkedInAt: string
+  const sessionIdRaw = String(formData.get('sessionId') ?? '')
+  let sessionId: string | null = null
+  if (sessionIdRaw) {
+    const sessions = await store.listSessions(event.id)
+    const session = sessions.find((candidate) => candidate.id === sessionIdRaw)
+    if (!session) {
+      return { error: 'Sesi absen tidak ditemukan. Muat ulang halaman.' }
+    }
+    if (now < new Date(session.openAt) || now > new Date(session.closeAt)) {
+      return { error: `Sesi ${session.name} sedang tidak dibuka.` }
+    }
+    sessionId = session.id
+  }
+
+  const clientUuidRaw = String(formData.get('client_uuid') ?? '')
+  const clientUuid = clientUuidRaw && clientUuidRaw.length <= 64 ? clientUuidRaw : null
+  const eventIdValue = event.id
+
+  function proofFor(row: {
+    displayName: string
+    identityValue: string | null
+    checkedInAt: string
+    status?: string
+  }): string {
+    return makeProofToken({
+      eventId: eventIdValue,
+      name: row.displayName,
+      identity: row.identityValue ?? '',
+      checkedInAt: row.checkedInAt,
+    })
+  }
+
+  function finishRedirect(row: {
+    displayName: string
+    identityValue: string | null
+    checkedInAt: string
+    status?: string
+  }, variant: 'fresh' | 'already'): never {
+    if (row.status === 'waitlist') {
+      if (isKiosk) redirect(`/events/${eventIdValue}/kiosk?done=1&antre=1`)
+      redirect(`/a/${eventIdValue}/sukses?antre=1`)
+    }
+    const token = proofFor(row)
+    if (isKiosk) {
+      if (variant === 'already') redirect(`/events/${eventIdValue}/kiosk?done=1&sudah=1`)
+      redirect(`/events/${eventIdValue}/kiosk?done=1`)
+    }
+    redirect(
+      `/a/${eventIdValue}/sukses?p=${encodeURIComponent(token)}${variant === 'already' ? '&sudah=1' : ''}`,
+    )
+  }
+
+  let status: 'present' | 'waitlist' = 'present'
+  if (event.capacity != null) {
+    const presentCount = await store.countAttendances(event.id, {
+      sessionId: sessionId ?? undefined,
+    })
+    if (presentCount >= event.capacity) {
+      if (!event.waitlistEnabled) {
+        return { error: 'Kuota kehadiran sesi ini sudah penuh. Hubungi panitia.' }
+      }
+      status = 'waitlist'
+    }
+  }
+
+  let createdAttendance: Awaited<ReturnType<typeof store.createAttendance>> | null = null
   try {
-    const attendance = await store.createAttendance({
+    createdAttendance = await store.createAttendance({
       eventId: event.id,
       data: checked.data,
       displayName,
@@ -90,10 +155,34 @@ export async function attendAction(
       // Kiosk submissions share one device by design; flagging by device
       // would mark nearly everyone, so they record no device id at all.
       deviceId: isKiosk ? undefined : deviceId,
+      sessionId,
+      clientUuid,
+      status,
     })
-    checkedInAt = attendance.checkedInAt
+    try {
+      await store.recordAudit({
+        eventId: event.id,
+        attendanceId: createdAttendance.id,
+        actorId: null,
+        action: 'created-qr',
+        detail: createdAttendance.displayName,
+      })
+    } catch {
+      // Audit is best-effort.
+    }
   } catch (error) {
     if (error instanceof DuplicateIdentityError) {
+      if (clientUuid) {
+        const retried = await store.getAttendanceByClientUuid(event.id, clientUuid)
+        if (retried) finishRedirect(retried, 'already')
+      }
+      if (identityValue) {
+        const existing = await store.getAttendanceByIdentity(event.id, identityValue)
+        if (existing) {
+          logEvent('attend_rejected', { eventId: event.id, reason: 'duplicate' })
+          finishRedirect(existing, 'already')
+        }
+      }
       logEvent('attend_rejected', { eventId: event.id, reason: 'duplicate' })
       return {
         error: `Kamu sudah tercatat hadir untuk event ini${identityValue ? ` (${identityValue})` : ''}.`,
@@ -101,15 +190,6 @@ export async function attendAction(
     }
     return { error: 'Data belum terkirim. Periksa koneksi lalu coba lagi.' }
   }
-
-  const proofToken = makeProofToken({
-    eventId: event.id,
-    name: displayName,
-    identity: identityValue ?? '',
-    checkedInAt,
-  })
-  if (isKiosk) {
-    redirect(`/events/${event.id}/kiosk?done=1`)
-  }
-  redirect(`/a/${event.id}/sukses?p=${encodeURIComponent(proofToken)}`)
+  if (createdAttendance) finishRedirect(createdAttendance, 'fresh')
+  return { error: 'Data belum terkirim. Periksa koneksi lalu coba lagi.' }
 }

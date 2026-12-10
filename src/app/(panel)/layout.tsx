@@ -4,12 +4,14 @@ import { requireUser } from '@/lib/auth/dal'
 import { logoutAction } from '@/lib/actions/auth'
 import { NavLinks } from '@/components/nav-links'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { KeyboardShortcuts } from '@/components/keyboard-shortcuts'
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser()
 
   return (
     <>
+      <KeyboardShortcuts />
       <header className="app-header">
         <div className="container">
           <a className="skip-link" href="#main">

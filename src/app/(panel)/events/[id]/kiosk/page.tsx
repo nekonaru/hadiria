@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { AttendForm } from '@/app/a/[id]/attend-form'
 import { AutoRedirect } from '@/components/auto-redirect'
 import { requireUser } from '@/lib/auth/dal'
+import { canAccessEvent, pickActiveSession } from '@/lib/events/access'
 import { getStore } from '@/lib/db'
 import { formatTime } from '@/lib/shared/format'
 import { makeTicket } from '@/lib/qr/ticket'
@@ -17,13 +18,13 @@ export default async function KioskPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ done?: string }>
+  searchParams: Promise<{ done?: string; sudah?: string; antre?: string }>
 }) {
   const { id } = await params
   const query = await searchParams
   const user = await requireUser()
   const event = await getStore().getEvent(id)
-  if (!event || (event.createdBy !== user.id && user.role !== 'admin')) notFound()
+  if (!event || !(await canAccessEvent(user, event))) notFound()
 
   if (query.done === '1') {
     return (
@@ -33,8 +34,14 @@ export default async function KioskPage({
             <div className="confirm-icon" aria-hidden="true">
               ✓
             </div>
-            <h1>Terima kasih!</h1>
-            <p className="muted">Kehadiran tercatat. Halaman kembali ke form dalam 8 detik.</p>
+            <h1>{query.antre === '1' ? 'Daftar tunggu' : query.sudah === '1' ? 'Sudah tercatat' : 'Terima kasih!'}</h1>
+            <p className="muted">
+              {query.antre === '1'
+                ? 'Kuota penuh, peserta ini masuk daftar tunggu. Halaman kembali ke form dalam 8 detik.'
+                : query.sudah === '1'
+                  ? 'Peserta ini sudah tercatat sebelumnya. Halaman kembali ke form dalam 8 detik.'
+                  : 'Kehadiran tercatat. Halaman kembali ke form dalam 8 detik.'}
+            </p>
             <Link className="btn btn-primary" href={`/events/${event.id}/kiosk`}>
               Peserta berikutnya
             </Link>
@@ -48,6 +55,8 @@ export default async function KioskPage({
     event.status === 'open' &&
     now >= new Date(event.openAt) &&
     now <= new Date(event.closeAt)
+  const sessions = open ? await getStore().listSessions(event.id) : []
+  const activeSession = pickActiveSession(sessions, now)
 
   return (
     <div className="center-page">
@@ -56,6 +65,7 @@ export default async function KioskPage({
           <h1>{event.title}</h1>
           <p>
             Mode kiosk · {formatTime(event.openAt)} sampai {formatTime(event.closeAt)}
+            {activeSession ? ` · Sesi ${activeSession.name}` : ''}
           </p>
         </div>
         <div className="card">
@@ -65,6 +75,7 @@ export default async function KioskPage({
               fields={event.formSchema}
               ticket={makeTicket(event.id, event.qrSecret)}
               kiosk
+              sessionId={activeSession?.id ?? null}
             />
           ) : (
             <div className="alert alert-warning mb-0">
