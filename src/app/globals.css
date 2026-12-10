@@ -32,6 +32,9 @@
   --shadow: 0 1px 2px rgba(15, 42, 67, 0.06), 0 8px 24px rgba(15, 42, 67, 0.07);
   --shadow-lift: 0 2px 4px rgba(15, 42, 67, 0.08), 0 16px 40px rgba(15, 42, 67, 0.12);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 0.15s;
+  --dur: 0.25s;
+  --dur-slow: 0.4s;
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
@@ -1366,5 +1369,59 @@ summary:focus-visible {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Progressive native touches */
+
+@view-transition {
+  navigation: auto;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  background: var(--card);
+  color: var(--heading);
+  padding: 8px 14px;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  z-index: 100;
+}
+
+.skip-link:focus {
+  left: 16px;
+}
+
+@media (max-width: 640px) {
+  .table-wrap .table thead {
+    display: none;
+  }
+
+  .table-wrap .table,
+  .table-wrap .table tbody,
+  .table-wrap .table tr,
+  .table-wrap .table td {
+    display: block;
+    width: 100%;
+  }
+
+  .table-wrap .table tr {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 10px;
+    padding: 6px 10px;
+    background: var(--card);
+  }
+
+  .table-wrap .table td {
+    border-bottom: none;
+    padding: 4px 0;
+  }
+
+  .table-wrap .table td:first-child {
+    font-weight: 700;
+    color: var(--heading);
   }
 }
