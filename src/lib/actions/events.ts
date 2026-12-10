@@ -10,6 +10,7 @@ import { DuplicateIdentityError } from '@/lib/db/errors'
 import { Attendance, EventRecord, User } from '@/lib/db/types'
 import {
   displayNameFor,
+  isValidLocalDateTime,
   parseEventFormData,
   readAnswers,
   validateAnswers,
@@ -484,8 +485,8 @@ export async function createSessionAction(
   const openLocal = String(formData.get('openAt') ?? '')
   const closeLocal = String(formData.get('closeAt') ?? '')
   if (!name) return { error: 'Nama sesi wajib diisi.' }
-  if (!openLocal || !closeLocal || openLocal >= closeLocal) {
-    return { error: 'Jam tutup sesi harus setelah jam buka.' }
+  if (!isValidLocalDateTime(openLocal) || !isValidLocalDateTime(closeLocal) || openLocal >= closeLocal) {
+    return { error: 'Jam sesi tidak valid. Jam tutup harus setelah jam buka.' }
   }
   await getStore().createSession({
     eventId,
@@ -519,6 +520,9 @@ export async function updateEventSettingsAction(
     return { error: 'Kapasitas harus bilangan bulat 1 sampai 100000, atau kosongkan.' }
   }
   const lateRaw = String(formData.get('lateAfter') ?? '').trim()
+  if (lateRaw && !isValidLocalDateTime(lateRaw)) {
+    return { error: 'Waktu terlambat tidak valid.' }
+  }
   await getStore().updateEvent(eventId, {
     capacity,
     waitlistEnabled: formData.get('waitlistEnabled') === '1',

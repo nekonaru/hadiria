@@ -2,6 +2,26 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.2.1
+
+Audit mendalam fitur gelombang 2: perbaikan ditemukan di jalur kode baru.
+
+### Perbaikan bug
+
+- **Refresh tiket berulang.** Tiket peserta kini diperbarui tiap 25 menit, bukan hanya sekali.
+- **Lookup duplikat aman.** Pencarian idempotensi dan bukti duplikat tidak lagi crash di database sebelum migrasi 0003.
+- **Jawaban teks bebas pulih dengan benar** untuk field select dan radio dengan opsi "Lainnya".
+- **Baris optimistic manual** membawa sesinya, jadi label sesi langsung tampil.
+- **Total kehadiran** menghitung baris daftar tunggu yang terlihat dengan benar, bukan menampilkan lebih sedikit dari total.
+- **Pengaturan sesi dan jam terlambat** memvalidasi tanggal kalender nyata sebelum disimpan.
+
+### Peningkatan
+
+- **Satu query audit per halaman event**, bukan satu per baris.
+- **Nama sesi aktif** di layar QR proyektor.
+- **Perubahan peran optimistic** di halaman pengguna.
+- **Fallback database lama** di driver Supabase menjaga check-in, hitungan, dan daftar tetap jalan sebelum migrasi 0003 diterapkan.
+
 ## v2.2.0
 
 Memperdalam fitur yang sudah ada: sesi, kapasitas, co-organizer, absen offline, dan kontrol akun.

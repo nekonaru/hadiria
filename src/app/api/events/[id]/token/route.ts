@@ -1,5 +1,5 @@
 import { getCurrentUser } from '@/lib/auth/dal'
-import { canAccessEvent } from '@/lib/events/access'
+import { canAccessEvent, pickActiveSession } from '@/lib/events/access'
 import { getStore } from '@/lib/db'
 import { appUrl } from '@/lib/env'
 import { renderQrSvg } from '@/lib/qr/render'
@@ -21,10 +21,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const token = dynamic ? makeQrToken(event.id, event.qrSecret) : null
   const url = token ? `${origin}/a/${event.id}?t=${encodeURIComponent(token)}` : `${origin}/a/${event.id}`
   const svg = await renderQrSvg(url)
-  const [count, recent] = await Promise.all([
+  const [count, recent, sessions] = await Promise.all([
     store.countAttendances(id),
     store.listAttendances(id, { limit: 5, status: 'present' }),
+    store.listSessions(id),
   ])
+  const activeSession = pickActiveSession(sessions)
 
   return Response.json(
     {
@@ -33,6 +35,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       count,
       secondsLeft: secondsLeftInSlot(),
       dynamic,
+      sessionName: activeSession?.name ?? null,
       lastName: recent[0]?.displayName ?? null,
       recent: recent.map((row) => row.displayName),
     },

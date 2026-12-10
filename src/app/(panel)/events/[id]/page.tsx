@@ -120,13 +120,14 @@ async function EventBody({
       count: await store.countAttendances(event.id, { sessionId: session.id }),
     })),
   )
-  const auditLists = await Promise.all(
-    attendances.slice(0, 100).map((attendance) => store.listAudit(attendance.id)),
+  const auditEntries = await store.listAuditForAttendances(
+    attendances.slice(0, 100).map((attendance) => attendance.id),
   )
   const auditByAttendance: Record<string, AuditEntry[]> = {}
-  attendances.slice(0, 100).forEach((attendance, index) => {
-    auditByAttendance[attendance.id] = auditLists[index]
-  })
+  for (const entry of auditEntries) {
+    auditByAttendance[entry.attendanceId] ??= []
+    auditByAttendance[entry.attendanceId].push(entry)
+  }
   const userNames = new Map(allUsers.map((entry) => [entry.id, entry.username]))
   const canManage = await isEventOwnerOrAdmin(user, event)
   const effectiveStatus = effectiveEventStatus(event)

@@ -36,7 +36,6 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false, sessionId }
   const mountedAtRef = useRef(0)
   const dirtyRef = useRef(false)
   const filledRef = useRef(false)
-  const refreshedRef = useRef(false)
   const storageKey = `hadiria:${eventId}`
   const queueKey = `hadiria:queue:${eventId}`
 
@@ -51,8 +50,7 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false, sessionId }
       if (age <= 25 * 60_000 || document.hidden) return
       if (kiosk) {
         if (!dirtyRef.current) window.location.reload()
-      } else if (!refreshedRef.current) {
-        refreshedRef.current = true
+      } else {
         mountedAtRef.current = Date.now()
         router.refresh()
       }
@@ -81,9 +79,13 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false, sessionId }
       } else {
         first.value = value
       }
-      const other = form.querySelector<FieldElement>(`[name="${field.key}__other"]`)
-      if (other && value.includes(other.value) && other.value) {
-        // The joined value already carries the free-text answer.
+      if (field.type === 'select' || field.type === 'radio') {
+        const optionValues = [...elements].map((element) => element.value)
+        const other = form.querySelector<FieldElement>(`[name="${field.key}__other"]`)
+        if (other && !optionValues.includes(value)) {
+          other.value = value
+          if (field.type === 'select') first.value = ''
+        }
       }
     }
   }
