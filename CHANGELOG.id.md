@@ -2,6 +2,28 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v1.2.0
+
+PWA yang bisa di-install, arsitektur lebih rapi dan render QR yang di-cache.
+
+### Fitur baru
+
+- **Aplikasi bisa di-install.** Manifest, ikon dan service worker dengan halaman offline.
+- **UI terasa native.** Safe area, target sentuh, fokus terlihat, reduced motion, state loading, error dan not-found, serta toast untuk absen manual.
+- **Aksesibilitas.** Main landmark di setiap halaman dan petunjuk input yang lebih baik.
+
+### Peningkatan
+
+- **Environment tervalidasi.** Satu modul untuk semua variabel environment dengan pesan gagal yang jelas.
+- **Kontrak driver bersama.** Satu suite test dijalankan ke SQLite dan Supabase, jadi kedua driver tidak bisa menyimpang.
+- **Pagination cursor.** Daftar hadir dibagi per waktu, bukan memuat semuanya.
+- **Cache render QR.** Render QR berulang untuk slot yang sama memakai SVG yang sudah dibuat.
+- **Dokumentasi arsitektur.** `docs/architecture.md` menjelaskan lapisannya.
+
+### Penggunaan
+
+Sama seperti sebelumnya: `npm install`, `npm run seed`, `npm run dev`.
+
 ## v1.1.0
 
 Form yang lebih kaya: lebih banyak tipe field, enam template dan editor yang lebih nyaman.

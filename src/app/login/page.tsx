@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <div className="center-page">
+    <main className="center-page">
       <div className="auth-brand">
         <Image src="/logo-mark.svg" alt="Logo Hadiria" width={72} height={72} />
         <h1>Hadiria</h1>
@@ -18,6 +18,6 @@ export default function LoginPage() {
         <LoginForm />
       </div>
       <p className="muted small">Panitia masuk untuk mengelola event. Peserta cukup scan QR.</p>
-    </div>
+    </main>
   )
 }

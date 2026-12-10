@@ -2,6 +2,28 @@
 
 All notable changes to this project are documented in this file.
 
+## v1.2.0
+
+Installable PWA, a tidier architecture and cached QR rendering.
+
+### New features
+
+- **Installable app.** Manifest, icons and a service worker with an offline page.
+- **Native-feeling UI.** Safe areas, touch targets, focus rings, reduced motion, loading, error and not-found states, and a toast for manual check-in.
+- **Accessibility.** Main landmarks on every page and better input hints.
+
+### Improvements
+
+- **Validated environment.** One module for every environment variable with a clear failure message.
+- **Shared driver contract.** One test suite runs against SQLite and Supabase, so the drivers cannot drift.
+- **Cursor pagination.** Attendance lists page by time instead of loading everything.
+- **QR render cache.** Repeated renders for the same slot reuse the generated SVG.
+- **Architecture docs.** `docs/architecture.md` explains the layers.
+
+### Usage
+
+Same as before: `npm install`, `npm run seed`, `npm run dev`.
+
 ## v1.1.0
 
 Richer forms: more field types, six templates and a friendlier editor.

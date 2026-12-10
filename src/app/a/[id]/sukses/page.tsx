@@ -25,7 +25,7 @@ export default async function SuccessPage({
   const validProof = proof && proof.eventId === id ? proof : null
 
   return (
-    <div className="center-page">
+    <main className="center-page">
       <div className="participant-card card confirm-screen">
         <div className="confirm-icon">✓</div>
         <h1>Berhasil!</h1>
@@ -48,6 +48,6 @@ export default async function SuccessPage({
         <p className="small muted mb-0 mt-2">Tunjukkan layar ini ke panitia bila diminta.</p>
       </div>
       <p className="muted small center">{event.title}</p>
-    </div>
+    </main>
   )
 }

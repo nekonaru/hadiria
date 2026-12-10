@@ -47,7 +47,7 @@ export default async function AttendPage({
   const ticket = blocked ? null : makeTicket(event.id, event.qrSecret)
 
   return (
-    <div className="center-page">
+    <main className="center-page">
       <div className="participant-card">
         <div className="event-banner">
           <h1>{event.title}</h1>
@@ -69,6 +69,6 @@ export default async function AttendPage({
         )}
         <p className="muted small center mt-2">Hadiria · absensi QR kegiatan kampus</p>
       </div>
-    </div>
+    </main>
   )
 }
