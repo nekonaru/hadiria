@@ -20,10 +20,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const columns = searchParams.has('cols')
     ? searchParams.getAll('cols').flatMap((value) => value.split(',')).filter(Boolean)
     : null
-  const [attendances, users, total] = await Promise.all([
+  const [attendances, users] = await Promise.all([
     store.listAttendances(id, { limit: 10000, ...filters }),
     store.listUsers(),
-    store.countAttendances(id),
   ])
   const { headers, rows } = buildAttendanceExport(event, attendances, users, columns)
 
@@ -31,9 +30,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     'content-type': 'text/csv; charset=utf-8',
     'content-disposition': `attachment; filename="${exportFilename(event, 'csv')}"`,
     'cache-control': 'no-store',
-    'x-hadiria-total-rows': String(total),
+    'x-hadiria-export-rows': String(attendances.length),
   }
-  if (total > attendances.length) responseHeaders['x-hadiria-truncated'] = 'true'
+  if (attendances.length >= 10000) responseHeaders['x-hadiria-truncated'] = 'true'
 
   return new Response(toCsv(headers, rows), {
     headers: responseHeaders,

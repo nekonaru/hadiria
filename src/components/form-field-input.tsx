@@ -1,4 +1,5 @@
 import type { FormField } from '@/lib/db/types'
+import { splitMultiValue } from '@/lib/events/schema'
 
 interface Props {
   field: FormField
@@ -10,10 +11,7 @@ interface Props {
 
 function isChecked(defaultValue: string | undefined, option: string): boolean {
   if (!defaultValue) return false
-  return defaultValue
-    .split(',')
-    .map((item) => item.trim())
-    .includes(option)
+  return splitMultiValue(defaultValue).includes(option)
 }
 
 export function FormFieldInput({ field, namePrefix = '', idSuffix, defaultValue, autoFocus }: Props) {

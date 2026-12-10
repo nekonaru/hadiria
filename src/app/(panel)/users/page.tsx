@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { deleteUserAction, setUserRoleAction } from '@/lib/actions/users'
+import { ConfirmButton } from '@/components/confirm-button'
 import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
 import { formatDate } from '@/lib/shared/format'
@@ -73,9 +74,12 @@ export default async function UsersPage() {
                         </form>
                         <form action={deleteUserAction}>
                           <input type="hidden" name="userId" value={user.id} />
-                          <button className="btn btn-danger btn-sm" type="submit">
+                          <ConfirmButton
+                            className="btn btn-danger btn-sm"
+                            message={`Hapus pengguna ${user.username} beserta semua event miliknya dan data kehadirannya?`}
+                          >
                             Hapus
-                          </button>
+                          </ConfirmButton>
                         </form>
                       </div>
                     )}

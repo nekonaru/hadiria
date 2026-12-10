@@ -2,6 +2,34 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.1.3
+
+Perbaikan kritis CSP: build produksi memblokir scriptnya sendiri. Plus putaran audit kedua.
+
+### Perbaikan bug
+
+- **Content Security Policy.** Kebijakan sebelumnya memakai nonce dengan strict-dynamic, tetapi framework tidak pernah menempelkan nonce, jadi browser modern memblokir semua script dan aplikasi berjalan tanpa JavaScript. Kebijakan kini sesuai dengan yang dikeluarkan framework, diverifikasi test end-to-end baru yang gagal bila ada pelanggaran CSP.
+- **Paging Supabase.** Daftar kini paging melewati batas 1000 baris PostgREST, jadi export, rekap, dan pencarian mencakup event besar di produksi juga.
+- **Jawaban radio** disimpan dan dipulihkan dari opsi yang dipilih, bukan opsi pertama, termasuk baris optimistic manual.
+- **Opsi checkbox berisi koma** tersimpan aman melalui penyimpanan, validasi, dan form edit.
+- **Refresh tiket kiosk.** Form kiosk yang diam memuat ulang sendiri sebelum tiket kedaluwarsa.
+- **Kegagalan undo terlihat.** Memulihkan baris kini melaporkan error, bukan membuang bar urungkan diam-diam.
+- **Landmark 404 panel.** Halaman not-found panel tidak lagi menanam elemen main kedua.
+- **Hapus pengguna meminta konfirmasi** seperti hapus event.
+- **Header truncation export** kini mencerminkan baris yang cocok, bukan total mentah event.
+- **Pilihan kolom export bertahan** saat memfilter di tab daftar hadir.
+- **PDF bukti massal** dibuat dalam batch paralel dengan anggaran 60 detik.
+
+### Peningkatan
+
+- **Hitungan dashboard** di Supabase memakai exact head count, bukan memindahkan semua id baris.
+- **Sidik jari sesi.** Mengganti password mengeluarkan sesi lain.
+- **Timing login** melakukan pekerjaan password yang sama untuk username yang tidak dikenal.
+- **Polish aksesibilitas.** Satu live region toast, status tekan pada mode layar QR, tombol Home dan End pada tab event.
+- **Petunjuk install Android Chrome** bila prompt native tidak tersedia.
+- **Jawaban tersimpan dibersihkan** setelah absen berhasil di perangkat yang sama.
+- **Route API stats yang tidak terpakai dihapus** dan catatan health-check lama di panduan admin diperbarui.
+
 ## v2.1.2
 
 Hasil perburuan bug: 30 temuan diperbaiki di privasi, PDF, pencarian, dan navigasi.

@@ -7,6 +7,9 @@ import { buildProofPdf, drawPdfText } from '@/lib/proof/pdf'
 import { makeProofToken } from '@/lib/proof/token'
 
 const MAX_PROOFS = 500
+const BATCH_SIZE = 10
+
+export const maxDuration = 60
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser()
@@ -48,25 +51,32 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       font,
     })
   }
-  for (const attendance of attendances) {
-    const token = makeProofToken({
-      eventId: event.id,
-      name: attendance.displayName,
-      identity: attendance.identityValue ?? '',
-      checkedInAt: attendance.checkedInAt,
-    })
-    const single = await buildProofPdf({
-      eventTitle: event.title,
-      eventDate: event.eventDate,
-      location: event.location,
-      name: attendance.displayName,
-      identity: attendance.identityValue ?? '',
-      checkedInAt: attendance.checkedInAt,
-      verifyUrl: `${origin}/verifikasi?p=${encodeURIComponent(token)}`,
-    })
-    const document = await PDFDocument.load(single)
-    const pages = await master.copyPages(document, document.getPageIndices())
-    pages.forEach((page) => master.addPage(page))
+  for (let start = 0; start < attendances.length; start += BATCH_SIZE) {
+    const batch = attendances.slice(start, start + BATCH_SIZE)
+    const singles = await Promise.all(
+      batch.map(async (attendance) => {
+        const token = makeProofToken({
+          eventId: event.id,
+          name: attendance.displayName,
+          identity: attendance.identityValue ?? '',
+          checkedInAt: attendance.checkedInAt,
+        })
+        return buildProofPdf({
+          eventTitle: event.title,
+          eventDate: event.eventDate,
+          location: event.location,
+          name: attendance.displayName,
+          identity: attendance.identityValue ?? '',
+          checkedInAt: attendance.checkedInAt,
+          verifyUrl: `${origin}/verifikasi?p=${encodeURIComponent(token)}`,
+        })
+      }),
+    )
+    for (const single of singles) {
+      const document = await PDFDocument.load(single)
+      const pages = await master.copyPages(document, document.getPageIndices())
+      pages.forEach((page) => master.addPage(page))
+    }
   }
 
   return new Response(new Uint8Array(await master.save()), {

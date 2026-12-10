@@ -36,6 +36,6 @@ Untuk pengelola akun dan database Hadiria.
 
 ## Pemeliharaan
 
-- Cek `https://hadiria-lake.vercel.app/api/health`: `database` harus `supabase` dan `appSecret` harus `true` di produksi.
+- Cek `https://hadiria-lake.vercel.app/api/health`: respons harus `{"ok":true,"database":"supabase"}` di produksi.
 - Workflow `uptime.yml` memeriksa kesehatan tiap 15 menit.
 - Jalankan `npm run verify` dan `npm run e2e` sebelum perubahan besar.

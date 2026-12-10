@@ -315,7 +315,7 @@ class SqliteStore implements Store {
     const term = options.search?.trim().toLowerCase() ?? ''
     // Search filters in JS over a bounded newest-first window so results
     // match the Supabase store exactly, including non-ASCII case folding.
-    const queryLimit = term ? Math.min(20000, Math.max(limit * 10, limit)) : limit
+    const queryLimit = term ? Math.min(20000, Math.max(limit * 10, 2000)) : limit
     values.push(queryLimit)
     const rows = (
       openDb()

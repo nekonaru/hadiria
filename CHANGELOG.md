@@ -2,6 +2,34 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.1.3
+
+Critical CSP fix: the production build blocked its own scripts. Plus a second audit pass.
+
+### Bug fixes
+
+- **Content Security Policy.** The previous policy used a nonce with strict-dynamic, but the framework never stamped the nonce, so modern browsers blocked every script and the app ran without JavaScript. The policy now matches what the framework emits, verified by a new end-to-end test that fails on any CSP violation.
+- **Supabase paging.** Lists now page past the 1000-row PostgREST cap, so exports, reports and search cover large events in production too.
+- **Radio answers** are saved and restored from the checked option, not the first one, including manual optimistic rows.
+- **Checkbox options containing commas** round-trip safely through storage, validation and edit forms.
+- **Kiosk ticket refresh.** An idle kiosk form reloads itself before the ticket expires.
+- **Undo failures are visible.** Restoring a row now reports errors instead of silently discarding the undo bar.
+- **Panel 404 landmark.** The panel not-found page no longer nests a second main element.
+- **User deletion asks for confirmation** like event deletion does.
+- **Export truncation header** now reflects matching rows instead of the raw event total.
+- **Export column choice survives filtering** on the attendance tab.
+- **Batch proof PDF** generates in parallel batches with a 60 second budget.
+
+### Improvements
+
+- **Dashboard counts** on Supabase use exact head counts instead of transferring every row id.
+- **Session fingerprint.** Changing your password signs out other sessions.
+- **Login timing** performs the same password work for unknown usernames.
+- **Accessibility polish.** Single toast live region, pressed state on QR screen modes, Home and End keys on event tabs.
+- **Install hint on Android Chrome** when the native prompt is unavailable.
+- **Saved answers are cleared** after a successful check-in on the same device.
+- **Removed the unused stats API route** and an outdated health-check note in the admin guide.
+
 ## v2.1.2
 
 Bug hunt results: 30 findings fixed across privacy, PDFs, search and navigation.

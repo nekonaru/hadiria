@@ -5,7 +5,9 @@ import {
   eventInputSchema,
   formFieldSchema,
   isValidLocalDateTime,
+  joinMultiValue,
   readAnswers,
+  splitMultiValue,
   validateAnswers,
 } from '@/lib/events/schema'
 import { FORM_TEMPLATES, findTemplate } from '@/lib/events/templates'
@@ -111,6 +113,18 @@ describe('readAnswers', () => {
     formData.set('f_kategori', 'B')
     formData.append('f_minat', 'Musik')
     expect(readAnswers(FIELDS, formData, 'f_')).toMatchObject({ minat: 'Musik', kategori: 'B' })
+  })
+
+  it('round-trips options that contain commas', () => {
+    const joined = joinMultiValue(['A, B', 'C\\D', 'E'])
+    expect(splitMultiValue(joined)).toEqual(['A, B', 'C\\D', 'E'])
+    const fields: FormField[] = [
+      { key: 'pilihan', label: 'Pilihan', type: 'checkbox', required: true, options: ['A, B', 'C\\D', 'E'] },
+    ]
+    expect(validateAnswers(fields, { pilihan: joined })).toEqual({
+      ok: true,
+      data: { pilihan: joined },
+    })
   })
 })
 

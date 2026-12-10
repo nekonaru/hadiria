@@ -1,12 +1,19 @@
 import { redirect } from 'next/navigation'
 import { getStore } from '@/lib/db'
 import type { User } from '@/lib/db/types'
-import { getSessionUserId } from './session'
+import { getSessionUserId, passwordFingerprint } from './session'
 
 export async function getCurrentUser(): Promise<User | null> {
-  const userId = await getSessionUserId()
-  if (!userId) return null
-  return getStore().findUserById(userId)
+  const session = await getSessionUserId()
+  if (!session) return null
+  const user = await getStore().findUserById(session.userId)
+  if (!user) return null
+  // Sessions minted before a password change stop working: their stored
+  // fingerprint no longer matches the current password hash.
+  if (session.passwordFingerprint && session.passwordFingerprint !== passwordFingerprint(user.passwordHash)) {
+    return null
+  }
+  return user
 }
 
 export async function requireUser(): Promise<User> {

@@ -210,6 +210,7 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
             key={item}
             className="btn btn-on-dark btn-sm"
             style={{ opacity: mode === item ? 1 : 0.55 }}
+            aria-pressed={mode === item}
             type="button"
             onClick={() => setMode(item)}
           >

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useToast } from './toast'
 
 interface Props {
@@ -22,6 +22,12 @@ export function ShareProof({
 }: Props) {
   const toast = useToast()
   const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 3000)
+    return () => window.clearTimeout(timer)
+  }, [copied])
 
   function absoluteUrl(): string {
     return typeof window === 'undefined' ? url : new URL(url, window.location.origin).href

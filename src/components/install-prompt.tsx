@@ -36,11 +36,29 @@ function subscribeNoop(): () => void {
   return () => {}
 }
 
+function getAndroidHintSnapshot(): boolean {
+  if (isStandalone()) return false
+  const ua = window.navigator.userAgent
+  const androidChrome = /android/i.test(ua) && /chrome\//i.test(ua)
+  if (!androidChrome) return false
+  try {
+    return localStorage.getItem(DISMISSED_KEY) !== '1'
+  } catch {
+    return true
+  }
+}
+
 export function InstallPrompt() {
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null)
   const [dismissedUi, setDismissedUi] = useState(false)
   const iosHintAvailable = useSyncExternalStore(subscribeNoop, getIosHintSnapshot, () => false)
+  const androidHintAvailable = useSyncExternalStore(
+    subscribeNoop,
+    getAndroidHintSnapshot,
+    () => false,
+  )
   const showIosHint = iosHintAvailable && !dismissedUi
+  const showAndroidHint = androidHintAvailable && !dismissedUi && !installEvent
 
   useEffect(() => {
     const handler = (raw: Event) => {
@@ -66,6 +84,20 @@ export function InstallPrompt() {
         <p className="small mb-1">
           <strong>Pasang di layar utama:</strong> ketuk tombol Bagikan di Safari, lalu pilih
           Tambah ke Layar Utama.
+        </p>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={dismissHint}>
+          Mengerti
+        </button>
+      </div>
+    )
+  }
+
+  if (showAndroidHint) {
+    return (
+      <div className="card-tight card install-hint" role="note">
+        <p className="small mb-1">
+          <strong>Pasang di layar utama:</strong> buka menu titik tiga Chrome, lalu pilih
+          Tambahkan ke layar Utama.
         </p>
         <button type="button" className="btn btn-ghost btn-sm" onClick={dismissHint}>
           Mengerti

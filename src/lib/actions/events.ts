@@ -234,18 +234,25 @@ export async function deleteAttendanceAction(
   return { success: `Baris ${deleted.displayName} dihapus.`, undo: deleted }
 }
 
-export async function restoreAttendanceAction(formData: FormData): Promise<void> {
+export interface RestoreState {
+  error?: string
+}
+
+export async function restoreAttendanceAction(
+  _prev: RestoreState,
+  formData: FormData,
+): Promise<RestoreState> {
   const eventId = String(formData.get('eventId') ?? '')
   const owned = await loadOwnedEvent(eventId)
-  if (!owned) return
+  if (!owned) return { error: 'Event tidak ditemukan.' }
   let parsed: Attendance
   try {
     parsed = JSON.parse(String(formData.get('attendance') ?? '{}')) as Attendance
   } catch {
-    return
+    return { error: 'Data baris tidak valid. Muat ulang halaman.' }
   }
   const checked = validateAnswers(owned.event.formSchema, parsed.data ?? {})
-  if (!checked.ok) return
+  if (!checked.ok) return { error: checked.error }
   const checkedInAt = new Date(
     typeof parsed.checkedInAt === 'string' ? parsed.checkedInAt : '',
   )
@@ -269,10 +276,14 @@ export async function restoreAttendanceAction(formData: FormData): Promise<void>
         : checkedInAt.toISOString(),
       flagged: parsed.flagged === true,
     })
-  } catch {
-    return
+  } catch (error) {
+    if (error instanceof DuplicateIdentityError) {
+      return { error: 'Identitas itu sudah dipakai baris lain di event ini. Urungkan dibatalkan.' }
+    }
+    return { error: 'Gagal mengembalikan baris. Coba lagi.' }
   }
   revalidatePath(`/events/${eventId}`)
+  return {}
 }
 
 export async function updateAttendanceAction(
