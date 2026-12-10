@@ -3,6 +3,7 @@ import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
+import { appUrl } from '@/lib/env'
 import { renderQrSvg } from '@/lib/qr/render'
 import { makeQrToken, secondsLeftInSlot } from '@/lib/qr/token'
 import { QrScreen } from './qr-screen'
@@ -20,7 +21,7 @@ export default async function ScreenPage({ params }: { params: Promise<{ id: str
 
   const headerStore = await headers()
   const origin =
-    process.env.NEXT_PUBLIC_APP_URL ??
+    appUrl() ??
     `${headerStore.get('x-forwarded-proto') ?? 'http'}://${headerStore.get('host')}`
   const dynamic = event.qrMode === 'dynamic'
   const token = dynamic ? makeQrToken(event.id, event.qrSecret) : null

@@ -1,11 +1,12 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { DuplicateIdentityError, isUniqueViolation, toDatabaseError } from './errors'
 import { toEventPatch, toEventRow, toUserRow } from './supabase-mapping'
 import {
   Attendance,
-  DuplicateIdentityError,
   EventPatch,
   EventRecord,
   FormField,
+  ListOptions,
   NewAttendance,
   NewEvent,
   NewUser,
@@ -60,8 +61,8 @@ function mapAttendance(row: Row): Attendance {
   }
 }
 
-function fail(error: { message: string } | null): never {
-  throw new Error(error?.message ?? 'database error')
+function fail(error: { message: string; code?: string } | null): never {
+  throw toDatabaseError(error)
 }
 
 class SupabaseStore implements Store {
@@ -87,6 +88,11 @@ class SupabaseStore implements Store {
     const { data, error } = await this.client.from('users').select('*').eq('id', id).maybeSingle()
     if (error) fail(error)
     return data ? mapUser(data) : null
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    const { error } = await this.client.from('users').delete().eq('id', id)
+    if (error) fail(error)
   }
 
   async countUsers(): Promise<number> {
@@ -164,19 +170,22 @@ class SupabaseStore implements Store {
       .select()
       .single()
     if (error) {
-      if (error.code === '23505') throw new DuplicateIdentityError()
+      if (isUniqueViolation(error)) throw new DuplicateIdentityError()
       fail(error)
     }
     return mapAttendance(data)
   }
 
-  async listAttendances(eventId: string, limit = 50): Promise<Attendance[]> {
-    const { data, error } = await this.client
+  async listAttendances(eventId: string, options: ListOptions = {}): Promise<Attendance[]> {
+    const limit = options.limit ?? 50
+    let query = this.client
       .from('attendances')
       .select('*')
       .eq('event_id', eventId)
       .order('checked_in_at', { ascending: false })
       .limit(limit)
+    if (options.before) query = query.lt('checked_in_at', options.before)
+    const { data, error } = await query
     if (error) fail(error)
     return (data ?? []).map(mapAttendance)
   }

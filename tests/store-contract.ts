@@ -1,0 +1,174 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { DuplicateIdentityError } from '@/lib/db/errors'
+import type { NewEvent, Store } from '@/lib/db/types'
+
+const BASE_EVENT: Omit<NewEvent, 'createdBy'> = {
+  title: 'Contract Event',
+  description: 'Contract description',
+  location: 'Aula Kampus',
+  eventDate: '2026-12-09',
+  openAt: '2026-12-09T01:00:00.000Z',
+  closeAt: '2026-12-09T07:00:00.000Z',
+  qrMode: 'dynamic',
+  qrSecret: 'contract-secret',
+  status: 'open',
+  formSchema: [
+    { key: 'nama', label: 'Nama', type: 'text', required: true },
+    { key: 'nim', label: 'NIM', type: 'number', required: true },
+  ],
+  identityField: 'nim',
+}
+
+function pause(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+export function runStoreContract(name: string, store: Store): void {
+  describe(`Store contract: ${name}`, () => {
+    const createdEvents: string[] = []
+    let userId = ''
+
+    async function makeEvent(overrides: Partial<NewEvent> = {}) {
+      const event = await store.createEvent({
+        ...BASE_EVENT,
+        createdBy: userId,
+        ...overrides,
+      })
+      createdEvents.push(event.id)
+      return event
+    }
+
+    beforeAll(async () => {
+      const suffix = `${Date.now()}-${Math.random().toString(16).slice(2, 8)}`
+      const user = await store.createUser({
+        name: 'Contract Panitia',
+        username: `contract-${suffix}`,
+        passwordHash: 'scrypt:00:00',
+        role: 'admin',
+      })
+      userId = user.id
+    })
+
+    afterAll(async () => {
+      for (const id of createdEvents) {
+        await store.deleteEvent(id)
+      }
+      if (userId) await store.deleteUser(userId)
+    })
+
+    it('creates and finds users', async () => {
+      const user = await store.findUserById(userId)
+      expect(user?.name).toBe('Contract Panitia')
+      expect(await store.countUsers()).toBeGreaterThanOrEqual(1)
+      expect(await store.findUserByUsername('tidak-ada-xyz')).toBeNull()
+    })
+
+    it('creates, reads, updates and lists events', async () => {
+      const event = await makeEvent()
+      expect((await store.getEvent(event.id))?.title).toBe(BASE_EVENT.title)
+
+      const updated = await store.updateEvent(event.id, { status: 'closed', title: 'Contract Updated' })
+      expect(updated).toMatchObject({ status: 'closed', title: 'Contract Updated' })
+      expect(updated?.formSchema).toHaveLength(2)
+
+      const own = await store.listEvents(userId)
+      expect(own.some((row) => row.id === event.id)).toBe(true)
+      expect(await store.listEvents('00000000-0000-0000-0000-000000000000')).toHaveLength(0)
+    })
+
+    it('records attendance and rejects a duplicate identity', async () => {
+      const event = await makeEvent()
+      const first = await store.createAttendance({
+        eventId: event.id,
+        data: { nama: 'Sari', nim: '2210512034' },
+        displayName: 'Sari',
+        identityValue: '2210512034',
+        method: 'qr',
+        deviceId: 'contract-device',
+      })
+      expect(first.flagged).toBe(false)
+
+      await expect(
+        store.createAttendance({
+          eventId: event.id,
+          data: { nama: 'Sari Lain', nim: '2210512034' },
+          displayName: 'Sari Lain',
+          identityValue: '2210512034',
+          method: 'qr',
+          deviceId: 'contract-device-2',
+        }),
+      ).rejects.toBeInstanceOf(DuplicateIdentityError)
+
+      expect(await store.countAttendances(event.id)).toBe(1)
+      const listed = await store.listAttendances(event.id)
+      expect(listed[0].data.nama).toBe('Sari')
+    })
+
+    it('flags a device that submits many different identities', async () => {
+      const event = await makeEvent()
+      for (const [index, nim] of ['11111111', '22222222', '33333333'].entries()) {
+        await store.createAttendance({
+          eventId: event.id,
+          data: { nama: `Orang ${index}`, nim },
+          displayName: `Orang ${index}`,
+          identityValue: nim,
+          method: 'qr',
+          deviceId: 'contract-same-device',
+        })
+      }
+      const listed = await store.listAttendances(event.id)
+      expect(listed.some((attendance) => attendance.flagged)).toBe(true)
+    })
+
+    it('allows guest book rows without an identity field', async () => {
+      const event = await makeEvent({ identityField: null })
+      for (let index = 0; index < 2; index += 1) {
+        await store.createAttendance({
+          eventId: event.id,
+          data: { nama: 'Tamu' },
+          displayName: 'Tamu',
+          identityValue: null,
+          method: 'manual',
+        })
+      }
+      expect(await store.countAttendances(event.id)).toBe(2)
+    })
+
+    it('paginates attendances with a cursor', async () => {
+      const event = await makeEvent()
+      for (const index of [1, 2, 3]) {
+        await store.createAttendance({
+          eventId: event.id,
+          data: { nama: `Orang ${index}`, nim: `1000000${index}` },
+          displayName: `Orang ${index}`,
+          identityValue: `1000000${index}`,
+          method: 'qr',
+        })
+        await pause(5)
+      }
+      const page1 = await store.listAttendances(event.id, { limit: 2 })
+      expect(page1).toHaveLength(2)
+      const page2 = await store.listAttendances(event.id, {
+        limit: 2,
+        before: page1[1].checkedInAt,
+      })
+      expect(page2).toHaveLength(1)
+      const ids = new Set([...page1, ...page2].map((row) => row.id))
+      expect(ids.size).toBe(3)
+    })
+
+    it('deletes an event with its attendances', async () => {
+      const event = await makeEvent()
+      await store.createAttendance({
+        eventId: event.id,
+        data: { nama: 'A', nim: '99999999' },
+        displayName: 'A',
+        identityValue: '99999999',
+        method: 'qr',
+      })
+      await store.deleteEvent(event.id)
+      expect(await store.getEvent(event.id)).toBeNull()
+      expect(await store.countAttendances(event.id)).toBe(0)
+    })
+  })
+}

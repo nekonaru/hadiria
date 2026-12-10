@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getStore } from '@/lib/db'
-import { formatTime } from '@/lib/format'
+import { formatTime } from '@/lib/shared/format'
 import { verifyProofToken } from '@/lib/proof/token'
 
 export const metadata: Metadata = {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toCsv } from '@/lib/csv'
+import { toCsv } from '@/lib/shared/csv'
 
 describe('CSV export', () => {
   it('starts with a UTF-8 BOM so Excel reads Indonesian text correctly', () => {
