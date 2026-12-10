@@ -1,7 +1,8 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState, useEffect, useRef, useState } from 'react'
 import { FormFieldInput } from '@/components/form-field-input'
+import { Spinner } from '@/components/spinner'
 import { createEventAction, updateEventAction, type EventFormState } from '@/lib/actions/events'
 import type { FieldType, FormField } from '@/lib/db/types'
 import {
@@ -49,6 +50,15 @@ interface Props {
 
 const initialState: EventFormState = {}
 
+interface EventDraft {
+  fields: FormField[]
+  identityField: string | null
+  values: Record<string, string>
+  savedAt: string
+}
+
+const BASIC_FIELDS = ['title', 'eventDate', 'location', 'openAt', 'closeAt', 'description', 'qrMode']
+
 export function EventForm({
   today,
   defaultOpen,
@@ -72,6 +82,107 @@ export function EventForm({
   const [jsonText, setJsonText] = useState('')
   const [jsonMessage, setJsonMessage] = useState('')
   const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [dirty, setDirty] = useState(false)
+  const [availableDraft, setAvailableDraft] = useState<EventDraft | null>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  const errorRef = useRef<HTMLDivElement>(null)
+  const submittedRef = useRef(false)
+  const draftKey = `hadiria:draft:event:${mode === 'edit' && eventId ? eventId : 'new'}`
+
+  useEffect(() => {
+    let stored: string | null = null
+    try {
+      stored = localStorage.getItem(draftKey)
+    } catch {
+      stored = null
+    }
+    if (!stored) return
+    let frame = 0
+    try {
+      const parsed = JSON.parse(stored) as EventDraft
+      if (Array.isArray(parsed.fields) && parsed.fields.length > 0) {
+        frame = requestAnimationFrame(() => setAvailableDraft(parsed))
+      }
+    } catch {
+      // Ignore broken draft data.
+    }
+    return () => cancelAnimationFrame(frame)
+  }, [draftKey])
+
+  useEffect(() => {
+    if (state.error) errorRef.current?.focus()
+  }, [state.error])
+
+  useEffect(() => {
+    if (!dirty || pending) return
+    const timer = window.setTimeout(() => {
+      const form = formRef.current
+      if (!form) return
+      const values: Record<string, string> = {}
+      for (const name of BASIC_FIELDS) {
+        const element = form.elements.namedItem(name)
+        if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) {
+          values[name] = element.value
+        }
+      }
+      const draft: EventDraft = { fields, identityField, values, savedAt: new Date().toISOString() }
+      try {
+        localStorage.setItem(draftKey, JSON.stringify(draft))
+      } catch {
+        // Storage can be full or disabled.
+      }
+    }, 600)
+    return () => window.clearTimeout(timer)
+  }, [dirty, pending, fields, identityField, draftKey])
+
+  useEffect(() => {
+    if (!dirty || pending) return
+    function warn(event: BeforeUnloadEvent): void {
+      event.preventDefault()
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty, pending])
+
+  useEffect(() => {
+    if (!submittedRef.current || pending || state.error) return
+    submittedRef.current = false
+    setDirty(false)
+    try {
+      localStorage.removeItem(draftKey)
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [pending, state.error, draftKey])
+
+  function applyDraft(): void {
+    if (!availableDraft) return
+    setFields(availableDraft.fields.map((field) => ({ ...field })))
+    setIdentityField(availableDraft.identityField)
+    setDirty(true)
+    setAvailableDraft(null)
+    const form = formRef.current
+    if (form) {
+      for (const [name, value] of Object.entries(availableDraft.values)) {
+        const element = form.elements.namedItem(name)
+        if (
+          (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) &&
+          element.value !== value
+        ) {
+          element.value = value
+        }
+      }
+    }
+  }
+
+  function discardDraft(): void {
+    setAvailableDraft(null)
+    try {
+      localStorage.removeItem(draftKey)
+    } catch {
+      // Ignore storage errors.
+    }
+  }
 
   const errors = editorErrors(fields)
   const identityCandidates = fields.filter((field) => SINGLE_VALUE_TYPES.includes(field.type))
@@ -79,6 +190,7 @@ export function EventForm({
   function applyTemplate(id: string): void {
     const template = findTemplate(id)
     setTemplateId(id)
+    setDirty(true)
     setFields(
       template.fields.map((field) => ({
         ...field,
@@ -106,6 +218,7 @@ export function EventForm({
   }
 
   function moveField(index: number, delta: number): void {
+    setDirty(true)
     setFields((current) => {
       const target = index + delta
       if (target < 0 || target >= current.length) return current
@@ -117,6 +230,7 @@ export function EventForm({
 
   function reorder(from: number, to: number): void {
     if (from === to) return
+    setDirty(true)
     setFields((current) => {
       const copy = [...current]
       const [moved] = copy.splice(from, 1)
@@ -127,12 +241,14 @@ export function EventForm({
 
   function removeField(index: number): void {
     if (fields.length <= 1) return
+    setDirty(true)
     const removed = fields[index]
     if (identityField === removed.key) setIdentityField(null)
     setFields((current) => current.filter((_, position) => position !== index))
   }
 
   function duplicateField(index: number): void {
+    setDirty(true)
     const source = fields[index]
     const key = slugifyKey(source.label, fields.map((field) => field.key))
     const copy: FormField = {
@@ -145,6 +261,7 @@ export function EventForm({
   }
 
   function addField(): void {
+    setDirty(true)
     const key = slugifyKey('Field baru', fields.map((field) => field.key))
     setFields((current) => [...current, { key, label: 'Field baru', type: 'text', required: false }])
   }
@@ -204,6 +321,7 @@ export function EventForm({
       const keys = new Set(validated.map((field) => field.key))
       if (keys.size !== validated.length) throw new Error('duplicate')
       setFields(validated)
+      setDirty(true)
       if (identityField && !keys.has(identityField)) setIdentityField(null)
       setJsonMessage('Form dimuat dari JSON.')
     } catch {
@@ -213,9 +331,33 @@ export function EventForm({
 
   return (
     <>
-      <form action={formAction}>
+      {availableDraft ? (
+        <div className="alert alert-warning draft-banner" role="status">
+          <span>
+            Ada draf tersimpan dari{' '}
+            {new Date(availableDraft.savedAt).toLocaleString('id-ID')}. Pulihkan untuk
+            melanjutkan pengisian.
+          </span>
+          <span className="row">
+            <button type="button" className="btn btn-navy btn-sm" onClick={applyDraft}>
+              Pulihkan draf
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={discardDraft}>
+              Buang draf
+            </button>
+          </span>
+        </div>
+      ) : null}
+      <form
+        ref={formRef}
+        action={formAction}
+        onChange={() => setDirty(true)}
+        onSubmit={() => {
+          submittedRef.current = true
+        }}
+      >
         {state.error ? (
-          <div className="alert alert-error" role="alert">
+          <div className="alert alert-error" role="alert" tabIndex={-1} ref={errorRef}>
             {state.error}
           </div>
         ) : null}
@@ -603,8 +745,17 @@ export function EventForm({
           className="btn btn-primary btn-lg"
           type="submit"
           disabled={pending || errors.length > 0}
+          aria-busy={pending}
         >
-          {pending ? 'Menyimpan...' : mode === 'edit' ? 'Simpan perubahan' : 'Buat event'}
+          {pending ? (
+            <>
+              <Spinner /> Menyimpan...
+            </>
+          ) : mode === 'edit' ? (
+            'Simpan perubahan'
+          ) : (
+            'Buat event'
+          )}
         </button>
       </form>
 

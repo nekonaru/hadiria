@@ -2,16 +2,18 @@ import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
 import { AutoRefresh } from '@/components/auto-refresh'
 import { ConfirmButton } from '@/components/confirm-button'
 import { deleteEventAction, duplicateEventAction, setEventStatusAction } from '@/lib/actions/events'
 import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
 import { getEventCached } from '@/lib/db/cached'
+import type { EventRecord } from '@/lib/db/types'
 import { appUrl } from '@/lib/env'
-import { formatDate, formatDateTime, formatTime, toWibInputValue } from '@/lib/shared/format'
-import { AttendanceActions } from './attendance-actions'
-import { ManualForm } from './manual-form'
+import { formatDate, formatTime, toWibInputValue } from '@/lib/shared/format'
+import { AttendanceLive } from './attendance-live'
+import { EventTabs, type EventTabId } from './event-tabs'
 
 export const metadata: Metadata = {
   title: 'Detail Event',
@@ -24,43 +26,62 @@ const hourFormatter = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta',
 })
 
-export default async function EventPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>
-  searchParams: Promise<{ q?: string; method?: string; limit?: string; cols?: string | string[] }>
-}) {
-  const { id } = await params
-  const query = await searchParams
-  const user = await requireUser()
-  const store = getStore()
-  const event = await getEventCached(id)
-  if (!event || (event.createdBy !== user.id && user.role !== 'admin')) notFound()
+function EventBodySkeleton() {
+  return (
+    <div aria-busy="true">
+      <span className="sr-only">Memuat detail event...</span>
+      <div className="grid grid-cards mb-2">
+        {[0, 1, 2, 3].map((index) => (
+          <div className="card card-tight skeleton-card" key={index}>
+            <div className="skeleton skeleton-line skeleton-line-short" />
+            <div className="skeleton skeleton-line" />
+          </div>
+        ))}
+      </div>
+      <div className="card skeleton-card">
+        <div className="skeleton skeleton-line skeleton-line-short" />
+        <div className="skeleton skeleton-line" />
+        <div className="skeleton skeleton-line" />
+        <div className="skeleton skeleton-line skeleton-line-short" />
+      </div>
+    </div>
+  )
+}
 
-  const search = typeof query.q === 'string' ? query.q.trim() : ''
-  const method = query.method === 'qr' || query.method === 'manual' ? query.method : undefined
-  const cols = Array.isArray(query.cols)
-    ? query.cols
-    : typeof query.cols === 'string'
-      ? query.cols.split(',').filter(Boolean)
-      : []
+async function EventBody({
+  event,
+  publicUrl,
+  search,
+  method,
+  cols,
+  limit,
+  initialTab,
+}: {
+  event: EventRecord
+  publicUrl: string
+  search: string
+  method?: 'qr' | 'manual'
+  cols: string[]
+  limit: number
+  initialTab: EventTabId
+}) {
+  const store = getStore()
   const filterParams = new URLSearchParams()
   if (search) filterParams.set('q', search)
   if (method) filterParams.set('method', method)
   if (cols.length > 0) filterParams.set('cols', cols.join(','))
-  const filterSuffix = filterParams.toString() ? `?${filterParams}` : ''
-  const limit = Math.min(500, Math.max(100, Number(query.limit) || 100))
+
   const moreParams = new URLSearchParams(filterParams)
+  moreParams.set('tab', 'daftar')
   moreParams.set('limit', String(Math.min(500, limit * 2)))
 
-  const attendances = await store.listAttendances(id, {
+  const attendances = await store.listAttendances(event.id, {
     limit,
     search: search || undefined,
     method,
   })
-  const total = await store.countAttendances(id)
-  const statsRows = search || method ? await store.listAttendances(id, { limit: 1000 }) : attendances
+  const total = await store.countAttendances(event.id)
+  const statsRows = search || method ? await store.listAttendances(event.id, { limit: 1000 }) : attendances
   const flagged = statsRows.filter((attendance) => attendance.flagged).length
   const perHour = new Map<string, number>()
   for (const attendance of statsRows) {
@@ -95,55 +116,13 @@ export default async function EventPage({
     timeZone: 'Asia/Jakarta',
   })
 
-  const headerStore = await headers()
-  const origin =
-    appUrl() ?? `${headerStore.get('x-forwarded-proto') ?? 'http'}://${headerStore.get('host')}`
-  const publicUrl = `${origin}/a/${event.id}`
+  const moreHref =
+    attendances.length >= limit && limit < 500
+      ? `/events/${event.id}?${moreParams.toString()}`
+      : null
 
-  return (
+  const summary = (
     <>
-      <AutoRefresh seconds={10} enabled={event.status === 'open'} />
-      <div className="page-head">
-        <div>
-          <div className="row">
-            <h1 className="mb-0">{event.title}</h1>
-            <span className={`pill pill-${event.status}`}>{STATUS_LABEL[event.status]}</span>
-          </div>
-          <p className="sub">
-            {formatDate(event.eventDate)} · {formatTime(event.openAt)} sampai{' '}
-            {formatTime(event.closeAt)} · {event.location || 'Tanpa lokasi'}
-          </p>
-        </div>
-        <div className="row">
-          <Link className="btn btn-navy" href={`/events/${event.id}/screen`}>
-            Layar QR
-          </Link>
-          <Link className="btn btn-ghost" href={`/events/${event.id}/edit`}>
-            Edit
-          </Link>
-          <Link className="btn btn-ghost" href={`/events/${event.id}/kiosk`}>
-            Kiosk
-          </Link>
-          {event.qrMode === 'static' ? (
-            <a className="btn btn-ghost" href={`/events/${event.id}/poster`}>
-              Poster QR
-            </a>
-          ) : null}
-          <a className="btn btn-ghost" href={`/events/${event.id}/export.csv${filterSuffix}`}>
-            Export CSV
-          </a>
-          <a className="btn btn-ghost" href={`/events/${event.id}/export.xlsx${filterSuffix}`}>
-            Excel
-          </a>
-          <a className="btn btn-ghost" href={`/events/${event.id}/proofs`}>
-            Bukti semua
-          </a>
-          <a className="btn btn-ghost" href={`/events/${event.id}/report`}>
-            Rekap PDF
-          </a>
-        </div>
-      </div>
-
       <div className="grid grid-cards mb-2">
         <div className="card card-tight">
           <div className="stat">
@@ -213,202 +192,178 @@ export default async function EventPage({
           ) : null}
         </div>
       ) : null}
+    </>
+  )
 
-      <div className="card mb-2">
-        <div className="row row-between">
-          <div>
-            <h2 className="mb-0">Kontrol event</h2>
-            <p className="muted small mb-0">
-              {event.qrMode === 'dynamic'
-                ? 'QR dinamis: token berganti tiap 30 detik.'
-                : 'QR statis: satu QR sepanjang acara.'}
-            </p>
-          </div>
-          <div className="row">
-            <form action={setEventStatusAction}>
-              <input type="hidden" name="eventId" value={event.id} />
-              <input
-                type="hidden"
-                name="status"
-                value={event.status === 'open' ? 'closed' : 'open'}
-              />
-              <button className="btn btn-ghost btn-sm" type="submit">
-                {event.status === 'open' ? 'Tutup absen' : 'Buka absen'}
-              </button>
-            </form>
-            <form action={duplicateEventAction}>
-              <input type="hidden" name="eventId" value={event.id} />
-              <button className="btn btn-ghost btn-sm" type="submit">
-                Duplikat
-              </button>
-            </form>
-            <details>
-              <summary className="btn btn-ghost btn-sm" style={{ listStyle: 'none' }}>
-                Duplikat
-              </summary>
-              <form action={duplicateEventAction} className="mt-1">
-                <input type="hidden" name="eventId" value={event.id} />
-                <label className="checkbox-row">
-                  <input type="checkbox" name="copyForm" value="1" defaultChecked /> Form absen
-                </label>
-                <label className="checkbox-row">
-                  <input type="checkbox" name="copyInfo" value="1" defaultChecked /> Info acara
-                </label>
-                <button className="btn btn-navy btn-sm mt-1" type="submit">
-                  Buat salinan
-                </button>
-              </form>
-            </details>
-            <form action={deleteEventAction}>
-              <input type="hidden" name="eventId" value={event.id} />
-              <ConfirmButton
-                className="btn btn-danger btn-sm"
-                message="Hapus event ini beserta semua data kehadirannya?"
-              >
-                Hapus event
-              </ConfirmButton>
-            </form>
-          </div>
+  const attendance = (
+    <AttendanceLive
+      eventId={event.id}
+      fields={event.formSchema}
+      identityField={event.identityField}
+      initialAttendances={attendances}
+      total={total}
+      search={search}
+      method={method}
+      cols={cols}
+      limit={limit}
+      moreHref={moreHref}
+    />
+  )
+
+  const settings = (
+    <div className="card mb-2">
+      <div className="row row-between">
+        <div>
+          <h2 className="mb-0">Kontrol event</h2>
+          <p className="muted small mb-0">
+            {event.qrMode === 'dynamic'
+              ? 'QR dinamis: token berganti tiap 30 detik.'
+              : 'QR statis: satu QR sepanjang acara.'}
+          </p>
         </div>
-      </div>
-
-      <div className="card mb-2">
-        <h2>Absen manual</h2>
-        <p className="muted small">
-          Untuk peserta yang tidak bisa scan atau HP-nya bermasalah. Tercatat sebagai input
-          panitia.
-        </p>
-        <details>
-          <summary className="btn btn-ghost btn-sm" style={{ listStyle: 'none' }}>
-            Buka form manual
-          </summary>
-          <div className="mt-2">
-            <ManualForm eventId={event.id} fields={event.formSchema} />
-          </div>
-        </details>
-      </div>
-
-      <div className="card">
-        <div className="row row-between mb-1">
-          <h2 className="mb-0">Daftar hadir</h2>
-          <form method="get" className="row" style={{ gap: 8 }}>
+        <div className="row">
+          <form action={setEventStatusAction}>
+            <input type="hidden" name="eventId" value={event.id} />
             <input
-              className="input"
-              style={{ maxWidth: 220 }}
-              name="q"
-              defaultValue={search}
-              placeholder="Cari nama atau NIM"
-              aria-label="Cari peserta"
+              type="hidden"
+              name="status"
+              value={event.status === 'open' ? 'closed' : 'open'}
             />
-            <select
-              className="select"
-              style={{ maxWidth: 160 }}
-              name="method"
-              defaultValue={method ?? ''}
-              aria-label="Filter metode"
-            >
-              <option value="">Semua metode</option>
-              <option value="qr">QR</option>
-              <option value="manual">Manual</option>
-            </select>
-            <button className="btn btn-navy btn-sm" type="submit">
-              Filter
+            <button className="btn btn-ghost btn-sm" type="submit">
+              {event.status === 'open' ? 'Tutup absen' : 'Buka absen'}
             </button>
-            {search || method ? (
-              <Link className="btn btn-ghost btn-sm" href={`/events/${event.id}`}>
-                Reset
-              </Link>
-            ) : null}
           </form>
-          <details className="mb-1">
-            <summary className="small muted" style={{ cursor: 'pointer' }}>
-              Pilih kolom export
+          <form action={duplicateEventAction}>
+            <input type="hidden" name="eventId" value={event.id} />
+            <button className="btn btn-ghost btn-sm" type="submit">
+              Duplikat
+            </button>
+          </form>
+          <details>
+            <summary className="btn btn-ghost btn-sm" style={{ listStyle: 'none' }}>
+              Duplikat
             </summary>
-            <form method="get" className="row mt-1">
-              {search ? <input type="hidden" name="q" value={search} /> : null}
-              {method ? <input type="hidden" name="method" value={method} /> : null}
-              {event.formSchema
-                .filter((field) => field.type !== 'section')
-                .map((field) => (
-                  <label key={field.key} className="checkbox-row">
-                    <input
-                      type="checkbox"
-                      name="cols"
-                      value={field.key}
-                      defaultChecked={cols.length === 0 || cols.includes(field.key)}
-                    />
-                    {field.label}
-                  </label>
-                ))}
-              <button className="btn btn-ghost btn-sm" type="submit">
-                Terapkan
+            <form action={duplicateEventAction} className="mt-1">
+              <input type="hidden" name="eventId" value={event.id} />
+              <label className="checkbox-row">
+                <input type="checkbox" name="copyForm" value="1" defaultChecked /> Form absen
+              </label>
+              <label className="checkbox-row">
+                <input type="checkbox" name="copyInfo" value="1" defaultChecked /> Info acara
+              </label>
+              <button className="btn btn-navy btn-sm mt-1" type="submit">
+                Buat salinan
               </button>
             </form>
           </details>
+          <form action={deleteEventAction}>
+            <input type="hidden" name="eventId" value={event.id} />
+            <ConfirmButton
+              className="btn btn-danger btn-sm"
+              message="Hapus event ini beserta semua data kehadirannya?"
+            >
+              Hapus event
+            </ConfirmButton>
+          </form>
         </div>
-        {attendances.length === 0 ? (
-          <p className="empty">
-            {search || method ? 'Tidak ada data yang cocok dengan filter.' : 'Belum ada yang absen.'}
-          </p>
-        ) : (
-          <>
-            <p className="muted small">
-              Menampilkan {attendances.length} dari {total} baris.
-            </p>
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Waktu</th>
-                    <th>Nama</th>
-                    <th>Metode</th>
-                    <th>Data</th>
-                    <th>Status</th>
-                    <th>Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {attendances.map((attendance) => (
-                    <tr key={attendance.id}>
-                      <td className="nowrap">{formatDateTime(attendance.checkedInAt)}</td>
-                      <td>{attendance.displayName}</td>
-                      <td>{attendance.method === 'manual' ? 'Manual' : 'QR'}</td>
-                      <td className="small muted">
-                        {event.formSchema
-                          .map((field) => attendance.data[field.key])
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </td>
-                      <td>
-                        {attendance.flagged ? (
-                          <span className="pill pill-flag">Cek</span>
-                        ) : (
-                          <span className="muted small">-</span>
-                        )}
-                      </td>
-                      <td>
-                        <AttendanceActions
-                          eventId={event.id}
-                          attendance={attendance}
-                          fields={event.formSchema}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {attendances.length >= limit && limit < 500 ? (
-              <Link
-                className="btn btn-ghost btn-sm mt-1"
-                href={`/events/${event.id}?${moreParams.toString()}`}
-              >
-                Muat lebih banyak
-              </Link>
-            ) : null}
-          </>
-        )}
       </div>
+    </div>
+  )
+
+  return (
+    <EventTabs summary={summary} attendance={attendance} settings={settings} initialTab={initialTab} />
+  )
+}
+
+export default async function EventPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ q?: string; method?: string; limit?: string; cols?: string | string[]; tab?: string }>
+}) {
+  const { id } = await params
+  const query = await searchParams
+  const user = await requireUser()
+  const event = await getEventCached(id)
+  if (!event || (event.createdBy !== user.id && user.role !== 'admin')) notFound()
+
+  const search = typeof query.q === 'string' ? query.q.trim() : ''
+  const method = query.method === 'qr' || query.method === 'manual' ? query.method : undefined
+  const cols = Array.isArray(query.cols)
+    ? query.cols
+    : typeof query.cols === 'string'
+      ? query.cols.split(',').filter(Boolean)
+      : []
+  const filterParams = new URLSearchParams()
+  if (search) filterParams.set('q', search)
+  if (method) filterParams.set('method', method)
+  if (cols.length > 0) filterParams.set('cols', cols.join(','))
+  const filterSuffix = filterParams.toString() ? `?${filterParams}` : ''
+  const limit = Math.min(500, Math.max(100, Number(query.limit) || 100))
+  const initialTab: EventTabId =
+    query.tab === 'daftar' ? 'attendance' : query.tab === 'pengaturan' ? 'settings' : 'summary'
+
+  const headerStore = await headers()
+  const origin =
+    appUrl() ?? `${headerStore.get('x-forwarded-proto') ?? 'http'}://${headerStore.get('host')}`
+  const publicUrl = `${origin}/a/${event.id}`
+
+  return (
+    <>
+      <AutoRefresh seconds={10} enabled={event.status === 'open'} />
+      <div className="page-head">
+        <div>
+          <div className="row">
+            <h1 className="mb-0">{event.title}</h1>
+            <span className={`pill pill-${event.status}`}>{STATUS_LABEL[event.status]}</span>
+          </div>
+          <p className="sub">
+            {formatDate(event.eventDate)} · {formatTime(event.openAt)} sampai{' '}
+            {formatTime(event.closeAt)} · {event.location || 'Tanpa lokasi'}
+          </p>
+        </div>
+        <div className="row">
+          <Link className="btn btn-navy" href={`/events/${event.id}/screen`}>
+            Layar QR
+          </Link>
+          <Link className="btn btn-ghost" href={`/events/${event.id}/edit`}>
+            Edit
+          </Link>
+          <Link className="btn btn-ghost" href={`/events/${event.id}/kiosk`}>
+            Kiosk
+          </Link>
+          {event.qrMode === 'static' ? (
+            <a className="btn btn-ghost" href={`/events/${event.id}/poster`}>
+              Poster QR
+            </a>
+          ) : null}
+          <a className="btn btn-ghost" href={`/events/${event.id}/export.csv${filterSuffix}`}>
+            Export CSV
+          </a>
+          <a className="btn btn-ghost" href={`/events/${event.id}/export.xlsx${filterSuffix}`}>
+            Excel
+          </a>
+          <a className="btn btn-ghost" href={`/events/${event.id}/proofs`}>
+            Bukti semua
+          </a>
+          <a className="btn btn-ghost" href={`/events/${event.id}/report`}>
+            Rekap PDF
+          </a>
+        </div>
+      </div>
+
+      <Suspense fallback={<EventBodySkeleton />}>
+        <EventBody
+          event={event}
+          publicUrl={publicUrl}
+          search={search}
+          method={method}
+          cols={cols}
+          limit={limit}
+          initialTab={initialTab}
+        />
+      </Suspense>
     </>
   )
 }

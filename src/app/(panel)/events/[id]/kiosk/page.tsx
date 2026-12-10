@@ -27,7 +27,7 @@ export default async function KioskPage({
 
   if (query.done === '1') {
     return (
-      <main className="center-page">
+      <div className="center-page">
           <AutoRedirect href={`/events/${event.id}/kiosk`} seconds={8} />
           <div className="participant-card card confirm-screen">
             <div className="confirm-icon" aria-hidden="true">
@@ -39,7 +39,7 @@ export default async function KioskPage({
               Peserta berikutnya
             </Link>
           </div>
-        </main>
+        </div>
       )
   }
 
@@ -50,7 +50,7 @@ export default async function KioskPage({
     now <= new Date(event.closeAt)
 
   return (
-    <main className="center-page">
+    <div className="center-page">
       <div className="participant-card">
         <div className="event-banner">
           <h1>{event.title}</h1>
@@ -76,6 +76,6 @@ export default async function KioskPage({
           Perangkat ini dipakai bergantian. Jangan tinggalkan dalam keadaan login tanpa pengawasan.
         </p>
       </div>
-    </main>
-  )
+      </div>
+    )
 }

@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from 'react'
 import { FormFieldInput } from '@/components/form-field-input'
+import { Spinner } from '@/components/spinner'
 import { attendAction, type AttendState } from '@/lib/actions/attend'
 import type { FormField } from '@/lib/db/types'
 
@@ -20,7 +21,12 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false }: Props) {
   const boundAction = attendAction.bind(null, eventId)
   const [state, formAction, pending] = useActionState(boundAction, initialState)
   const formRef = useRef<HTMLFormElement>(null)
+  const errorRef = useRef<HTMLDivElement>(null)
   const storageKey = `hadiria:${eventId}`
+
+  useEffect(() => {
+    if (state.error) errorRef.current?.focus()
+  }, [state.error])
 
   useEffect(() => {
     const form = formRef.current
@@ -77,7 +83,7 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false }: Props) {
       <input type="hidden" name="ticket" value={ticket} />
       <input type="hidden" name="kiosk" value={kiosk ? eventId : ''} />
       {state.error ? (
-        <div className="alert alert-error" role="alert">
+        <div className="alert alert-error" role="alert" tabIndex={-1} ref={errorRef}>
           {state.error}
         </div>
       ) : null}
@@ -85,8 +91,14 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false }: Props) {
         <FormFieldInput key={field.key} field={field} autoFocus={index === 0} />
       ))}
       <div className="sticky-cta">
-        <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={pending}>
-          {pending ? 'Mengirim...' : 'Absen Sekarang'}
+        <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={pending} aria-busy={pending}>
+          {pending ? (
+            <>
+              <Spinner /> Mengirim...
+            </>
+          ) : (
+            'Absen Sekarang'
+          )}
         </button>
       </div>
     </form>

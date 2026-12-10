@@ -1,10 +1,11 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useEffect, useRef } from 'react'
 import { FormFieldInput } from '@/components/form-field-input'
+import { Spinner } from '@/components/spinner'
+import { useToast } from '@/components/toast'
 import {
   deleteAttendanceAction,
-  restoreAttendanceAction,
   updateAttendanceAction,
   type ManualState,
 } from '@/lib/actions/events'
@@ -12,20 +13,7 @@ import type { Attendance, FormField } from '@/lib/db/types'
 
 const initialState: ManualState = {}
 
-function UndoForm({ eventId, undo }: { eventId: string; undo: Attendance }) {
-  return (
-    <form action={restoreAttendanceAction} className="mt-1">
-      <input type="hidden" name="eventId" value={eventId} />
-      <input type="hidden" name="attendance" value={JSON.stringify(undo)} />
-      <div className="alert alert-success mb-0">
-        <span>Baris dihapus.</span>{' '}
-        <button className="btn btn-ghost btn-sm" type="submit">
-          Batalkan
-        </button>
-      </div>
-    </form>
-  )
-}
+export const ATTENDANCE_DELETED_EVENT = 'hadiria:attendance-deleted'
 
 export function AttendanceActions({
   eventId,
@@ -38,6 +26,36 @@ export function AttendanceActions({
 }) {
   const [state, formAction, pending] = useActionState(updateAttendanceAction, initialState)
   const [deleteState, deleteAction, deleting] = useActionState(deleteAttendanceAction, initialState)
+  const toast = useToast()
+  const errorRef = useRef<HTMLDivElement>(null)
+  const announcedRef = useRef('')
+
+  useEffect(() => {
+    if (state.success && announcedRef.current !== `update:${state.success}`) {
+      announcedRef.current = `update:${state.success}`
+      toast(state.success)
+    }
+  }, [state.success, toast])
+
+  useEffect(() => {
+    if (state.error) errorRef.current?.focus()
+  }, [state.error])
+
+  useEffect(() => {
+    const undo = deleteState.undo
+    if (!undo) return
+    const key = `${undo.id}:${undo.checkedInAt}`
+    if (announcedRef.current === `delete:${key}`) return
+    announcedRef.current = `delete:${key}`
+    toast(`Baris ${undo.displayName} dihapus.`, {
+      actionLabel: 'Batalkan',
+      onAction: () => {
+        document.getElementById('attendance-undo')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        document.getElementById('attendance-undo-button')?.focus()
+      },
+    })
+    window.dispatchEvent(new CustomEvent(ATTENDANCE_DELETED_EVENT, { detail: { eventId, undo } }))
+  }, [deleteState.undo, eventId, toast])
 
   return (
     <details>
@@ -46,11 +64,10 @@ export function AttendanceActions({
       </summary>
       <div className="mt-1">
         {state.error ? (
-          <div className="alert alert-error" role="alert">
+          <div className="alert alert-error" role="alert" tabIndex={-1} ref={errorRef}>
             {state.error}
           </div>
         ) : null}
-        {state.success ? <div className="alert alert-success">{state.success}</div> : null}
         <form action={formAction}>
           <input type="hidden" name="attendanceId" value={attendance.id} />
           <input type="hidden" name="eventId" value={eventId} />
@@ -62,8 +79,14 @@ export function AttendanceActions({
               defaultValue={attendance.data[field.key]}
             />
           ))}
-          <button className="btn btn-navy btn-sm" type="submit" disabled={pending}>
-            {pending ? 'Menyimpan...' : 'Simpan koreksi'}
+          <button className="btn btn-navy btn-sm" type="submit" disabled={pending} aria-busy={pending}>
+            {pending ? (
+              <>
+                <Spinner /> Menyimpan...
+              </>
+            ) : (
+              'Simpan koreksi'
+            )}
           </button>
         </form>
         {deleteState.error ? (
@@ -71,12 +94,17 @@ export function AttendanceActions({
             {deleteState.error}
           </div>
         ) : null}
-        {deleteState.undo ? <UndoForm eventId={eventId} undo={deleteState.undo} /> : null}
         <form action={deleteAction} className="mt-1">
           <input type="hidden" name="attendanceId" value={attendance.id} />
           <input type="hidden" name="eventId" value={eventId} />
-          <button className="btn btn-danger btn-sm" type="submit" disabled={deleting}>
-            {deleting ? 'Menghapus...' : 'Hapus baris ini'}
+          <button className="btn btn-danger btn-sm" type="submit" disabled={deleting} aria-busy={deleting}>
+            {deleting ? (
+              <>
+                <Spinner /> Menghapus...
+              </>
+            ) : (
+              'Hapus baris ini'
+            )}
           </button>
         </form>
       </div>
