@@ -5,9 +5,12 @@ export function buildAttendanceExport(
   event: EventRecord,
   attendances: Attendance[],
   users: User[],
+  columns: string[] = [],
 ): { headers: string[]; rows: string[][] } {
   const userNames = new Map(users.map((user) => [user.id, user.name]))
-  const fields = event.formSchema.filter((field) => field.type !== 'section')
+  const fields = event.formSchema.filter(
+    (field) => field.type !== 'section' && (columns.length === 0 || columns.includes(field.key)),
+  )
   const headers = [
     'Waktu',
     'Nama',

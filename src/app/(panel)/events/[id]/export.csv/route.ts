@@ -16,9 +16,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 
   const filters = parseAttendanceFilters(new URL(request.url).searchParams)
+  const columns = (new URL(request.url).searchParams.get('cols') ?? '')
+    .split(',')
+    .filter(Boolean)
   const attendances = await store.listAttendances(id, { limit: 10000, ...filters })
   const users = await store.listUsers()
-  const { headers, rows } = buildAttendanceExport(event, attendances, users)
+  const { headers, rows } = buildAttendanceExport(event, attendances, users, columns)
 
   return new Response(toCsv(headers, rows), {
     headers: {
