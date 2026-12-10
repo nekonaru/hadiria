@@ -2,6 +2,34 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v1.4.0
+
+Integrasi lebih dalam, terasa lebih native, dan perbaikan dari audit.
+
+### Fitur baru
+
+- **Filter dashboard.** Cari event berdasarkan nama atau lokasi dan filter status.
+- **Muat lebih banyak.** Daftar hadir bisa tumbuh sampai 500 baris tanpa kehilangan filter.
+- **Mode proyektor.** Layar QR menjaga layar tetap menyala (Wake Lock) dan punya tombol layar penuh.
+- **Status koneksi.** Layar QR menampilkan saat menyambung ulang, dan halaman peserta memperingatkan saat HP offline.
+- **Lihat password.** Tampilkan atau sembunyikan password di form login.
+- **Isi lebih cepat.** Field pertama form peserta otomatis fokus.
+
+### Peningkatan
+
+- **Builder export bersama.** CSV dan XLSX dibuat dari satu fungsi yang diuji.
+- **Hitung penanda akurat.** Penghitung kini mencakup semua baris yang dimuat, bukan hanya halaman pertama.
+- **Batas cache.** Service worker menyimpan maksimal 80 entri statis.
+- **Form manual lebih bersih.** Field direset setelah absen manual berhasil.
+
+### Perbaikan bug
+
+- **Nama panitia di export.** Kolom "Diinput oleh" menampilkan user id, bukan nama panitia.
+
+### Penggunaan
+
+Sama seperti sebelumnya: `npm install`, `npm run seed`, `npm run dev`.
+
 ## v1.3.0
 
 Peralatan panitia, hardening dan pengalaman peserta yang lebih kaya.

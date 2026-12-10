@@ -83,6 +83,7 @@
 | **Pencarian dan filter** | Cari peserta berdasarkan nama atau NIM, filter metode, dan export mengikuti filter |
 | **Koreksi baris** | Edit atau hapus satu baris kehadiran |
 | **Edit event** | Ubah detail dan form setelah dibuat, atau duplikat event |
+| **Filter dashboard** | Cari event berdasarkan nama atau lokasi dan filter status |
 | **Manajemen pengguna** | Admin menambah atau menghapus akun panitia; tiap orang bisa mengganti passwordnya |
 
 ### Data dan export
@@ -112,6 +113,8 @@
 | **Halaman offline** | Halaman tersimpan yang menjelaskan absen butuh internet |
 | **Terasa native** | Safe area, target sentuh 44 px, fokus terlihat, dukungan reduced motion, state loading dan error |
 | **Tombol install** | Tombol install di halaman peserta saat browser mendukung |
+| **Mode proyektor** | Layar QR menjaga layar tetap menyala dan bisa layar penuh |
+| **Status koneksi** | Layar QR menampilkan saat menyambung ulang, halaman peserta memperingatkan saat offline |
 | **Halaman privasi** | Apa yang disimpan, kenapa, dan cara meminta penghapusan |
 | **Halaman aksesibel** | Main landmark, input berlabel, penghitung live dan pesan error yang jelas |
 

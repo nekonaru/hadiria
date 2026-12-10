@@ -27,7 +27,7 @@ export default async function EventPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ q?: string; method?: string }>
+  searchParams: Promise<{ q?: string; method?: string; limit?: string }>
 }) {
   const { id } = await params
   const query = await searchParams
@@ -42,15 +42,18 @@ export default async function EventPage({
   if (search) filterParams.set('q', search)
   if (method) filterParams.set('method', method)
   const filterSuffix = filterParams.toString() ? `?${filterParams}` : ''
+  const limit = Math.min(500, Math.max(100, Number(query.limit) || 100))
+  const moreParams = new URLSearchParams(filterParams)
+  moreParams.set('limit', String(Math.min(500, limit * 2)))
 
   const attendances = await store.listAttendances(id, {
-    limit: 100,
+    limit,
     search: search || undefined,
     method,
   })
   const total = await store.countAttendances(id)
-  const flagged = attendances.filter((attendance) => attendance.flagged).length
   const statsRows = search || method ? await store.listAttendances(id, { limit: 1000 }) : attendances
+  const flagged = statsRows.filter((attendance) => attendance.flagged).length
   const perHour = new Map<string, number>()
   for (const attendance of statsRows) {
     const hour = hourFormatter.format(new Date(attendance.checkedInAt))
@@ -315,6 +318,14 @@ export default async function EventPage({
                 </tbody>
               </table>
             </div>
+            {attendances.length >= limit && limit < 500 ? (
+              <Link
+                className="btn btn-ghost btn-sm mt-1"
+                href={`/events/${event.id}?${moreParams.toString()}`}
+              >
+                Muat lebih banyak
+              </Link>
+            ) : null}
           </>
         )}
       </div>

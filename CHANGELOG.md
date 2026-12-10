@@ -2,6 +2,34 @@
 
 All notable changes to this project are documented in this file.
 
+## v1.4.0
+
+Deeper integration, a smoother native feel, and audit fixes.
+
+### New features
+
+- **Dashboard filters.** Search events by name or location and filter by status.
+- **Load more.** The attendee list can grow up to 500 rows without losing the filters.
+- **Projector mode.** The QR screen keeps the display awake (Wake Lock) and has a fullscreen toggle.
+- **Connection status.** The QR screen shows when it is reconnecting, and the participant page warns when the phone is offline.
+- **Password visibility.** Show or hide the password on the login form.
+- **Faster entry.** The first field of the participant form is focused automatically.
+
+### Improvements
+
+- **Shared export builder.** CSV and XLSX are built from one tested function.
+- **Accurate flagged count.** The counter now covers every loaded row, not just the first page.
+- **Cache cap.** The service worker keeps at most 80 static entries.
+- **Cleaner manual form.** Fields reset after a successful check-in.
+
+### Bug fixes
+
+- **Organizer name in exports.** The "Diinput oleh" column showed the user id instead of the organizer name.
+
+### Usage
+
+Same as before: `npm install`, `npm run seed`, `npm run dev`.
+
 ## v1.3.0
 
 Organizer tools, hardening and a richer participant experience.

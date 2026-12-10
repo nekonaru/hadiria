@@ -11,7 +11,7 @@ export function ManualForm({ eventId, fields }: { eventId: string; fields: FormF
   const [state, formAction, pending] = useActionState(manualAttendanceAction, initialState)
 
   return (
-    <form action={formAction}>
+    <form action={formAction} key={state.success ?? 'manual-form'}>
       <input type="hidden" name="eventId" value={eventId} />
       {state.error ? (
         <div className="alert alert-error" role="alert">

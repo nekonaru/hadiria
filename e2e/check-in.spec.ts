@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('wrong password is rejected', async ({ page }) => {
   await page.goto('/login')
   await page.getByLabel('Username').fill('admin')
-  await page.getByLabel('Password').fill('password-salah')
+  await page.getByLabel('Password', { exact: true }).fill('password-salah')
   await page.getByRole('button', { name: 'Masuk' }).click()
   await expect(page.getByRole('alert')).toContainText('Username atau password salah')
 })
@@ -13,7 +13,7 @@ test('organizer creates a static event and a participant checks in', async ({ pa
 
   await page.goto('/login')
   await page.getByLabel('Username').fill('admin')
-  await page.getByLabel('Password').fill('admin12345')
+  await page.getByLabel('Password', { exact: true }).fill('admin12345')
   await page.getByRole('button', { name: 'Masuk' }).click()
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 
@@ -47,3 +47,4 @@ test('organizer creates a static event and a participant checks in', async ({ pa
   await page.reload()
   await expect(page.getByText('Peserta E2E').first()).toBeVisible()
 })
+

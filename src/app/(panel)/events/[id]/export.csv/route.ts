@@ -1,8 +1,8 @@
 import { getCurrentUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
-import { toCsv } from '@/lib/shared/csv'
-import { formatDateTime } from '@/lib/shared/format'
 import { parseAttendanceFilters } from '@/lib/events/filters'
+import { buildAttendanceExport, exportFilename } from '@/lib/events/export'
+import { toCsv } from '@/lib/shared/csv'
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser()
@@ -17,34 +17,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   const filters = parseAttendanceFilters(new URL(request.url).searchParams)
   const attendances = await store.listAttendances(id, { limit: 10000, ...filters })
-  const headers = [
-    'Waktu',
-    'Nama',
-    'Metode',
-    'Diinput oleh',
-    'Ditandai',
-    ...event.formSchema.map((field) => field.label),
-  ]
-  const rows = attendances.map((attendance) => [
-    formatDateTime(attendance.checkedInAt),
-    attendance.displayName,
-    attendance.method,
-    attendance.method === 'manual' ? attendance.inputBy ?? '' : '',
-    attendance.flagged ? 'ya' : '',
-    ...event.formSchema.map((field) => attendance.data[field.key] ?? ''),
-  ])
-
-  const slug =
-    event.title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 40) || 'event'
+  const users = await store.listUsers()
+  const { headers, rows } = buildAttendanceExport(event, attendances, users)
 
   return new Response(toCsv(headers, rows), {
     headers: {
       'content-type': 'text/csv; charset=utf-8',
-      'content-disposition': `attachment; filename="hadiria-${slug}-${event.eventDate}.csv"`,
+      'content-disposition': `attachment; filename="${exportFilename(event, 'csv')}"`,
       'cache-control': 'no-store',
     },
   })

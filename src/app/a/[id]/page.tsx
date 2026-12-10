@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { ConnectionStatus } from '@/components/connection-status'
 import { InstallPrompt } from '@/components/install-prompt'
 import { getStore } from '@/lib/db'
 import { formatDate, formatTime } from '@/lib/shared/format'
@@ -56,6 +57,7 @@ export default async function AttendPage({
             {formatDate(event.eventDate)} · {event.location || 'Kegiatan kampus'}
           </p>
         </div>
+        <ConnectionStatus />
         {ticket ? (
           <div className="card">
             <AttendForm eventId={event.id} fields={event.formSchema} ticket={ticket} />

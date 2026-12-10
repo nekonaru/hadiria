@@ -83,6 +83,7 @@
 | **Search and filters** | Find an attendee by name or NIM, filter by method, and the exports follow the filter |
 | **Row corrections** | Edit or delete a single attendance row |
 | **Event editing** | Change details and form after creation, or duplicate an event |
+| **Dashboard filters** | Search events by name or location and filter by status |
 | **User management** | Admins add or remove organizer accounts; everyone can change their own password |
 
 ### Data and export
@@ -112,6 +113,8 @@
 | **Offline page** | A cached page explains that check-in needs internet |
 | **Native feel** | Safe areas, 44 px touch targets, visible focus rings, reduced motion support, loading and error states |
 | **Install prompt** | Install button on the participant page when the browser supports it |
+| **Projector mode** | The QR screen keeps the display awake and can go fullscreen |
+| **Connection status** | The QR screen shows when it reconnects, and the participant page warns when offline |
 | **Privacy page** | What is stored, why, and how to ask for removal |
 | **Accessible pages** | Main landmarks, labelled inputs, live counters and clear error messages |
 
