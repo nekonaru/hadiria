@@ -13,6 +13,9 @@ export async function getCurrentUser(): Promise<User | null> {
   if (session.passwordFingerprint && session.passwordFingerprint !== passwordFingerprint(user.passwordHash)) {
     return null
   }
+  if (session.sessionVersion !== undefined && session.sessionVersion !== (user.sessionVersion ?? 0)) {
+    return null
+  }
   return user
 }
 

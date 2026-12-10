@@ -3,7 +3,13 @@
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { FormFieldInput } from '@/components/form-field-input'
 import { Spinner } from '@/components/spinner'
-import { createEventAction, updateEventAction, type EventFormState } from '@/lib/actions/events'
+import {
+  createEventAction,
+  createTemplateAction,
+  updateEventAction,
+  type EventFormState,
+  type SimpleFormState,
+} from '@/lib/actions/events'
 import type { FieldType, FormField } from '@/lib/db/types'
 import {
   CHOICE_TYPES,
@@ -46,6 +52,43 @@ interface Props {
   mode?: 'create' | 'edit'
   eventId?: string
   initial?: EventInitial
+  templates?: Array<{ id: string; name: string; formSchema: FormField[]; identityField: string | null }>
+}
+
+const saveTemplateInitialState: SimpleFormState = {}
+
+function SaveTemplateForm({ schemaJson, identityField }: { schemaJson: string; identityField: string }) {
+  const [state, formAction, pending] = useActionState(createTemplateAction, saveTemplateInitialState)
+  return (
+    <form action={formAction}>
+      <input type="hidden" name="formSchema" value={schemaJson} />
+      <input type="hidden" name="identityField" value={identityField} />
+      {state.error ? (
+        <div className="alert alert-error" role="alert">
+          {state.error}
+        </div>
+      ) : null}
+      {state.success ? (
+        <div className="alert alert-success" role="status">
+          {state.success}
+        </div>
+      ) : null}
+      <div className="row">
+        <input
+          className="input"
+          style={{ maxWidth: 260 }}
+          name="name"
+          required
+          maxLength={80}
+          placeholder="Nama template saya"
+          aria-label="Nama template"
+        />
+        <button className="btn btn-ghost btn-sm" type="submit" disabled={pending} aria-busy={pending}>
+          {pending ? 'Menyimpan...' : 'Simpan sebagai template'}
+        </button>
+      </div>
+    </form>
+  )
 }
 
 const initialState: EventFormState = {}
@@ -66,6 +109,7 @@ export function EventForm({
   mode = 'create',
   eventId,
   initial,
+  templates = [],
 }: Props) {
   const action =
     mode === 'edit' && eventId ? updateEventAction.bind(null, eventId) : createEventAction
@@ -214,6 +258,19 @@ export function EventForm({
     setDirty(true)
     setFields(
       template.fields.map((field) => ({
+        ...field,
+        options: field.options ? [...field.options] : undefined,
+      })),
+    )
+    setIdentityField(template.identityField)
+  }
+
+  function applyMyTemplate(id: string): void {
+    const template = templates.find((entry) => entry.id === id)
+    if (!template) return
+    setDirty(true)
+    setFields(
+      template.formSchema.map((field) => ({
         ...field,
         options: field.options ? [...field.options] : undefined,
       })),
@@ -490,19 +547,39 @@ export function EventForm({
 
         <div className="row row-between">
           <h2 className="mb-0">Form absen</h2>
-          <select
-            className="select"
-            style={{ width: 'auto' }}
-            value={templateId}
-            onChange={(event) => applyTemplate(event.target.value)}
-            aria-label="Muat template"
-          >
-            {FORM_TEMPLATES.map((template) => (
-              <option key={template.id} value={template.id}>
-                Template: {template.label}
-              </option>
-            ))}
-          </select>
+          <span className="row">
+            {templates.length > 0 ? (
+              <select
+                className="select"
+                style={{ width: 'auto' }}
+                defaultValue=""
+                onChange={(event) => applyMyTemplate(event.target.value)}
+                aria-label="Muat template saya"
+              >
+                <option value="" disabled>
+                  Template saya
+                </option>
+                {templates.map((template) => (
+                  <option key={template.id} value={template.id}>
+                    {template.name}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            <select
+              className="select"
+              style={{ width: 'auto' }}
+              value={templateId}
+              onChange={(event) => applyTemplate(event.target.value)}
+              aria-label="Muat template"
+            >
+              {FORM_TEMPLATES.map((template) => (
+                <option key={template.id} value={template.id}>
+                  Template: {template.label}
+                </option>
+              ))}
+            </select>
+          </span>
         </div>
         <p className="muted small">
           {findTemplate(templateId).description} Mengganti template akan menimpa susunan field saat
@@ -786,6 +863,12 @@ export function EventForm({
           )}
         </button>
       </form>
+
+      <div className="card mt-2">
+        <h3>Template saya</h3>
+        <p className="muted small">Simpan susunan field saat ini untuk dipakai lagi di event berikutnya.</p>
+        <SaveTemplateForm schemaJson={JSON.stringify(fields)} identityField={identityField ?? ''} />
+      </div>
 
       {showPreview ? (
         <div className="card mt-3 preview-card">

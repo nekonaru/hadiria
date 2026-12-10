@@ -1,4 +1,5 @@
 import { getCurrentUser } from '@/lib/auth/dal'
+import { canAccessEvent } from '@/lib/events/access'
 import { getStore } from '@/lib/db'
 import { parseAttendanceFilters } from '@/lib/events/filters'
 import { buildAttendanceExport, exportFilename } from '@/lib/events/export'
@@ -11,7 +12,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { id } = await params
   const store = getStore()
   const event = await store.getEvent(id)
-  if (!event || (event.createdBy !== user.id && user.role !== 'admin')) {
+  if (!event || !(await canAccessEvent(user, event))) {
     return new Response('Not found', { status: 404 })
   }
 
@@ -20,11 +21,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const columns = searchParams.has('cols')
     ? searchParams.getAll('cols').flatMap((value) => value.split(',')).filter(Boolean)
     : null
-  const [attendances, users] = await Promise.all([
+  const [attendances, users, sessions] = await Promise.all([
     store.listAttendances(id, { limit: 10000, ...filters }),
     store.listUsers(),
+    store.listSessions(id),
   ])
-  const { headers, rows } = buildAttendanceExport(event, attendances, users, columns)
+  const { headers, rows } = buildAttendanceExport(event, attendances, users, columns, sessions)
 
   const responseHeaders: Record<string, string> = {
     'content-type': 'text/csv; charset=utf-8',

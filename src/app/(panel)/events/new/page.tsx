@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { requireUser } from '@/lib/auth/dal'
+import { getStore } from '@/lib/db'
 import { toWibInputValue, todayWib } from '@/lib/shared/format'
 import { EventForm } from './event-form'
 
@@ -8,7 +9,8 @@ export const metadata: Metadata = {
 }
 
 export default async function NewEventPage() {
-  await requireUser()
+  const user = await requireUser()
+  const templates = await getStore().listTemplates(user.id)
   const now = new Date()
   const defaultClose = new Date(now.getTime() + 4 * 60 * 60 * 1000)
 
@@ -25,6 +27,7 @@ export default async function NewEventPage() {
           today={todayWib()}
           defaultOpen={toWibInputValue(now.toISOString())}
           defaultClose={toWibInputValue(defaultClose.toISOString())}
+          templates={templates}
         />
       </div>
     </>

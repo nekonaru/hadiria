@@ -2,7 +2,9 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ConnectionStatus } from '@/components/connection-status'
 import { InstallPrompt } from '@/components/install-prompt'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { getStore } from '@/lib/db'
+import { pickActiveSession } from '@/lib/events/access'
 import { formatDate, formatTime } from '@/lib/shared/format'
 import { makeTicket } from '@/lib/qr/ticket'
 import { verifyQrToken } from '@/lib/qr/token'
@@ -47,6 +49,8 @@ export default async function AttendPage({
   }
 
   const ticket = blocked ? null : makeTicket(event.id, event.qrSecret)
+  const sessions = ticket ? await store.listSessions(event.id) : []
+  const activeSession = pickActiveSession(sessions, now)
 
   return (
     <main className="center-page">
@@ -55,12 +59,18 @@ export default async function AttendPage({
           <h1>{event.title}</h1>
           <p>
             {formatDate(event.eventDate)} · {event.location || 'Kegiatan kampus'}
+            {activeSession ? ` · Sesi ${activeSession.name}` : ''}
           </p>
         </div>
         <ConnectionStatus />
         {ticket ? (
           <div className="card">
-            <AttendForm eventId={event.id} fields={event.formSchema} ticket={ticket} />
+            <AttendForm
+              eventId={event.id}
+              fields={event.formSchema}
+              ticket={ticket}
+              sessionId={activeSession?.id ?? null}
+            />
           </div>
         ) : (
           <div className="card">
@@ -74,7 +84,8 @@ export default async function AttendPage({
           </div>
         )}
         <p className="muted small center mt-2">Hadiria · absensi QR kegiatan kampus</p>
-        <div className="center">
+        <div className="center row" style={{ justifyContent: 'center' }}>
+          <ThemeToggle />
           <InstallPrompt />
         </div>
       </div>

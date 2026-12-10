@@ -2,7 +2,10 @@
 
 import crypto from 'node:crypto'
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import { hashPassword, verifyPassword } from '@/lib/auth/password'
+import { generateInviteToken, hashInviteToken } from '@/lib/auth/invite'
+import { createSession, destroySession } from '@/lib/auth/session'
 import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
 
@@ -125,4 +128,56 @@ export async function setUserRoleAction(formData: FormData): Promise<void> {
   }
   await store.setUserRole(id, role)
   revalidatePath('/users')
+}
+
+export async function createInviteAction(
+  _prev: UserState,
+  _formData: FormData,
+): Promise<UserState> {
+  void _prev
+  void _formData
+  const current = await requireUser()
+  if (current.role !== 'admin') return { error: 'Hanya admin yang bisa membuat undangan.' }
+  const token = generateInviteToken()
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+  await getStore().createInvite({
+    tokenHash: hashInviteToken(token),
+    createdBy: current.id,
+    expiresAt,
+  })
+  return { success: `Tautan undangan: /undang?p=${token} (berlaku 7 hari, sekali pakai).` }
+}
+
+export async function acceptInviteAction(
+  _prev: UserState,
+  formData: FormData,
+): Promise<UserState> {
+  const token = String(formData.get('token') ?? '')
+  const name = String(formData.get('name') ?? '').trim()
+  const username = String(formData.get('username') ?? '').trim().toLowerCase()
+  const password = String(formData.get('password') ?? '')
+  if (!token) return { error: 'Tautan undangan tidak valid.' }
+  const invite = await getStore().getInviteByHash(hashInviteToken(token))
+  if (!invite || invite.usedAt || new Date(invite.expiresAt).getTime() < Date.now()) {
+    return { error: 'Tautan undangan tidak valid, sudah dipakai, atau kedaluwarsa.' }
+  }
+  if (!name) return { error: 'Nama wajib diisi.' }
+  if (!/^[a-z0-9._-]{3,30}$/.test(username)) {
+    return { error: 'Username 3-30 karakter: huruf kecil, angka, titik, garis bawah atau strip.' }
+  }
+  if (password.length < 8) return { error: 'Password minimal 8 karakter.' }
+  const store = getStore()
+  if (await store.findUserByUsername(username)) return { error: 'Username sudah dipakai.' }
+  const passwordHash = await hashPassword(password)
+  const user = await store.createUser({ name, username, passwordHash, role: 'panitia' })
+  await store.markInviteUsed(invite.id)
+  await createSession(user.id, passwordHash, 0)
+  redirect('/dashboard')
+}
+
+export async function revokeAllSessionsAction(): Promise<void> {
+  const user = await requireUser()
+  await getStore().bumpSessionVersion(user.id)
+  await destroySession()
+  redirect('/login')
 }

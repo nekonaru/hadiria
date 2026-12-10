@@ -9,7 +9,7 @@ Browser (participant or organizer)
 Next.js App Router on Vercel
   |-- Server Components: read data, render pages
   |-- Server Actions: validate, authorize, write data
-  |-- Route Handlers: QR token, live stats, CSV export, PDF proof
+  |-- Route Handlers: QR token, CSV export, PDF proof
   |
   v
 Store interface (src/lib/db/types.ts)
@@ -37,7 +37,7 @@ Database (data/hadiria.db or Supabase Postgres)
 Participant check-in:
 
 1. Organizer shows `/events/[id]/screen`. The QR contains `/a/[id]` and, in dynamic mode, a signed `t` token (HMAC per 30 second slot).
-2. `/a/[id]` verifies the token, checks the time window, and issues a short-lived signed ticket (10 minutes) into the form.
+2. `/a/[id]` verifies the token, checks the time window (and the active session, if any), and issues a short-lived signed ticket (30 minutes) into the form. The form also carries a per-attempt `client_uuid`; the unique partial index on `(event_id, client_uuid)` makes offline retries idempotent.
 3. Submitting runs `attendAction`: it verifies the ticket, the window and the rate limit, validates the answers, sets a device cookie, then writes through the Store.
 4. The unique index `(event_id, identity_value)` rejects duplicates even under concurrent requests. A successful write redirects to `/a/[id]/sukses?p=<proof token>`.
 5. The proof token is signed with `APP_SECRET`, expires in 24 hours, and unlocks the PDF at `/a/[id]/bukti`.
@@ -46,7 +46,7 @@ Organizer flow:
 
 1. `loginAction` verifies the scrypt hash and sets an HMAC signed, httpOnly cookie.
 2. Every panel page calls `requireUser`; every event action re-checks ownership through `loadOwnedEvent`.
-3. Route handlers (`token`, `stats`, `export.csv`) verify the session and ownership themselves, never relying on the UI.
+3. Route handlers (`token`, `export.csv`) verify the session and access (owner, co-organizer, or admin) themselves, never relying on the UI.
 
 ## Database drivers
 

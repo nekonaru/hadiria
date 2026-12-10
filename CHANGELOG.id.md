@@ -2,6 +2,37 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.2.0
+
+Memperdalam fitur yang sudah ada: sesi, kapasitas, co-organizer, absen offline, dan kontrol akun.
+
+### Fitur baru
+
+- **Sesi event.** Bagi event menjadi sesi bernama dengan jendela dan hitungan sendiri. Sesi aktif dipilih otomatis dari jam di halaman peserta dan kiosk.
+- **Kapasitas dan daftar tunggu.** Batasi absen hadir per sesi atau event. Kelebihan masuk daftar tunggu dengan halaman sukses sendiri, bukan error.
+- **Penanda terlambat.** Kehadiran setelah jam tertentu berlabel di daftar dan tertandai di export.
+- **Co-organizer.** Pemilik dan admin bisa mengundang panitia lain mengelola event, dan melepasnya lagi.
+- **Jejak audit.** Buat, edit, hapus, pulihkan, dan perubahan flag per baris tercatat dan tampil di editor baris.
+- **Pustaka template.** Simpan tata letak form sendiri dan pakai lagi di event berikutnya.
+- **Antrean absen offline.** Form yang diisi offline tersimpan di perangkat dan terkirim otomatis saat koneksi kembali, dilindungi kunci idempotensi agar retry tidak menduplikat baris.
+- **Alur duplikat ramah.** Absen dua kali mendarat di halaman "sudah tercatat" dengan bukti asli.
+- **Alat review baris ditandai.** Filter baris ditandai, tandai aman satu per satu atau massal, dan hapus massal baris terpilih.
+- **Tautan undangan.** Admin bisa membuat tautan undangan sekali pakai berusia 7 hari, bukan mengetik password untuk panitia baru.
+- **Keluar dari semua perangkat** mencabut semua sesi akun.
+
+### Peningkatan
+
+- **Status efektif.** Event yang lewat jam tutup tampil "Lewat waktu" di dashboard dan halaman event.
+- **Export mempertahankan jawaban lama.** Field yang diganti nama atau dihapus tetap muncul sebagai kolom tambahan, plus kolom sesi, status, dan terlambat. Export Excel mendapat sheet ringkasan.
+- **PDF bukti massal** dibuat dalam batch paralel dengan bagian bernomor per 500.
+- **PDF rekap** hanya menghitung baris hadir, mencatat daftar tunggu, dan mencetak kode verifikasi.
+- **Shortcut keyboard.** `/` fokus ke pencarian, `g` lalu `d` atau `g` lalu `n` untuk navigasi.
+- **Pin optimistic** di dashboard, dan tema tersimpan kini juga berlaku di halaman login dan peserta.
+
+### Database
+
+- Deployment Supabase wajib menjalankan `supabase/migrations/0003_wave2.sql` sekali (`npm run db:migrate` atau SQL editor). Sebelum itu aplikasi tetap jalan dengan tulis dan baca bentuk lama, tetapi sesi, anggota, template, dan undangan kosong.
+
 ## v2.1.3
 
 Perbaikan kritis CSP: build produksi memblokir scriptnya sendiri. Plus putaran audit kedua.

@@ -331,5 +331,106 @@ export function runStoreContract(name: string, store: Store): void {
       expect(await store.getEvent(event.id)).toBeNull()
       expect(await store.countAttendances(event.id)).toBe(0)
     })
+
+    it('supports sessions, members, audit, templates, invites and idempotency', async () => {
+      const event = await makeEvent()
+      const session = await store.createSession({
+        eventId: event.id,
+        name: 'Hari 1',
+        openAt: '2026-12-09T01:00:00.000Z',
+        closeAt: '2026-12-09T04:00:00.000Z',
+      })
+      expect((await store.listSessions(event.id)).map((s) => s.name)).toEqual(['Hari 1'])
+
+      const extra = await store.createUser({
+        name: 'Anggota',
+        username: `member-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
+        passwordHash: 'scrypt:00:00',
+        role: 'panitia',
+      })
+      await store.addEventMember(event.id, extra.id)
+      expect((await store.listEventMembers(event.id)).map((m) => m.userId)).toContain(extra.id)
+      const accessible = await store.listAccessibleEvents(extra.id)
+      expect(accessible.some((e) => e.id === event.id)).toBe(true)
+
+      const present = await store.createAttendance({
+        eventId: event.id,
+        data: { nama: 'Idem', nim: '12100001' },
+        displayName: 'Idem',
+        identityValue: '12100001',
+        method: 'qr',
+        clientUuid: 'contract-client-1',
+        sessionId: session.id,
+      })
+      expect((await store.getAttendanceByIdentity(event.id, '12100001'))?.id).toBe(present.id)
+      expect((await store.getAttendanceByClientUuid(event.id, 'contract-client-1'))?.id).toBe(
+        present.id,
+      )
+      await expect(
+        store.createAttendance({
+          eventId: event.id,
+          data: { nama: 'Idem Lagi', nim: '12100002' },
+          displayName: 'Idem Lagi',
+          identityValue: '12100002',
+          method: 'qr',
+          clientUuid: 'contract-client-1',
+        }),
+      ).rejects.toBeInstanceOf(DuplicateIdentityError)
+
+      await store.createAttendance({
+        eventId: event.id,
+        data: { nama: 'Antre', nim: '12100003' },
+        displayName: 'Antre',
+        identityValue: '12100003',
+        method: 'qr',
+        status: 'waitlist',
+      })
+      expect(await store.countAttendances(event.id)).toBe(1)
+      expect(await store.countAttendances(event.id, { status: 'waitlist' })).toBe(1)
+      expect(await store.countAttendances(event.id, { sessionId: session.id })).toBe(1)
+      const offsetPage = await store.listAttendances(event.id, { limit: 1, offset: 1 })
+      expect(offsetPage).toHaveLength(1)
+
+      await store.recordAudit({
+        eventId: event.id,
+        attendanceId: present.id,
+        actorId: userId,
+        action: 'updated',
+        detail: 'Idem',
+      })
+      const audit = await store.listAudit(present.id)
+      expect(audit[0]?.action).toBe('updated')
+
+      const template = await store.createTemplate({
+        ownerId: userId,
+        name: 'Template Kontrak',
+        formSchema: [{ key: 'nama', label: 'Nama', type: 'text', required: true }],
+        identityField: 'nama',
+      })
+      expect((await store.listTemplates(userId)).some((t) => t.id === template.id)).toBe(true)
+      await store.deleteTemplate(template.id)
+      expect((await store.listTemplates(userId)).some((t) => t.id === template.id)).toBe(false)
+
+      const invite = await store.createInvite({
+        tokenHash: `hash-${Date.now()}`,
+        createdBy: userId,
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      })
+      expect((await store.getInviteByHash(invite.tokenHash))?.id).toBe(invite.id)
+      await store.markInviteUsed(invite.id)
+      expect((await store.getInviteByHash(invite.tokenHash))?.usedAt).not.toBeNull()
+
+      const before = (await store.findUserById(userId))?.sessionVersion ?? 0
+      await store.bumpSessionVersion(userId)
+      expect((await store.findUserById(userId))?.sessionVersion).toBe(before + 1)
+
+      await store.deleteSession(session.id)
+      expect(await store.listSessions(event.id)).toEqual([])
+      expect((await store.getAttendance(present.id))?.sessionId).toBeNull()
+
+      await store.removeEventMember(event.id, extra.id)
+      expect((await store.listEventMembers(event.id)).map((m) => m.userId)).not.toContain(extra.id)
+      await store.deleteUser(extra.id)
+    })
   })
 }

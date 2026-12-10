@@ -7,6 +7,7 @@ export interface User {
   passwordHash: string
   role: Role
   createdAt: string
+  sessionVersion?: number
 }
 
 export type FieldType =
@@ -52,9 +53,66 @@ export interface EventRecord {
   identityField: string | null
   createdBy: string
   createdAt: string
+  capacity?: number | null
+  waitlistEnabled?: boolean
+  lateAfter?: string | null
+}
+
+export interface EventSession {
+  id: string
+  eventId: string
+  name: string
+  openAt: string
+  closeAt: string
+  createdAt: string
+}
+
+export type NewSession = Omit<EventSession, 'id' | 'createdAt'>
+
+export interface EventMember {
+  eventId: string
+  userId: string
+  createdAt: string
+}
+
+export interface AuditEntry {
+  id: string
+  eventId: string
+  attendanceId: string
+  actorId: string | null
+  action: string
+  detail: string
+  createdAt: string
+}
+
+export type NewAudit = Omit<AuditEntry, 'id' | 'createdAt'>
+
+export interface EventTemplate {
+  id: string
+  ownerId: string
+  name: string
+  formSchema: FormField[]
+  identityField: string | null
+  createdAt: string
+}
+
+export type NewTemplate = Omit<EventTemplate, 'id' | 'createdAt'>
+
+export interface InviteRecord {
+  id: string
+  tokenHash: string
+  createdBy: string
+  expiresAt: string
+  usedAt: string | null
+  createdAt: string
+}
+
+export type NewInvite = Omit<InviteRecord, 'id' | 'createdAt' | 'usedAt' | 'tokenHash'> & {
+  tokenHash: string
 }
 
 export type AttendanceMethod = 'qr' | 'manual'
+export type AttendanceStatus = 'present' | 'waitlist'
 
 export interface Attendance {
   id: string
@@ -67,9 +125,12 @@ export interface Attendance {
   inputBy: string | null
   deviceId: string | null
   flagged: boolean
+  status?: AttendanceStatus
+  sessionId?: string | null
+  clientUuid?: string | null
 }
 
-export type NewUser = Omit<User, 'id' | 'createdAt'>
+export type NewUser = Omit<User, 'id' | 'createdAt' | 'sessionVersion'>
 export type NewEvent = Omit<EventRecord, 'id' | 'createdAt'>
 export interface NewAttendance {
   eventId: string
@@ -79,6 +140,9 @@ export interface NewAttendance {
   method: AttendanceMethod
   inputBy?: string | null
   deviceId?: string | null
+  status?: AttendanceStatus
+  sessionId?: string | null
+  clientUuid?: string | null
 }
 
 export type EventPatch = Partial<
@@ -94,6 +158,9 @@ export type EventPatch = Partial<
     | 'status'
     | 'formSchema'
     | 'identityField'
+    | 'capacity'
+    | 'waitlistEnabled'
+    | 'lateAfter'
   >
 >
 
@@ -112,11 +179,29 @@ export interface Store {
   deleteEvent(id: string): Promise<void>
   createAttendance(input: NewAttendance): Promise<Attendance>
   getAttendance(id: string): Promise<Attendance | null>
+  getAttendanceByIdentity(eventId: string, identityValue: string): Promise<Attendance | null>
+  getAttendanceByClientUuid(eventId: string, clientUuid: string): Promise<Attendance | null>
   countAttendancesByEvent(eventIds: string[]): Promise<Record<string, number>>
   countFlaggedAttendances(eventId: string): Promise<number>
   clearAttendanceInputBy(userId: string): Promise<void>
+  listSessions(eventId: string): Promise<EventSession[]>
+  createSession(input: NewSession): Promise<EventSession>
+  deleteSession(id: string): Promise<void>
+  listEventMembers(eventId: string): Promise<EventMember[]>
+  addEventMember(eventId: string, userId: string): Promise<void>
+  removeEventMember(eventId: string, userId: string): Promise<void>
+  listAccessibleEvents(userId: string): Promise<EventRecord[]>
+  recordAudit(entry: NewAudit): Promise<void>
+  listAudit(attendanceId: string): Promise<AuditEntry[]>
+  createTemplate(input: NewTemplate): Promise<EventTemplate>
+  listTemplates(ownerId: string): Promise<EventTemplate[]>
+  deleteTemplate(id: string): Promise<void>
+  createInvite(input: NewInvite): Promise<InviteRecord>
+  getInviteByHash(tokenHash: string): Promise<InviteRecord | null>
+  markInviteUsed(id: string): Promise<void>
+  bumpSessionVersion(userId: string): Promise<void>
   listAttendances(eventId: string, options?: ListOptions): Promise<Attendance[]>
-  countAttendances(eventId: string): Promise<number>
+  countAttendances(eventId: string, options?: CountOptions): Promise<number>
   deleteAttendance(id: string): Promise<Attendance | null>
   restoreAttendance(input: RestoreAttendance): Promise<Attendance>
   updateAttendance(id: string, patch: AttendancePatch): Promise<Attendance | null>
@@ -125,9 +210,12 @@ export interface Store {
 }
 
 export interface AttendancePatch {
-  data: Record<string, string>
-  displayName: string
-  identityValue: string | null
+  data?: Record<string, string>
+  displayName?: string
+  identityValue?: string | null
+  flagged?: boolean
+  status?: AttendanceStatus
+  sessionId?: string | null
 }
 
 export interface RestoreAttendance extends NewAttendance {
@@ -137,7 +225,16 @@ export interface RestoreAttendance extends NewAttendance {
 
 export interface ListOptions {
   limit?: number
+  offset?: number
   before?: string
   search?: string
   method?: AttendanceMethod
+  flagged?: boolean
+  sessionId?: string
+  status?: AttendanceStatus
+}
+
+export interface CountOptions {
+  sessionId?: string
+  status?: AttendanceStatus
 }

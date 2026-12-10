@@ -1,4 +1,5 @@
 import { getCurrentUser } from '@/lib/auth/dal'
+import { canAccessEvent } from '@/lib/events/access'
 import { getStore } from '@/lib/db'
 import { appUrl } from '@/lib/env'
 import { renderQrSvg } from '@/lib/qr/render'
@@ -11,7 +12,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { id } = await params
   const store = getStore()
   const event = await store.getEvent(id)
-  if (!event || (event.createdBy !== user.id && user.role !== 'admin')) {
+  if (!event || !(await canAccessEvent(user, event))) {
     return Response.json({ error: 'not found' }, { status: 404 })
   }
 
@@ -22,7 +23,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const svg = await renderQrSvg(url)
   const [count, recent] = await Promise.all([
     store.countAttendances(id),
-    store.listAttendances(id, { limit: 5 }),
+    store.listAttendances(id, { limit: 5, status: 'present' }),
   ])
 
   return Response.json(

@@ -2,6 +2,37 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.2.0
+
+Deepening the existing features: sessions, capacity, co-organizers, offline check-in and account controls.
+
+### New features
+
+- **Event sessions.** Split an event into named sessions with their own windows and counts. The active session is picked automatically from the clock on the participant page and kiosk.
+- **Capacity and waitlist.** Cap present check-ins per session or event. Overflow joins the waitlist with its own success page instead of an error.
+- **Late marker.** Attendance after a set time is badged in the list and marked in exports.
+- **Co-organizers.** Owners and admins can invite other organizers to manage an event, and remove them again.
+- **Audit trail.** Creates, edits, deletes, restores and flag changes per row are recorded and shown in the row editor.
+- **Template library.** Save your own form layouts and reuse them in later events.
+- **Offline check-in queue.** Forms filled offline are stored on the device and sent automatically when the connection returns, guarded by an idempotency key so retries never duplicate rows.
+- **Friendly duplicate flow.** Checking in twice lands on a "already recorded" page with the original proof.
+- **Flagged review tools.** Filter flagged rows, mark them safe one by one or in bulk, and bulk-delete selected rows.
+- **Invite links.** Admins can mint single-use 7-day invite links instead of typing a password for a new organizer.
+- **Sign out everywhere** revokes every session for the account.
+
+### Improvements
+
+- **Effective status.** Events past their close time read "Lewat waktu" on the dashboard and event page.
+- **Exports keep legacy answers.** Renamed or removed fields still appear as extra columns, plus session, status and late columns. Excel exports gain a summary sheet.
+- **Batch proof PDF** is generated in parallel batches in numbered chunks of 500.
+- **Report PDF** counts only present rows, notes the waitlist, and prints a verification code.
+- **Keyboard shortcuts.** `/` focuses search, `g` then `d` or `g` then `n` navigates.
+- **Optimistic pinning** on the dashboard, and the saved theme now applies on login and participant pages too.
+
+### Database
+
+- Supabase deployments must run `supabase/migrations/0003_wave2.sql` once (`npm run db:migrate` or the SQL editor). Until then the app keeps working with legacy-shaped writes and reads, but sessions, members, templates and invites stay empty.
+
 ## v2.1.3
 
 Critical CSP fix: the production build blocked its own scripts. Plus a second audit pass.

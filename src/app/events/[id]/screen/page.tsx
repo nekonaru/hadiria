@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { requireUser } from '@/lib/auth/dal'
+import { canAccessEvent } from '@/lib/events/access'
 import { getStore } from '@/lib/db'
 import { appUrl } from '@/lib/env'
 import { renderQrSvg } from '@/lib/qr/render'
@@ -17,7 +18,7 @@ export default async function ScreenPage({ params }: { params: Promise<{ id: str
   const user = await requireUser()
   const store = getStore()
   const event = await store.getEvent(id)
-  if (!event || (event.createdBy !== user.id && user.role !== 'admin')) notFound()
+  if (!event || !(await canAccessEvent(user, event))) notFound()
 
   const headerStore = await headers()
   const origin =
@@ -28,7 +29,7 @@ export default async function ScreenPage({ params }: { params: Promise<{ id: str
   const url = token ? `${origin}/a/${event.id}?t=${encodeURIComponent(token)}` : `${origin}/a/${event.id}`
   const svg = await renderQrSvg(url)
   const count = await store.countAttendances(id)
-  const recent = await store.listAttendances(id, { limit: 5 })
+  const recent = await store.listAttendances(id, { limit: 5, status: 'present' })
 
   return (
     <QrScreen

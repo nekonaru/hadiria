@@ -16,13 +16,18 @@ export function passwordFingerprint(passwordHash: string): string {
   return crypto.createHash('sha256').update(passwordHash).digest('base64url').slice(0, 16)
 }
 
-export async function createSession(userId: string, passwordHash?: string): Promise<void> {
+export async function createSession(
+  userId: string,
+  passwordHash?: string,
+  sessionVersion?: number,
+): Promise<void> {
   const expiresAt = Date.now() + MAX_AGE_SECONDS * 1000
   const payload = Buffer.from(
     JSON.stringify({
       uid: userId,
       exp: expiresAt,
       ph: passwordHash ? passwordFingerprint(passwordHash) : undefined,
+      sv: sessionVersion,
     }),
   ).toString('base64url')
   const cookieStore = await cookies()
@@ -35,7 +40,11 @@ export async function createSession(userId: string, passwordHash?: string): Prom
   })
 }
 
-export async function getSessionUserId(): Promise<{ userId: string; passwordFingerprint?: string } | null> {
+export async function getSessionUserId(): Promise<{
+  userId: string
+  passwordFingerprint?: string
+  sessionVersion?: number
+} | null> {
   const cookieStore = await cookies()
   const raw = cookieStore.get(cookieName())?.value
   if (!raw) return null
@@ -50,9 +59,10 @@ export async function getSessionUserId(): Promise<{ userId: string; passwordFing
       uid?: string
       exp?: number
       ph?: string
+      sv?: number
     }
     if (!parsed.uid || !parsed.exp || parsed.exp < Date.now()) return null
-    return { userId: parsed.uid, passwordFingerprint: parsed.ph }
+    return { userId: parsed.uid, passwordFingerprint: parsed.ph, sessionVersion: parsed.sv }
   } catch {
     return null
   }

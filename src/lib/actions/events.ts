@@ -18,6 +18,8 @@ import { fromWibInputValue } from '@/lib/shared/format'
 import { isProduction } from '@/lib/env'
 import { parsePinnedCookie, PINNED_COOKIE } from '@/lib/shared/pinned'
 import { findTemplate } from '@/lib/events/templates'
+import { canAccessEvent, isEventOwnerOrAdmin } from '@/lib/events/access'
+import { formFieldSchema } from '@/lib/events/schema'
 
 export interface EventFormState {
   error?: string
@@ -33,8 +35,35 @@ async function loadOwnedEvent(id: string): Promise<{ user: User; event: EventRec
   const user = await requireUser()
   const event = await getStore().getEvent(id)
   if (!event) return null
-  if (event.createdBy !== user.id && user.role !== 'admin') return null
+  if (!(await canAccessEvent(user, event))) return null
   return { user, event }
+}
+
+async function loadStrictOwnedEvent(
+  id: string,
+): Promise<{ user: User; event: EventRecord } | null> {
+  const user = await requireUser()
+  const event = await getStore().getEvent(id)
+  if (!event) return null
+  if (!(await isEventOwnerOrAdmin(user, event))) return null
+  return { user, event }
+}
+
+async function safeAudit(entry: Parameters<ReturnType<typeof getStore>['recordAudit']>[0]): Promise<void> {
+  try {
+    await getStore().recordAudit(entry)
+  } catch {
+    // Audit is best-effort; the attendance write already happened.
+  }
+}
+
+async function resolveSessionId(
+  eventId: string,
+  raw: string,
+): Promise<string | null> {
+  if (!raw) return null
+  const sessions = await getStore().listSessions(eventId)
+  return sessions.some((session) => session.id === raw) ? raw : null
 }
 
 export async function createEventAction(
@@ -105,7 +134,7 @@ export async function setEventStatusAction(formData: FormData): Promise<void> {
 
 export async function deleteEventAction(formData: FormData): Promise<void> {
   const id = String(formData.get('eventId') ?? '')
-  const owned = await loadOwnedEvent(id)
+  const owned = await loadStrictOwnedEvent(id)
   if (!owned) return
   await getStore().deleteEvent(id)
   revalidatePath('/dashboard')
@@ -197,15 +226,41 @@ export async function manualAttendanceAction(
 
   const displayName = displayNameFor(event.formSchema, checked.data)
   const identityValue = event.identityField ? checked.data[event.identityField] ?? null : null
+  const sessionId = await resolveSessionId(event.id, String(formData.get('sessionId') ?? ''))
+  const clientUuidRaw = String(formData.get('client_uuid') ?? '')
+  const clientUuid = clientUuidRaw && clientUuidRaw.length <= 64 ? clientUuidRaw : null
+
+  let status: 'present' | 'waitlist' = 'present'
+  if (event.capacity != null) {
+    const presentCount = await getStore().countAttendances(event.id, {
+      sessionId: sessionId ?? undefined,
+    })
+    if (presentCount >= event.capacity) {
+      if (!event.waitlistEnabled) {
+        return { error: 'Kuota kehadiran event ini sudah penuh.' }
+      }
+      status = 'waitlist'
+    }
+  }
 
   try {
-    await getStore().createAttendance({
+    const created = await getStore().createAttendance({
       eventId: event.id,
       data: checked.data,
       displayName,
       identityValue,
       method: 'manual',
       inputBy: user.id,
+      sessionId,
+      clientUuid,
+      status,
+    })
+    await safeAudit({
+      eventId: event.id,
+      attendanceId: created.id,
+      actorId: user.id,
+      action: 'created-manual',
+      detail: displayName,
     })
   } catch (error) {
     if (error instanceof DuplicateIdentityError) {
@@ -215,7 +270,12 @@ export async function manualAttendanceAction(
   }
 
   revalidatePath(`/events/${event.id}`)
-  return { success: `${displayName} ditandai hadir.` }
+  return {
+    success:
+      status === 'waitlist'
+        ? `${displayName} masuk daftar tunggu (kuota penuh).`
+        : `${displayName} ditandai hadir.`,
+  }
 }
 
 export async function deleteAttendanceAction(
@@ -230,6 +290,13 @@ export async function deleteAttendanceAction(
   if (!existing || existing.eventId !== eventId) return { error: 'Baris tidak ada di event ini.' }
   const deleted = await getStore().deleteAttendance(attendanceId)
   if (!deleted) return { error: 'Baris tidak ditemukan.' }
+  await safeAudit({
+    eventId,
+    attendanceId,
+    actorId: owned.user.id,
+    action: 'deleted',
+    detail: deleted.displayName,
+  })
   revalidatePath(`/events/${eventId}`)
   return { success: `Baris ${deleted.displayName} dihapus.`, undo: deleted }
 }
@@ -261,7 +328,7 @@ export async function restoreAttendanceAction(
       ? parsed.inputBy
       : null
   try {
-    await getStore().restoreAttendance({
+    const restored = await getStore().restoreAttendance({
       eventId,
       data: checked.data,
       displayName: displayNameFor(owned.event.formSchema, checked.data),
@@ -275,6 +342,16 @@ export async function restoreAttendanceAction(
         ? new Date().toISOString()
         : checkedInAt.toISOString(),
       flagged: parsed.flagged === true,
+      status: parsed.status === 'waitlist' ? 'waitlist' : 'present',
+      sessionId: typeof parsed.sessionId === 'string' ? parsed.sessionId : null,
+      clientUuid: typeof parsed.clientUuid === 'string' ? parsed.clientUuid : null,
+    })
+    await safeAudit({
+      eventId,
+      attendanceId: restored.id,
+      actorId: owned.user.id,
+      action: 'restored',
+      detail: restored.displayName,
     })
   } catch (error) {
     if (error instanceof DuplicateIdentityError) {
@@ -313,6 +390,13 @@ export async function updateAttendanceAction(
       displayName,
       identityValue,
     })
+    await safeAudit({
+      eventId,
+      attendanceId,
+      actorId: owned.user.id,
+      action: 'updated',
+      detail: `${existing.displayName} -> ${displayName}`,
+    })
   } catch (error) {
     if (error instanceof DuplicateIdentityError) {
       return { error: `Identitas itu sudah dipakai baris lain di event ini.` }
@@ -322,4 +406,193 @@ export async function updateAttendanceAction(
 
   revalidatePath(`/events/${eventId}`)
   return { success: `Data ${displayName} diperbarui.` }
+}
+
+export async function setAttendanceFlaggedAction(
+  _prev: ManualState,
+  formData: FormData,
+): Promise<ManualState> {
+  const attendanceId = String(formData.get('attendanceId') ?? '')
+  const eventId = String(formData.get('eventId') ?? '')
+  const flagged = formData.get('flagged') === '1'
+  const owned = await loadOwnedEvent(eventId)
+  if (!owned || !attendanceId) return { error: 'Data tidak ditemukan.' }
+  const existing = await getStore().getAttendance(attendanceId)
+  if (!existing || existing.eventId !== eventId) return { error: 'Baris tidak ada di event ini.' }
+  await getStore().updateAttendance(attendanceId, { flagged })
+  await safeAudit({
+    eventId,
+    attendanceId,
+    actorId: owned.user.id,
+    action: flagged ? 'flagged' : 'unflagged',
+    detail: existing.displayName,
+  })
+  revalidatePath(`/events/${eventId}`)
+  return { success: flagged ? 'Baris ditandai untuk dicek.' : 'Baris ditandai aman.' }
+}
+
+export async function bulkAttendanceAction(
+  _prev: ManualState,
+  formData: FormData,
+): Promise<ManualState> {
+  const eventId = String(formData.get('eventId') ?? '')
+  const mode = formData.get('mode') === 'unflag' ? 'unflag' : 'delete'
+  const ids = formData.getAll('attendanceId').map(String).filter(Boolean).slice(0, 200)
+  const owned = await loadOwnedEvent(eventId)
+  if (!owned) return { error: 'Event tidak ditemukan.' }
+  if (ids.length === 0) return { error: 'Belum ada baris dipilih.' }
+  let done = 0
+  for (const attendanceId of ids) {
+    const existing = await getStore().getAttendance(attendanceId)
+    if (!existing || existing.eventId !== eventId) continue
+    if (mode === 'delete') {
+      await getStore().deleteAttendance(attendanceId)
+    } else {
+      await getStore().updateAttendance(attendanceId, { flagged: false })
+    }
+    await safeAudit({
+      eventId,
+      attendanceId,
+      actorId: owned.user.id,
+      action: mode === 'delete' ? 'deleted' : 'unflagged',
+      detail: existing.displayName,
+    })
+    done += 1
+  }
+  revalidatePath(`/events/${eventId}`)
+  return {
+    success:
+      mode === 'delete'
+        ? `${done} baris dihapus.`
+        : `${done} baris ditandai aman.`,
+  }
+}
+
+export interface SimpleFormState {
+  error?: string
+  success?: string
+}
+
+export async function createSessionAction(
+  _prev: SimpleFormState,
+  formData: FormData,
+): Promise<SimpleFormState> {
+  const eventId = String(formData.get('eventId') ?? '')
+  const owned = await loadStrictOwnedEvent(eventId)
+  if (!owned) return { error: 'Event tidak ditemukan.' }
+  const name = String(formData.get('name') ?? '').trim().slice(0, 80)
+  const openLocal = String(formData.get('openAt') ?? '')
+  const closeLocal = String(formData.get('closeAt') ?? '')
+  if (!name) return { error: 'Nama sesi wajib diisi.' }
+  if (!openLocal || !closeLocal || openLocal >= closeLocal) {
+    return { error: 'Jam tutup sesi harus setelah jam buka.' }
+  }
+  await getStore().createSession({
+    eventId,
+    name,
+    openAt: fromWibInputValue(openLocal),
+    closeAt: fromWibInputValue(closeLocal),
+  })
+  revalidatePath(`/events/${eventId}`)
+  return { success: `Sesi ${name} dibuat.` }
+}
+
+export async function deleteSessionAction(formData: FormData): Promise<void> {
+  const eventId = String(formData.get('eventId') ?? '')
+  const sessionId = String(formData.get('sessionId') ?? '')
+  const owned = await loadStrictOwnedEvent(eventId)
+  if (!owned || !sessionId) return
+  await getStore().deleteSession(sessionId)
+  revalidatePath(`/events/${eventId}`)
+}
+
+export async function updateEventSettingsAction(
+  _prev: SimpleFormState,
+  formData: FormData,
+): Promise<SimpleFormState> {
+  const eventId = String(formData.get('eventId') ?? '')
+  const owned = await loadStrictOwnedEvent(eventId)
+  if (!owned) return { error: 'Event tidak ditemukan.' }
+  const capacityRaw = String(formData.get('capacity') ?? '').trim()
+  const capacity = capacityRaw ? Number(capacityRaw) : null
+  if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > 100000)) {
+    return { error: 'Kapasitas harus bilangan bulat 1 sampai 100000, atau kosongkan.' }
+  }
+  const lateRaw = String(formData.get('lateAfter') ?? '').trim()
+  await getStore().updateEvent(eventId, {
+    capacity,
+    waitlistEnabled: formData.get('waitlistEnabled') === '1',
+    lateAfter: lateRaw ? fromWibInputValue(lateRaw) : null,
+  })
+  revalidatePath(`/events/${eventId}`)
+  revalidatePath('/dashboard')
+  return { success: 'Pengaturan event diperbarui.' }
+}
+
+export async function addEventMemberAction(
+  _prev: SimpleFormState,
+  formData: FormData,
+): Promise<SimpleFormState> {
+  const eventId = String(formData.get('eventId') ?? '')
+  const username = String(formData.get('username') ?? '').trim().toLowerCase()
+  const owned = await loadStrictOwnedEvent(eventId)
+  if (!owned) return { error: 'Hanya pemilik atau admin yang bisa menambah anggota.' }
+  const target = await getStore().findUserByUsername(username)
+  if (!target) return { error: `Pengguna ${username} tidak ditemukan.` }
+  if (target.id === owned.event.createdBy) return { error: 'Pemilik event sudah punya akses penuh.' }
+  await getStore().addEventMember(eventId, target.id)
+  revalidatePath(`/events/${eventId}`)
+  return { success: `${target.username} ditambahkan sebagai panitia event.` }
+}
+
+export async function removeEventMemberAction(formData: FormData): Promise<void> {
+  const eventId = String(formData.get('eventId') ?? '')
+  const userId = String(formData.get('userId') ?? '')
+  const owned = await loadStrictOwnedEvent(eventId)
+  if (!owned || !userId) return
+  await getStore().removeEventMember(eventId, userId)
+  revalidatePath(`/events/${eventId}`)
+}
+
+export async function createTemplateAction(
+  _prev: SimpleFormState,
+  formData: FormData,
+): Promise<SimpleFormState> {
+  const user = await requireUser()
+  const name = String(formData.get('name') ?? '').trim().slice(0, 80)
+  if (!name) return { error: 'Nama template wajib diisi.' }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(String(formData.get('formSchema') ?? '[]'))
+  } catch {
+    return { error: 'Isi form tidak valid.' }
+  }
+  if (!Array.isArray(parsed) || parsed.length === 0 || parsed.length > 12) {
+    return { error: 'Form harus berisi 1 sampai 12 field.' }
+  }
+  const fields = []
+  for (const field of parsed) {
+    const result = formFieldSchema.safeParse(field)
+    if (!result.success) return { error: 'Ada field template yang tidak valid.' }
+    fields.push(result.data)
+  }
+  const identityRaw = String(formData.get('identityField') ?? '')
+  await getStore().createTemplate({
+    ownerId: user.id,
+    name,
+    formSchema: fields,
+    identityField: fields.some((f) => f.key === identityRaw) ? identityRaw : null,
+  })
+  revalidatePath('/events/new')
+  return { success: `Template ${name} disimpan.` }
+}
+
+export async function deleteTemplateAction(formData: FormData): Promise<void> {
+  const user = await requireUser()
+  const id = String(formData.get('id') ?? '')
+  if (!id) return
+  const templates = await getStore().listTemplates(user.id)
+  if (!templates.some((t) => t.id === id)) return
+  await getStore().deleteTemplate(id)
+  revalidatePath('/events/new')
 }

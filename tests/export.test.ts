@@ -50,15 +50,26 @@ function attendance(overrides: Partial<Attendance>): Attendance {
 describe('attendance export', () => {
   it('uses the form labels as columns and keeps values in order', () => {
     const { headers, rows } = buildAttendanceExport(EVENT, [attendance({})], [USER])
-    expect(headers).toEqual(['Waktu', 'Nama', 'Metode', 'Diinput oleh', 'Ditandai', 'Nama', 'NIM'])
+    expect(headers).toEqual([
+      'Waktu',
+      'Nama',
+      'Metode',
+      'Diinput oleh',
+      'Sesi',
+      'Status',
+      'Terlambat',
+      'Ditandai',
+      'Nama',
+      'NIM',
+    ])
     expect(rows[0]).toContain('Sari')
     expect(rows[0]).toContain('2210512034')
   })
 
   it('exports no form columns when the selection is explicitly empty', () => {
     const { headers, rows } = buildAttendanceExport(EVENT, [attendance({})], [USER], [])
-    expect(headers).toEqual(['Waktu', 'Nama', 'Metode', 'Diinput oleh', 'Ditandai'])
-    expect(rows[0]).toHaveLength(5)
+    expect(headers).toEqual(['Waktu', 'Nama', 'Metode', 'Diinput oleh', 'Sesi', 'Status', 'Terlambat', 'Ditandai'])
+    expect(rows[0]).toHaveLength(8)
   })
 
   it('shows the organizer name for manual rows instead of the user id', () => {
@@ -81,7 +92,14 @@ describe('attendance export', () => {
 
   it('marks flagged rows', () => {
     const { rows } = buildAttendanceExport(EVENT, [attendance({ flagged: true })], [USER])
-    expect(rows[0][4]).toBe('ya')
+    expect(rows[0][7]).toBe('ya')
+  })
+
+  it('keeps legacy answer keys when all columns are exported', () => {
+    const legacy = attendance({ data: { nama: 'Sari', nim: '2210512034', prodi_lama: 'Informatika' } })
+    const { headers, rows } = buildAttendanceExport(EVENT, [legacy], [USER])
+    expect(headers).toContain('prodi_lama')
+    expect(rows[0]).toContain('Informatika')
   })
 
   it('builds a safe filename', () => {
