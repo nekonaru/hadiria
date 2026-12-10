@@ -98,6 +98,15 @@
 | **Pembatasan laju** | Di login dan di endpoint absen |
 | **Aturan kepemilikan** | Panitia hanya melihat dan mengelola event miliknya; admin melihat semua |
 
+### Aplikasi web
+
+| Fitur | Keterangan |
+|---------|-------------|
+| **Bisa di-install (PWA)** | Tambah ke home screen, jendela standalone, ikon aplikasi dan manifest |
+| **Halaman offline** | Halaman tersimpan yang menjelaskan absen butuh internet |
+| **Terasa native** | Safe area, target sentuh 44 px, fokus terlihat, dukungan reduced motion, state loading dan error |
+| **Halaman aksesibel** | Main landmark, input berlabel, penghitung live dan pesan error yang jelas |
+
 ---
 
 ## Kebutuhan

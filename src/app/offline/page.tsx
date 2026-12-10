@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function OfflinePage() {
   return (
-    <div className="center-page">
+    <main className="center-page">
       <div className="auth-brand">
         <Image src="/logo-mark.svg" alt="Logo Hadiria" width={72} height={72} />
         <h1>Kamu sedang offline</h1>
@@ -22,6 +22,6 @@ export default function OfflinePage() {
           Coba lagi
         </Link>
       </div>
-    </div>
+    </main>
   )
 }

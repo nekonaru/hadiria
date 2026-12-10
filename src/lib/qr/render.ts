@@ -8,6 +8,14 @@ export const QR_OPTIONS = {
   color: { dark: '#0f2a43', light: '#ffffff' },
 }
 
+const cache = new Map<string, string>()
+const CACHE_LIMIT = 100
+
 export async function renderQrSvg(text: string): Promise<string> {
-  return QRCode.toString(text, QR_OPTIONS)
+  const cached = cache.get(text)
+  if (cached) return cached
+  const svg = await QRCode.toString(text, QR_OPTIONS)
+  if (cache.size >= CACHE_LIMIT) cache.clear()
+  cache.set(text, svg)
+  return svg
 }

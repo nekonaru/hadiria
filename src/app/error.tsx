@@ -10,7 +10,7 @@ export default function GlobalError({
   reset: () => void
 }) {
   return (
-    <div className="center-page">
+    <main className="center-page">
       <div className="card auth-card">
         <h1>Ada masalah</h1>
         <p className="muted">
@@ -26,6 +26,6 @@ export default function GlobalError({
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   )
 }

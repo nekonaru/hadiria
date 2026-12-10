@@ -98,6 +98,15 @@
 | **Rate limiting** | On login and on the check-in endpoint |
 | **Ownership rules** | Organizers only see and manage their own events; admins see all |
 
+### Web app
+
+| Feature | Description |
+|---------|-------------|
+| **Installable (PWA)** | Add to home screen, standalone window, app icons and a manifest |
+| **Offline page** | A cached page explains that check-in needs internet |
+| **Native feel** | Safe areas, 44 px touch targets, visible focus rings, reduced motion support, loading and error states |
+| **Accessible pages** | Main landmarks, labelled inputs, live counters and clear error messages |
+
 ---
 
 ## Requirements
