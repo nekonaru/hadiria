@@ -14,28 +14,28 @@ export default function PrivacyPage() {
           Hadiria mengumpulkan data seperlunya untuk mencatat kehadiran peserta acara.
         </p>
 
-        <h3>Data yang disimpan</h3>
+        <h2>Data yang disimpan</h2>
         <ul>
           <li>Jawaban yang kamu isi di form acara: nama, NIM, prodi, instansi, kontak, atau field lain yang dibuat panitia.</li>
           <li>Waktu absen, metode (QR atau manual), dan penanda perangkat acak (cookie) untuk mendeteksi penyalahgunaan.</li>
         </ul>
 
-        <h3>Tujuan</h3>
+        <h2>Tujuan</h2>
         <p>Hanya untuk keperluan kehadiran acara, rekap panitia, dan penerbitan bukti kehadiran.</p>
 
-        <h3>Penyimpanan</h3>
+        <h2>Penyimpanan</h2>
         <ul>
           <li>Data tersimpan di database milik penyelenggara acara (Supabase Postgres atau SQLite).</li>
           <li>Panitia dapat mengekspor (CSV/Excel) dan menghapus seluruh data sebuah event kapan saja dari halaman event.</li>
           <li>Tidak ada analitik atau pelacak pihak ketiga di aplikasi ini.</li>
         </ul>
 
-        <h3>Akses</h3>
+        <h2>Akses</h2>
         <p>
           Panitia pemilik event dapat melihat data acaranya. Kunci database hanya ada di server.
         </p>
 
-        <h3>Hakmu</h3>
+        <h2>Hakmu</h2>
         <p>
           Hubungi panitia acaramu untuk koreksi atau penghapusan data. Bila kamu menemukan masalah
           keamanan, laporkan lewat halaman{' '}

@@ -25,12 +25,12 @@ export default async function UsersPage() {
       </div>
 
       <div className="card mb-2">
-        <h3>Tambah panitia</h3>
+        <h2>Tambah panitia</h2>
         <UserForm />
       </div>
 
       <div className="card">
-        <h3>Daftar akun</h3>
+        <h2>Daftar akun</h2>
         <div className="table-wrap">
           <table className="table">
             <thead>

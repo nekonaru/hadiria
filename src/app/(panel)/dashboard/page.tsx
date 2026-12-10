@@ -45,7 +45,7 @@ export default async function DashboardPage() {
                 <span className={`pill pill-${event.status}`}>{STATUS_LABEL[event.status]}</span>
                 <span className="muted small">{formatDate(event.eventDate)}</span>
               </div>
-              <h3 className="mt-1">{event.title}</h3>
+              <h2 className="mt-1">{event.title}</h2>
               <p className="muted small mb-1">{event.location || 'Tanpa lokasi'}</p>
               <p className="mb-0">
                 <strong>{count}</strong> <span className="muted">kehadiran tercatat</span>

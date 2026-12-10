@@ -1,0 +1,19 @@
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check production health
+        run: |
+          response=$(curl --fail --silent --show-error --max-time 20 https://hadiria-lake.vercel.app/api/health)
+          echo "$response"
+          echo "$response" | grep -q '"ok":true'

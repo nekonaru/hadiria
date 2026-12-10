@@ -2,8 +2,11 @@ import crypto from 'node:crypto'
 import { cookies } from 'next/headers'
 import { appSecret, isProduction } from '@/lib/env'
 
-const COOKIE_NAME = 'hadiria_session'
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 7
+
+function cookieName(): string {
+  return isProduction() ? '__Host-hadiria_session' : 'hadiria_session'
+}
 
 function sign(payload: string): string {
   return crypto.createHmac('sha256', appSecret()).update(payload).digest('base64url')
@@ -13,7 +16,7 @@ export async function createSession(userId: string): Promise<void> {
   const expiresAt = Date.now() + MAX_AGE_SECONDS * 1000
   const payload = Buffer.from(JSON.stringify({ uid: userId, exp: expiresAt })).toString('base64url')
   const cookieStore = await cookies()
-  cookieStore.set(COOKIE_NAME, `${payload}.${sign(payload)}`, {
+  cookieStore.set(cookieName(), `${payload}.${sign(payload)}`, {
     httpOnly: true,
     sameSite: 'lax',
     secure: isProduction(),
@@ -24,7 +27,7 @@ export async function createSession(userId: string): Promise<void> {
 
 export async function getSessionUserId(): Promise<string | null> {
   const cookieStore = await cookies()
-  const raw = cookieStore.get(COOKIE_NAME)?.value
+  const raw = cookieStore.get(cookieName())?.value
   if (!raw) return null
   const [payload, signature] = raw.split('.')
   if (!payload || !signature) return null
@@ -46,5 +49,5 @@ export async function getSessionUserId(): Promise<string | null> {
 
 export async function destroySession(): Promise<void> {
   const cookieStore = await cookies()
-  cookieStore.delete(COOKIE_NAME)
+  cookieStore.delete(cookieName())
 }

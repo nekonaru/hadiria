@@ -233,8 +233,10 @@ Import repository di [Vercel](https://vercel.com) lalu deploy. Isi variabel envi
 | **APP_SECRET** | Produksi | Menandatangani cookie sesi, tiket QR dan tautan bukti. Pakai string acak panjang |
 | **SUPABASE_URL** | Opsional | Memindahkan lapisan data ke Supabase Postgres |
 | **SUPABASE_SERVICE_ROLE_KEY** | Opsional | Key Supabase khusus server. Jangan pernah diekspos ke browser |
-| **DATABASE_FILE** | Opsional | Lokasi file SQLite, default `data/hadiria.db` |
+| **DATABASE_FILE** | Opsional | Lokasi file SQLite, default `data/hadiria.db`. Jika diisi, SQLite dipakai walau Supabase dikonfigurasi |
 | **NEXT_PUBLIC_APP_URL** | Opsional | URL dasar absolut di dalam QR. Fallback ke host request |
+| **UPSTASH_REDIS_REST_URL** | Opsional | Penyimpan rate limit bersama untuk deployment multi-instance |
+| **UPSTASH_REDIS_REST_TOKEN** | Opsional | Penyimpan rate limit bersama untuk deployment multi-instance |
 | **ADMIN_USERNAME** | Opsional | Nilai seed untuk `npm run seed` |
 | **ADMIN_PASSWORD** | Opsional | Nilai seed untuk `npm run seed` |
 | **ADMIN_NAME** | Opsional | Nilai seed untuk `npm run seed` |
@@ -247,43 +249,52 @@ Import repository di [Vercel](https://vercel.com) lalu deploy. Isi variabel envi
 hadiria/
 ├── src/
 │   ├── app/
-│   │   ├── (panel)/                  # halaman dashboard dan event (setelah login)
-│   │   │   ├── dashboard/page.tsx
-│   │   │   ├── events/[id]/          # detail, form manual, export CSV
+│   │   ├── (panel)/                  # halaman panitia (setelah login)
+│   │   │   ├── account/             # ganti password
+│   │   │   ├── dashboard/
+│   │   │   ├── events/[id]/          # detail, edit, form manual, export, poster
 │   │   │   ├── events/new/           # event + editor form
+│   │   │   ├── users/                # manajemen akun (admin)
 │   │   │   └── layout.tsx
 │   │   ├── a/[id]/                   # form peserta, halaman sukses, bukti PDF
-│   │   ├── api/events/[id]/          # token QR terkini dan statistik langsung
+│   │   ├── api/events/[id]/          # token QR, statistik langsung, health
 │   │   ├── events/[id]/screen/       # QR layar penuh untuk proyektor
 │   │   ├── login/
+│   │   ├── offline/                 # halaman offline PWA
+│   │   ├── privasi/                 # halaman privasi dan data
 │   │   ├── globals.css              # design system
 │   │   ├── icon.svg
 │   │   └── layout.tsx
 │   ├── components/                  # komponen client bersama
-│   └── lib/
-│       ├── actions/                 # server actions: auth, events, attend
-│       ├── auth/                    # hash password, sesi, user aktif
-│       ├── db/                      # tipe, driver SQLite, driver Supabase
-│       ├── events/                  # validasi skema form dan template
-│       ├── proof/                   # token bukti bertanda tangan dan pembuat PDF
-│       ├── qr/                      # token QR HMAC, tiket, render SVG
-│       ├── csv.ts
-│       ├── format.ts
-│       └── rate-limit.ts
+│   ├── lib/
+│   │   ├── actions/                 # server actions: auth, events, users, attend
+│   │   ├── auth/                    # hash password, sesi, user aktif
+│   │   ├── db/                      # tipe, error, driver SQLite, driver Supabase
+│   │   ├── events/                  # skema form, template, filter
+│   │   ├── proof/                   # token bukti bertanda tangan dan pembuat PDF
+│   │   ├── qr/                      # token QR HMAC, tiket, render SVG
+│   │   ├── shared/                  # CSV, format WIB, rate limit
+│   │   └── env.ts                   # environment tervalidasi
+│   └── proxy.ts                     # nonce CSP per request
 ├── assets/                          # logo untuk README ini
-├── docs/specs/                      # spec fitur
-├── public/logo-mark.svg
-├── scripts/                         # seed database, scan secret
+├── docs/                            # arsitektur, load test, spec fitur
+├── e2e/                             # test end-to-end Playwright
+├── public/                          # logo, ikon, service worker
+├── scripts/                         # seed, migrate, load test, scan secret
 ├── supabase/migrations/             # skema Postgres untuk produksi
-├── tests/                           # unit test dan test store
-├── .github/workflows/ci.yml
+├── tests/                           # unit test dan contract test store
+├── .github/workflows/               # ci.yml, uptime.yml
 ├── .env.example
 ├── AGENTS.md
 ├── CHANGELOG.md                     # changelog (English)
 ├── CHANGELOG.id.md                  # changelog (Bahasa Indonesia)
 ├── LICENSE
 ├── README.md                        # dokumentasi (English)
-└── README.id.md                     # dokumentasi (Bahasa Indonesia)
+├── README.id.md                     # dokumentasi (Bahasa Indonesia)
+├── next.config.ts
+├── package.json
+├── playwright.config.ts
+└── vitest.config.mts
 ```
 
 ---
@@ -317,6 +328,8 @@ npm run lint
 npm run test
 npm run test:coverage
 npm run build
+npm run e2e
+npm run loadtest -- "http://localhost:3000/a/<event-id>" 300 50
 ```
 
 | Check | Syarat |
@@ -325,6 +338,10 @@ npm run build
 | `npm run test` | Seluruh suite lulus |
 | `npm run test:coverage` | Ambang coverage terpenuhi: 85% baris, 85% statement, 80% fungsi, 75% cabang |
 | `npm run build` | Build produksi berhasil |
+| `npm run e2e` | Suite end-to-end Playwright lulus (butuh build dan database hasil seed) |
+| `npm run loadtest -- <url>` | Menampilkan persentil latency untuk halaman peserta |
+
+Contract suite Supabase juga ikut berjalan bila `SUPABASE_URL` dan service key diisi. Angka load test dari mesin ini tercatat di [`docs/load-test.md`](docs/load-test.md).
 
 Lint dijalankan lewat `eslint.config.mjs` dengan aturan core web vitals dan TypeScript dari Next.js.
 
@@ -343,7 +360,8 @@ Sesi berupa cookie httpOnly bertanda tangan, password di-hash dengan scrypt, sem
 
 | Workflow | Fungsi |
 |----------|---------|
-| `ci.yml` | Lint, scan secret, audit dependency, test dengan coverage, dan build produksi di setiap push dan pull request |
+| `ci.yml` | Lint, scan secret, audit dependency, test dengan coverage, build produksi, dan test end-to-end Playwright di setiap push dan pull request |
+| `uptime.yml` | Memeriksa endpoint health produksi tiap 15 menit |
 
 ---
 
