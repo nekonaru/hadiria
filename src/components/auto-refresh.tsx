@@ -8,7 +8,10 @@ export function AutoRefresh({ seconds = 10, enabled = true }: { seconds?: number
 
   useEffect(() => {
     if (!enabled) return
-    const timer = setInterval(() => router.refresh(), seconds * 1000)
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      router.refresh()
+    }, seconds * 1000)
     return () => clearInterval(timer)
   }, [router, seconds, enabled])
 
