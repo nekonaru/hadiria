@@ -40,6 +40,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
   const summaryRows: Array<Array<{ value: string | number; fontWeight?: 'bold' }>> = [
     [{ value: 'Ringkasan', fontWeight: 'bold' }, { value: 'Jumlah', fontWeight: 'bold' }],
+    ...(filters.search || filters.method || filters.flagged || filters.sessionId
+      ? [[{ value: 'Catatan' }, { value: 'Ringkasan mengikuti filter aktif' }]]
+      : []),
     [{ value: 'Hadir' }, { value: present.length }],
     [{ value: 'Daftar tunggu' }, { value: attendances.length - present.length }],
     [{ value: 'Ditandai mencurigakan' }, { value: attendances.filter((a) => a.flagged).length }],

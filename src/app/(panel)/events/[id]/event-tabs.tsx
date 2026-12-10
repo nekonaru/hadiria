@@ -19,14 +19,20 @@ interface Props {
 
 export function EventTabs({ summary, attendance, settings, initialTab = 'summary' }: Props) {
   const [active, setActive] = useState<EventTabId>(initialTab)
+  const [visited, setVisited] = useState<Set<EventTabId>>(() => new Set([initialTab]))
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const panels: Record<EventTabId, React.ReactNode> = { summary, attendance, settings }
+
+  function select(id: EventTabId): void {
+    setActive(id)
+    setVisited((current) => (current.has(id) ? current : new Set(current).add(id)))
+  }
 
   function onKeyDown(event: React.KeyboardEvent, index: number): void {
     if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault()
       const nextIndex = event.key === 'Home' ? 0 : TABS.length - 1
-      setActive(TABS[nextIndex].id)
+      select(TABS[nextIndex].id)
       tabRefs.current[nextIndex]?.focus()
       return
     }
@@ -35,7 +41,7 @@ export function EventTabs({ summary, attendance, settings, initialTab = 'summary
     const delta = event.key === 'ArrowRight' ? 1 : -1
     const nextIndex = (index + delta + TABS.length) % TABS.length
     const next = TABS[nextIndex]
-    setActive(next.id)
+    select(next.id)
     tabRefs.current[nextIndex]?.focus()
   }
 
@@ -56,7 +62,7 @@ export function EventTabs({ summary, attendance, settings, initialTab = 'summary
             aria-controls={`panel-${tab.id}`}
             tabIndex={active === tab.id ? 0 : -1}
             className="tab-btn"
-            onClick={() => setActive(tab.id)}
+            onClick={() => select(tab.id)}
             onKeyDown={(event) => onKeyDown(event, index)}
           >
             {tab.label}
@@ -72,7 +78,7 @@ export function EventTabs({ summary, attendance, settings, initialTab = 'summary
           className="tab-panel"
           hidden={active !== tab.id}
         >
-          {panels[tab.id]}
+          {visited.has(tab.id) ? panels[tab.id] : null}
         </div>
       ))}
     </div>

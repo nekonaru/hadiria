@@ -6,6 +6,7 @@ import { Spinner } from '@/components/spinner'
 import {
   createEventAction,
   createTemplateAction,
+  deleteTemplateAction,
   updateEventAction,
   type EventFormState,
   type SimpleFormState,
@@ -867,6 +868,21 @@ export function EventForm({
       <div className="card mt-2">
         <h3>Template saya</h3>
         <p className="muted small">Simpan susunan field saat ini untuk dipakai lagi di event berikutnya.</p>
+        {templates.length > 0 ? (
+          <ul className="plain-list mb-1">
+            {templates.map((template) => (
+              <li key={template.id}>
+                {template.name}
+                <form action={deleteTemplateAction} style={{ display: 'inline', marginLeft: 8 }}>
+                  <input type="hidden" name="id" value={template.id} />
+                  <button className="btn btn-ghost btn-sm" type="submit">
+                    Hapus
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <SaveTemplateForm schemaJson={JSON.stringify(fields)} identityField={identityField ?? ''} />
       </div>
 

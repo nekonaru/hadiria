@@ -57,6 +57,7 @@ export default async function KioskPage({
     now <= new Date(event.closeAt)
   const sessions = open ? await getStore().listSessions(event.id) : []
   const activeSession = pickActiveSession(sessions, now)
+  const sessionBlocked = open && sessions.length > 0 && !activeSession
 
   return (
     <div className="center-page">
@@ -69,7 +70,7 @@ export default async function KioskPage({
           </p>
         </div>
         <div className="card">
-          {open ? (
+          {open && !sessionBlocked ? (
             <AttendForm
               eventId={event.id}
               fields={event.formSchema}
@@ -79,7 +80,9 @@ export default async function KioskPage({
             />
           ) : (
             <div className="alert alert-warning mb-0">
-              Absen sedang tidak dibuka. Buka absen dari halaman event.
+              {sessionBlocked
+                ? 'Sesi absen sedang tidak dibuka. Buka sesi dari halaman event.'
+                : 'Absen sedang tidak dibuka. Buka absen dari halaman event.'}
             </div>
           )}
         </div>

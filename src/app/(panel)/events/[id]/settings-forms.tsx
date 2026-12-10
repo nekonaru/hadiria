@@ -29,6 +29,7 @@ export function SessionCreateForm({ eventId }: { eventId: string }) {
   useSuccessToast(state, submittedRef)
   return (
     <form
+      key={state.success ?? 'session-create'}
       action={formAction}
       onSubmit={() => {
         submittedRef.current = true

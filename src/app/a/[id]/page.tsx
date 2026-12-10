@@ -48,9 +48,13 @@ export default async function AttendPage({
     }
   }
 
-  const ticket = blocked ? null : makeTicket(event.id, event.qrSecret)
-  const sessions = ticket ? await store.listSessions(event.id) : []
+  const sessions = open ? await store.listSessions(event.id) : []
   const activeSession = pickActiveSession(sessions, now)
+  const sessionBlocked = open && sessions.length > 0 && !activeSession
+  const message = sessionBlocked
+    ? 'Sesi absen sedang tidak dibuka. Hubungi panitia.'
+    : blocked
+  const ticket = !blocked && open && !sessionBlocked ? makeTicket(event.id, event.qrSecret) : null
 
   return (
     <main className="center-page">
@@ -75,7 +79,7 @@ export default async function AttendPage({
         ) : (
           <div className="card">
             <div className="alert alert-warning" role="alert">
-              {blocked}
+              {message}
             </div>
             <p className="muted small">Hubungi panitia bila kamu merasa ini keliru.</p>
             <a className="btn btn-ghost btn-sm" href="">

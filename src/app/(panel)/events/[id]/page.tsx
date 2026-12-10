@@ -70,6 +70,7 @@ async function EventBody({
   method,
   flaggedOnly,
   sessionFilter,
+  statusFilter,
   cols,
   limit,
   initialTab,
@@ -81,6 +82,7 @@ async function EventBody({
   method?: 'qr' | 'manual'
   flaggedOnly: boolean
   sessionFilter: string
+  statusFilter?: 'present' | 'waitlist'
   cols: string[] | null
   limit: number
   initialTab: EventTabId
@@ -91,6 +93,7 @@ async function EventBody({
   if (method) filterParams.set('method', method)
   if (flaggedOnly) filterParams.set('flagged', '1')
   if (sessionFilter) filterParams.set('session', sessionFilter)
+  if (statusFilter) filterParams.set('status', statusFilter)
   if (cols !== null) filterParams.set('cols', cols.join(','))
 
   const moreParams = new URLSearchParams(filterParams)
@@ -105,6 +108,7 @@ async function EventBody({
         method,
         flagged: flaggedOnly || undefined,
         sessionId: sessionFilter || undefined,
+        status: statusFilter,
       }),
       store.countAttendances(event.id),
       store.listAttendances(event.id, { limit: 1000, status: 'present' }),
@@ -125,8 +129,8 @@ async function EventBody({
   )
   const auditByAttendance: Record<string, AuditEntry[]> = {}
   for (const entry of auditEntries) {
-    auditByAttendance[entry.attendanceId] ??= []
-    auditByAttendance[entry.attendanceId].push(entry)
+    const list = (auditByAttendance[entry.attendanceId] ??= [])
+    if (list.length < 5) list.push(entry)
   }
   const userNames = new Map(allUsers.map((entry) => [entry.id, entry.username]))
   const canManage = await isEventOwnerOrAdmin(user, event)
@@ -285,11 +289,12 @@ async function EventBody({
       fields={event.formSchema}
       identityField={event.identityField}
       initialAttendances={attendances}
-      total={total}
+      total={statusFilter === 'waitlist' ? waitlistTotal : statusFilter === 'present' ? total : total + waitlistTotal}
       search={search}
       method={method}
       flaggedOnly={flaggedOnly}
       sessionFilter={sessionFilter}
+      statusFilter={statusFilter}
       sessions={sessions.map((session) => ({ id: session.id, name: session.name }))}
       lateAfter={event.lateAfter ?? null}
       auditByAttendance={auditByAttendance}
@@ -445,6 +450,7 @@ export default async function EventPage({
     method?: string
     flagged?: string
     session?: string
+    status?: string
     limit?: string
     cols?: string | string[]
     tab?: string
@@ -460,6 +466,8 @@ export default async function EventPage({
   const method = query.method === 'qr' || query.method === 'manual' ? query.method : undefined
   const flaggedOnly = query.flagged === '1'
   const sessionFilter = typeof query.session === 'string' ? query.session : ''
+  const statusFilter: 'present' | 'waitlist' | undefined =
+    query.status === 'present' || query.status === 'waitlist' ? query.status : undefined
   const cols: string[] | null =
     query.cols === undefined
       ? null
@@ -469,6 +477,7 @@ export default async function EventPage({
   if (method) filterParams.set('method', method)
   if (flaggedOnly) filterParams.set('flagged', '1')
   if (sessionFilter) filterParams.set('session', sessionFilter)
+  if (statusFilter) filterParams.set('status', statusFilter)
   if (cols !== null) filterParams.set('cols', cols.join(','))
   const filterSuffix = filterParams.toString() ? `?${filterParams}` : ''
   const limit = Math.min(500, Math.max(100, Number(query.limit) || 100))
@@ -535,6 +544,7 @@ export default async function EventPage({
           method={method}
           flaggedOnly={flaggedOnly}
           sessionFilter={sessionFilter}
+          statusFilter={statusFilter}
           cols={cols}
           limit={limit}
           initialTab={initialTab}

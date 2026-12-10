@@ -2,6 +2,36 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.2.2
+
+Audit round 4: fixes from the wave 2 review, plus a QR ticket regression caught in self review.
+
+### Bug fixes
+
+- **Dynamic QR tickets.** An invalid or expired QR token can no longer still receive a fresh attend ticket.
+- **Waitlist promotion.** Waitlisted rows have a "Jadikan hadir" action that respects capacity, and a status filter to find them.
+- **Password change keeps you signed in.** The current session is reissued with the new hash and a new session version; other devices are signed out.
+- **Sessions must be active.** When an event has sessions and none is open, the participant page, kiosk and server action all refuse check-in instead of recording it without a session.
+- **Kiosk offline safety.** Kiosk devices never auto-submit a queued submission from a previous participant, and offline kiosk submits are not queued.
+- **Invite links are single use** even under concurrent submissions.
+- **Old sessions respect revoke-all.** Cookies without a session version count as version 0.
+- **Deleted users leave no orphans in SQLite** (memberships, templates, invites are removed like the Supabase cascades).
+- **Free-text "other" answers** are restored and remembered correctly.
+- **Capacity does not stay over the limit.** A post-insert recount moves the extra row to the waitlist or rejects it.
+- **Manual check-in respects the session window.**
+- **"Tutup semua event"** includes events you co-organize.
+
+### Improvements
+
+- **Lighter event page.** Tab panels mount on first visit, row editors render only when opened, and audit history is capped at the latest 5 entries.
+- **One audit query per event page.**
+- **Multi-value answers display readably** (unescaped) in the table and exports.
+- **Export notes.** Excel summary says when it follows a filter, and the report PDF notes when it is truncated.
+- **Numbered proof chunks** have distinct filenames.
+- **Template management.** Saved templates can be deleted from the editor.
+- **Invite links are absolute URLs.**
+- **Stable accessibility tests.** Playwright runs with reduced motion so axe snapshots are not taken mid-animation.
+
 ## v2.2.1
 
 Deep audit of the wave 2 features: fixes found in the new code paths.

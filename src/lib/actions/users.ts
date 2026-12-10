@@ -1,12 +1,14 @@
 'use server'
 
 import crypto from 'node:crypto'
+import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { hashPassword, verifyPassword } from '@/lib/auth/password'
 import { generateInviteToken, hashInviteToken } from '@/lib/auth/invite'
 import { createSession, destroySession } from '@/lib/auth/session'
 import { requireUser } from '@/lib/auth/dal'
+import { appUrl } from '@/lib/env'
 import { getStore } from '@/lib/db'
 
 export interface UserState {
@@ -88,8 +90,14 @@ export async function changePasswordAction(
   if (next.length < 8) return { error: 'Password baru minimal 8 karakter.' }
   if (next !== confirm) return { error: 'Konfirmasi password tidak sama.' }
 
-  await getStore().updateUserPassword(user.id, await hashPassword(next))
-  return { success: 'Password diperbarui.' }
+  const passwordHash = await hashPassword(next)
+  await getStore().updateUserPassword(user.id, passwordHash)
+  // Revoke every other device, then reissue this one with the new hash and
+  // version so the current user is not logged out by their own change.
+  const nextVersion = (user.sessionVersion ?? 0) + 1
+  await getStore().bumpSessionVersion(user.id)
+  await createSession(user.id, passwordHash, nextVersion)
+  return { success: 'Password diperbarui. Perangkat lain sudah dikeluarkan.' }
 }
 
 export async function updateProfileAction(
@@ -145,7 +153,12 @@ export async function createInviteAction(
     createdBy: current.id,
     expiresAt,
   })
-  return { success: `Tautan undangan: /undang?p=${token} (berlaku 7 hari, sekali pakai).` }
+  const headerStore = await headers()
+  const origin =
+    appUrl() ?? `${headerStore.get('x-forwarded-proto') ?? 'http'}://${headerStore.get('host')}`
+  return {
+    success: `Tautan undangan: ${origin}/undang?p=${token} (berlaku 7 hari, sekali pakai).`,
+  }
 }
 
 export async function acceptInviteAction(
@@ -170,7 +183,13 @@ export async function acceptInviteAction(
   if (await store.findUserByUsername(username)) return { error: 'Username sudah dipakai.' }
   const passwordHash = await hashPassword(password)
   const user = await store.createUser({ name, username, passwordHash, role: 'panitia' })
-  await store.markInviteUsed(invite.id)
+  // Reserve the invite atomically: a concurrent request with the same token
+  // sees used_at set and loses here, so its fresh account is rolled back.
+  const reserved = await store.markInviteUsed(invite.id)
+  if (!reserved) {
+    await store.deleteUser(user.id)
+    return { error: 'Tautan undangan sudah dipakai. Minta tautan baru ke admin.' }
+  }
   await createSession(user.id, passwordHash, 0)
   redirect('/dashboard')
 }

@@ -98,6 +98,7 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false, sessionId }
       const elements = form.querySelectorAll<FieldElement>(`[name="${field.key}"]`)
       const first = elements[0]
       if (!first) continue
+      const other = form.querySelector<FieldElement>(`[name="${field.key}__other"]`)
       if (first instanceof HTMLInputElement && first.type === 'checkbox') {
         values[field.key] = joinMultiValue(
           [...elements]
@@ -110,9 +111,9 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false, sessionId }
           (element): element is HTMLInputElement =>
             element instanceof HTMLInputElement && element.checked,
         )
-        values[field.key] = checked?.value ?? ''
+        values[field.key] = other?.value.trim() || checked?.value || ''
       } else {
-        values[field.key] = first.value
+        values[field.key] = other?.value.trim() || first.value
       }
     }
     return values
@@ -148,6 +149,9 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false, sessionId }
   }, [fields, storageKey, kiosk])
 
   useEffect(() => {
+    // Kiosk devices are shared: never auto-submit a submission queued by a
+    // previous participant in this browser.
+    if (kiosk) return
     function flushQueue(): void {
       const form = formRef.current
       if (!form || document.hidden) return
@@ -167,11 +171,18 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false, sessionId }
     flushQueue()
     return () => window.removeEventListener('online', flushQueue)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queueKey])
+  }, [queueKey, kiosk])
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>): void {
     const clientUuid = ensureClientUuid()
     if (!navigator.onLine) {
+      if (kiosk) {
+        // Shared device: keep the answers on screen for the current person
+        // instead of queueing them for whoever stands here next.
+        event.preventDefault()
+        setQueued(true)
+        return
+      }
       event.preventDefault()
       const payload: QueuedSubmission = {
         values: collectValues(),
@@ -222,8 +233,9 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false, sessionId }
       <input type="hidden" name="client_uuid" defaultValue="" />
       {queued ? (
         <div className="alert alert-warning" role="status">
-          Kamu sedang offline. Jawaban tersimpan di perangkat ini dan akan dikirim otomatis
-          saat internet kembali.
+          {kiosk
+            ? 'Kamu sedang offline. Tunggu koneksi kembali, lalu tekan Absen Sekarang lagi.'
+            : 'Kamu sedang offline. Jawaban tersimpan di perangkat ini dan akan dikirim otomatis saat internet kembali.'}
         </div>
       ) : null}
       {state.error ? (

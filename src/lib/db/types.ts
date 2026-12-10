@@ -199,7 +199,7 @@ export interface Store {
   deleteTemplate(id: string): Promise<void>
   createInvite(input: NewInvite): Promise<InviteRecord>
   getInviteByHash(tokenHash: string): Promise<InviteRecord | null>
-  markInviteUsed(id: string): Promise<void>
+  markInviteUsed(id: string): Promise<boolean>
   bumpSessionVersion(userId: string): Promise<void>
   listAttendances(eventId: string, options?: ListOptions): Promise<Attendance[]>
   countAttendances(eventId: string, options?: CountOptions): Promise<number>
