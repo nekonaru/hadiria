@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { ServiceWorkerRegistration } from '@/components/service-worker-registration'
+import { ToastProvider } from '@/components/toast'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -31,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="id">
       <body>
-        {children}
+        <ToastProvider>{children}</ToastProvider>
         <ServiceWorkerRegistration />
       </body>
     </html>

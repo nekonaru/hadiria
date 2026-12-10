@@ -33,13 +33,14 @@ export default async function UsersPage() {
         <h2>Daftar akun</h2>
         <div className="table-wrap">
           <table className="table">
+            <caption>Daftar akun panitia dan admin Hadiria</caption>
             <thead>
               <tr>
-                <th>Nama</th>
-                <th>Username</th>
-                <th>Peran</th>
-                <th>Dibuat</th>
-                <th>Aksi</th>
+                <th scope="col">Nama</th>
+                <th scope="col">Username</th>
+                <th scope="col">Peran</th>
+                <th scope="col">Dibuat</th>
+                <th scope="col">Aksi</th>
               </tr>
             </thead>
             <tbody>

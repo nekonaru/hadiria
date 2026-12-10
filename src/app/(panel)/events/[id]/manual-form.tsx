@@ -1,20 +1,111 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useEffect, useRef } from 'react'
 import { FormFieldInput } from '@/components/form-field-input'
+import { Spinner } from '@/components/spinner'
+import { useToast } from '@/components/toast'
 import { manualAttendanceAction, type ManualState } from '@/lib/actions/events'
-import type { FormField } from '@/lib/db/types'
+import type { Attendance, FormField } from '@/lib/db/types'
 
 const initialState: ManualState = {}
 
-export function ManualForm({ eventId, fields }: { eventId: string; fields: FormField[] }) {
+interface Props {
+  eventId: string
+  fields: FormField[]
+  identityField?: string | null
+  onOptimistic?: (temp: Attendance) => void
+  onSettled?: (tempId: string, ok: boolean) => void
+}
+
+type FieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+
+function buildTempAttendance(
+  eventId: string,
+  fields: FormField[],
+  identityField: string | null | undefined,
+  form: HTMLFormElement,
+  tempId: string,
+): Attendance {
+  const data: Record<string, string> = {}
+  for (const field of fields) {
+    if (field.type === 'section') continue
+    const name = `f_${field.key}`
+    const elements = form.querySelectorAll<FieldElement>(`[name="${name}"]`)
+    if (field.type === 'checkbox') {
+      data[field.key] = [...elements]
+        .filter((element): element is HTMLInputElement => element instanceof HTMLInputElement)
+        .filter((element) => element.checked)
+        .map((element) => element.value)
+        .join(', ')
+    } else {
+      const first = elements[0]
+      data[field.key] = first ? first.value : ''
+    }
+    const other = form.querySelector<FieldElement>(`[name="${name}__other"]`)
+    if (other && other.value.trim()) {
+      data[field.key] = data[field.key] ? `${data[field.key]}, ${other.value.trim()}` : other.value.trim()
+    }
+  }
+  const nameField = fields.find((field) => field.key === 'nama' && data[field.key]?.trim())
+  const fallback = fields.find((field) => data[field.key]?.trim() && field.type !== 'section')
+  const displayName = nameField?.key ? data[nameField.key] : fallback ? data[fallback.key] : 'Peserta manual'
+  return {
+    id: tempId,
+    eventId,
+    data,
+    displayName,
+    identityValue: identityField ? data[identityField] || null : null,
+    checkedInAt: new Date().toISOString(),
+    method: 'manual',
+    inputBy: null,
+    deviceId: null,
+    flagged: false,
+  }
+}
+
+export function ManualForm({ eventId, fields, identityField, onOptimistic, onSettled }: Props) {
   const [state, formAction, pending] = useActionState(manualAttendanceAction, initialState)
+  const toast = useToast()
+  const formRef = useRef<HTMLFormElement>(null)
+  const errorRef = useRef<HTMLDivElement>(null)
+  const tempIdRef = useRef<string | null>(null)
+  const settledForRef = useRef('')
+
+  useEffect(() => {
+    if (!state.success || settledForRef.current === state.success) return
+    settledForRef.current = state.success
+    toast(state.success)
+    if (tempIdRef.current) onSettled?.(tempIdRef.current, true)
+    tempIdRef.current = null
+    const heading = document.getElementById('daftar-hadir-heading')
+    if (heading) {
+      heading.focus({ preventScroll: false })
+    } else {
+      formRef.current?.querySelector<HTMLElement>('input, select, textarea')?.focus()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.success])
+
+  useEffect(() => {
+    if (!state.error) return
+    errorRef.current?.focus()
+    if (tempIdRef.current) onSettled?.(tempIdRef.current, false)
+    tempIdRef.current = null
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.error])
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>): void {
+    if (!onOptimistic || !formRef.current) return
+    const tempId = `optimistic-${Date.now()}`
+    tempIdRef.current = tempId
+    onOptimistic(buildTempAttendance(eventId, fields, identityField, event.currentTarget, tempId))
+  }
 
   return (
-    <form action={formAction} key={state.success ?? 'manual-form'}>
+    <form ref={formRef} action={formAction} key={state.success ?? 'manual-form'} onSubmit={handleSubmit}>
       <input type="hidden" name="eventId" value={eventId} />
       {state.error ? (
-        <div className="alert alert-error" role="alert">
+        <div className="alert alert-error" role="alert" tabIndex={-1} ref={errorRef}>
           {state.error}
         </div>
       ) : null}
@@ -23,14 +114,15 @@ export function ManualForm({ eventId, fields }: { eventId: string; fields: FormF
           <FormFieldInput key={field.key} field={field} namePrefix="f_" />
         ))}
       </div>
-      <button className="btn btn-navy btn-sm" type="submit" disabled={pending}>
-        {pending ? 'Menyimpan...' : 'Tandai hadir manual'}
+      <button className="btn btn-navy btn-sm" type="submit" disabled={pending} aria-busy={pending}>
+        {pending ? (
+          <>
+            <Spinner /> Menyimpan...
+          </>
+        ) : (
+          'Tandai hadir manual'
+        )}
       </button>
-      {state.success ? (
-        <div className="toast toast-auto" role="status">
-          {state.success}
-        </div>
-      ) : null}
     </form>
   )
 }

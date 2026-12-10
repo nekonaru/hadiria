@@ -2,6 +2,29 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.1.0
+
+Panel yang lebih tenang dan cepat: tab halaman event, umpan balik instan, dan lebih sedikit jalan buntu.
+
+### Fitur baru
+
+- **Tab event.** Ringkasan, daftar hadir, dan pengaturan dalam satu halaman, dengan dukungan keyboard.
+- **Sortir dan pin dashboard.** Urutkan berdasarkan terbaru, tanggal terdekat, atau nama, dan sematkan event penting.
+- **Bukti bisa dibagikan.** Bagikan atau salin tautan bukti dari halaman sukses.
+- **Draf form.** Editor event memperingatkan perubahan yang belum disimpan dan memulihkan draf dari browser ini.
+- **Absen manual optimistic.** Baris manual langsung muncul, lalu tersinkron dengan server.
+- **Toast global.** Umpan balik sukses dan urungkan dalam satu tumpukan toast yang aksesibel.
+- **Ingat username terakhir** di form login.
+
+### Peningkatan
+
+- **Streaming halaman event.** Header langsung tampil sementara statistik dan daftar dimuat di balik skeleton.
+- **Empty state bergambar** dan skeleton loading di dashboard dan form.
+- **Spinner tombol seragam** dan fokus berpindah ke hasil setelah submit.
+- **Petunjuk install iOS** dengan langkah Safari yang jelas.
+- **Caption tabel** dan scope kolom pada tabel kehadiran dan pengguna.
+- **Landmark kiosk diperbaiki.** Halaman kiosk tidak lagi menanam elemen main kedua.
+
 ## v2.0.0
 
 Update besar: form lebih dalam, operasional lebih kaya, bukti yang bisa diverifikasi dan aplikasi yang lebih native.

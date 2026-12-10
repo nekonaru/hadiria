@@ -53,6 +53,7 @@ test('organizer creates a static event and a participant checks in', async ({ pa
   await expect(participant.getByText(/sudah tercatat hadir/)).toBeVisible({ timeout: 30_000 })
 
   await page.reload()
+  await page.getByRole('tab', { name: 'Daftar hadir' }).click()
   await expect(page.getByText('Peserta E2E').first()).toBeVisible()
 })
 

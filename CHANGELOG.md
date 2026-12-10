@@ -2,6 +2,29 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.1.0
+
+A calmer, faster panel: tabbed event pages, instant feedback and fewer dead ends.
+
+### New features
+
+- **Event tabs.** Summary, attendance list and settings on one page, with keyboard support.
+- **Dashboard sorting and pinning.** Sort by newest, nearest date or name, and pin important events.
+- **Shareable proof.** Share or copy the proof link from the success page.
+- **Form drafts.** The event editor warns about unsaved changes and restores drafts from this browser.
+- **Optimistic manual check-in.** Manual rows appear at once, then sync with the server.
+- **Global toasts.** Success and undo feedback in one accessible toast stack.
+- **Remember last username** on the login form.
+
+### Improvements
+
+- **Streaming event page.** The header renders instantly while stats and the list load behind skeletons.
+- **Illustrated empty states** and skeleton loading on the dashboard and forms.
+- **Uniform button spinners** and focus moved to the result after submit.
+- **iOS install hint** with step-by-step Safari instructions.
+- **Table captions** and column scopes on the attendance and users tables.
+- **Fixed kiosk landmarks.** The kiosk page no longer nests a second main element.
+
 ## v2.0.0
 
 The big update: deeper forms, richer operations, verifiable proofs and a more native app.

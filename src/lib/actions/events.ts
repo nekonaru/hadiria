@@ -1,6 +1,7 @@
 'use server'
 
 import crypto from 'node:crypto'
+import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth/dal'
@@ -14,6 +15,8 @@ import {
   validateAnswers,
 } from '@/lib/events/schema'
 import { fromWibInputValue } from '@/lib/shared/format'
+import { isProduction } from '@/lib/env'
+import { parsePinnedCookie, PINNED_COOKIE } from '@/lib/shared/pinned'
 import { findTemplate } from '@/lib/events/templates'
 
 export interface EventFormState {
@@ -138,6 +141,25 @@ export async function duplicateEventAction(formData: FormData): Promise<void> {
   })
   revalidatePath('/dashboard')
   redirect(`/events/${copy.id}/edit`)
+}
+
+export async function togglePinnedEventAction(formData: FormData): Promise<void> {
+  const eventId = String(formData.get('eventId') ?? '')
+  if (!eventId) return
+  await requireUser()
+  const cookieStore = await cookies()
+  const current = parsePinnedCookie(cookieStore.get(PINNED_COOKIE)?.value)
+  const next = current.includes(eventId)
+    ? current.filter((id) => id !== eventId)
+    : [eventId, ...current].slice(0, 50)
+  cookieStore.set(PINNED_COOKIE, JSON.stringify(next), {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isProduction(),
+    path: '/',
+    maxAge: 60 * 60 * 24 * 365,
+  })
+  revalidatePath('/dashboard')
 }
 
 export async function closeAllEventsAction(): Promise<void> {

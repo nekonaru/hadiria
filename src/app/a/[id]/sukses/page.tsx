@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { ShareProof } from '@/components/share-proof'
 import { getStore } from '@/lib/db'
 import { formatTime } from '@/lib/shared/format'
 import { verifyProofToken } from '@/lib/proof/token'
@@ -52,6 +53,11 @@ export default async function SuccessPage({
             >
               Download bukti kehadiran (PDF)
             </a>
+            <ShareProof
+              title="Bukti kehadiran Hadiria"
+              text={`${validProof.name} tercatat hadir di ${event.title} pukul ${formatTime(validProof.checkedInAt)}.`}
+              url={`/a/${id}/bukti?p=${encodeURIComponent(token)}`}
+            />
           </>
         ) : (
           <p>Absen kamu sudah tercatat.</p>
