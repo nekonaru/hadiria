@@ -29,7 +29,7 @@ export default async function EventPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ q?: string; method?: string; limit?: string }>
+  searchParams: Promise<{ q?: string; method?: string; limit?: string; cols?: string | string[] }>
 }) {
   const { id } = await params
   const query = await searchParams
@@ -40,9 +40,15 @@ export default async function EventPage({
 
   const search = typeof query.q === 'string' ? query.q.trim() : ''
   const method = query.method === 'qr' || query.method === 'manual' ? query.method : undefined
+  const cols = Array.isArray(query.cols)
+    ? query.cols
+    : typeof query.cols === 'string'
+      ? query.cols.split(',').filter(Boolean)
+      : []
   const filterParams = new URLSearchParams()
   if (search) filterParams.set('q', search)
   if (method) filterParams.set('method', method)
+  if (cols.length > 0) filterParams.set('cols', cols.join(','))
   const filterSuffix = filterParams.toString() ? `?${filterParams}` : ''
   const limit = Math.min(500, Math.max(100, Number(query.limit) || 100))
   const moreParams = new URLSearchParams(filterParams)
@@ -314,6 +320,31 @@ export default async function EventPage({
               </Link>
             ) : null}
           </form>
+          <details className="mb-1">
+            <summary className="small muted" style={{ cursor: 'pointer' }}>
+              Pilih kolom export
+            </summary>
+            <form method="get" className="row mt-1">
+              {search ? <input type="hidden" name="q" value={search} /> : null}
+              {method ? <input type="hidden" name="method" value={method} /> : null}
+              {event.formSchema
+                .filter((field) => field.type !== 'section')
+                .map((field) => (
+                  <label key={field.key} className="checkbox-row">
+                    <input
+                      type="checkbox"
+                      name="cols"
+                      value={field.key}
+                      defaultChecked={cols.length === 0 || cols.includes(field.key)}
+                    />
+                    {field.label}
+                  </label>
+                ))}
+              <button className="btn btn-ghost btn-sm" type="submit">
+                Terapkan
+              </button>
+            </form>
+          </details>
         </div>
         {attendances.length === 0 ? (
           <p className="empty">

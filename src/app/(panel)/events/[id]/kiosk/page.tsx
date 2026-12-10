@@ -26,23 +26,21 @@ export default async function KioskPage({
   if (!event || (event.createdBy !== user.id && user.role !== 'admin')) notFound()
 
   if (query.done === '1') {
-    const proof = event.formSchema.map((field) => field.label).join(', ')
     return (
       <main className="center-page">
-        <AutoRedirect href={`/events/${event.id}/kiosk`} seconds={8} />
-        <div className="participant-card card confirm-screen">
-          <div className="confirm-icon" aria-hidden="true">
-            ✓
+          <AutoRedirect href={`/events/${event.id}/kiosk`} seconds={8} />
+          <div className="participant-card card confirm-screen">
+            <div className="confirm-icon" aria-hidden="true">
+              ✓
+            </div>
+            <h1>Terima kasih!</h1>
+            <p className="muted">Kehadiran tercatat. Halaman kembali ke form dalam 8 detik.</p>
+            <Link className="btn btn-primary" href={`/events/${event.id}/kiosk`}>
+              Peserta berikutnya
+            </Link>
           </div>
-          <h1>Terima kasih!</h1>
-          <p className="muted">Kehadiran tercatat. Halaman kembali ke form dalam 8 detik.</p>
-          <p className="small muted">{proof}</p>
-          <Link className="btn btn-primary" href={`/events/${event.id}/kiosk`}>
-            Peserta berikutnya
-          </Link>
-        </div>
-      </main>
-    )
+        </main>
+      )
   }
 
   const now = new Date()
