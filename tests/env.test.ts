@@ -18,6 +18,7 @@ describe('environment', () => {
   })
 
   afterEach(() => {
+    vi.unstubAllEnvs()
     for (const key of KEYS) {
       if (original[key] === undefined) delete process.env[key]
       else process.env[key] = original[key]
@@ -26,21 +27,21 @@ describe('environment', () => {
 
   it('falls back to a dev secret outside production', async () => {
     delete process.env.APP_SECRET
-    process.env.NODE_ENV = 'development'
+    vi.stubEnv('NODE_ENV', 'development')
     const { appSecret } = await import('@/lib/env')
     expect(appSecret()).toBe('hadiria-dev-secret')
   })
 
   it('refuses a missing secret in production', async () => {
     delete process.env.APP_SECRET
-    process.env.NODE_ENV = 'production'
+    vi.stubEnv('NODE_ENV', 'production')
     const { appSecret } = await import('@/lib/env')
     expect(() => appSecret()).toThrow(/APP_SECRET/)
   })
 
   it('uses the configured secret', async () => {
     process.env.APP_SECRET = 'x'.repeat(32)
-    process.env.NODE_ENV = 'production'
+    vi.stubEnv('NODE_ENV', 'production')
     const { appSecret } = await import('@/lib/env')
     expect(appSecret()).toBe('x'.repeat(32))
   })
