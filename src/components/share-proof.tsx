@@ -7,9 +7,19 @@ interface Props {
   title: string
   text: string
   url: string
+  shareLabel?: string
+  copyLabel?: string
+  copiedLabel?: string
 }
 
-export function ShareProof({ title, text, url }: Props) {
+export function ShareProof({
+  title,
+  text,
+  url,
+  shareLabel = 'Bagikan bukti',
+  copyLabel = 'Salin tautan bukti',
+  copiedLabel = 'Tautan tersalin',
+}: Props) {
   const toast = useToast()
   const [copied, setCopied] = useState(false)
 
@@ -42,10 +52,10 @@ export function ShareProof({ title, text, url }: Props) {
   return (
     <div className="share-row">
       <button type="button" className="btn btn-ghost" onClick={() => void share()}>
-        Bagikan bukti
+        {shareLabel}
       </button>
       <button type="button" className="btn btn-ghost" onClick={() => void copyLink()}>
-        {copied ? 'Tautan tersalin' : 'Salin tautan bukti'}
+        {copied ? copiedLabel : copyLabel}
       </button>
     </div>
   )

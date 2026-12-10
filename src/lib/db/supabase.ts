@@ -195,19 +195,32 @@ class SupabaseStore implements Store {
 
   async listAttendances(eventId: string, options: ListOptions = {}): Promise<Attendance[]> {
     const limit = options.limit ?? 50
+    const term = options.search?.trim().toLowerCase() ?? ''
     let query = this.client
       .from('attendances')
       .select('*')
       .eq('event_id', eventId)
       .order('checked_in_at', { ascending: false })
-      .limit(limit)
     if (options.before) query = query.lt('checked_in_at', options.before)
     if (options.method) query = query.eq('method', options.method)
-    if (options.search) {
-      const term = options.search.replace(/[,()]/g, ' ').trim()
-      if (term) query = query.or(`display_name.ilike.%${term}%,identity_value.ilike.%${term}%`)
+    if (term) {
+      // Search also covers free-form answer data, which PostgREST cannot
+      // match portably on a jsonb column. Fetch a bounded candidate window
+      // newest-first, then filter in JS to match the SQLite store exactly.
+      const candidateLimit = Math.min(5000, Math.max(limit * 10, limit))
+      const { data, error } = await query.limit(candidateLimit)
+      if (error) fail(error)
+      return (data ?? [])
+        .map(mapAttendance)
+        .filter(
+          (row) =>
+            row.displayName.toLowerCase().includes(term) ||
+            (row.identityValue?.toLowerCase().includes(term) ?? false) ||
+            Object.values(row.data).some((value) => value.toLowerCase().includes(term)),
+        )
+        .slice(0, limit)
     }
-    const { data, error } = await query
+    const { data, error } = await query.limit(limit)
     if (error) fail(error)
     return (data ?? []).map(mapAttendance)
   }

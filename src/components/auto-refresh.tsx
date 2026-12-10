@@ -12,7 +12,14 @@ export function AutoRefresh({ seconds = 10, enabled = true }: { seconds?: number
       if (document.hidden) return
       router.refresh()
     }, seconds * 1000)
-    return () => clearInterval(timer)
+    const onVisible = () => {
+      if (!document.hidden) router.refresh()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [router, seconds, enabled])
 
   return null

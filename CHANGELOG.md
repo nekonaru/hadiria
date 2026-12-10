@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.1.1
+
+Deep audit fixes: consistent search everywhere and snappier refresh behavior.
+
+### Bug fixes
+
+- **Search parity.** Looking up attendees by any answer (for example NIM or study program) now returns the same rows on SQLite and Supabase. Search treats `%` and `_` as literal text.
+- **Accurate charts.** Event statistics always use the newest 1,000 check-ins, fetched in parallel with the list, and say so when the event has more rows.
+
+### Improvements
+
+- **Share the participant link** from the event summary with the native share sheet or clipboard.
+- **Smoother QR screen.** The chime unlocks on the first touch or click and reuses one audio context.
+- **Instant refresh on return.** Auto-refresh also fires when the tab becomes visible again.
+- **Fresher icons.** The service worker revalidates icons and the logo in the background (cache v2).
+- **Success haptic** and install prompt on the check-in success page.
+
 ## v2.1.0
 
 A calmer, faster panel: tabbed event pages, instant feedback and fewer dead ends.

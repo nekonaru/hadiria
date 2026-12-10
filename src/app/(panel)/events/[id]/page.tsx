@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { AutoRefresh } from '@/components/auto-refresh'
 import { ConfirmButton } from '@/components/confirm-button'
+import { ShareProof } from '@/components/share-proof'
 import { deleteEventAction, duplicateEventAction, setEventStatusAction } from '@/lib/actions/events'
 import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
@@ -75,13 +76,15 @@ async function EventBody({
   moreParams.set('tab', 'daftar')
   moreParams.set('limit', String(Math.min(500, limit * 2)))
 
-  const attendances = await store.listAttendances(event.id, {
-    limit,
-    search: search || undefined,
-    method,
-  })
-  const total = await store.countAttendances(event.id)
-  const statsRows = search || method ? await store.listAttendances(event.id, { limit: 1000 }) : attendances
+  const [attendances, total, statsRows] = await Promise.all([
+    store.listAttendances(event.id, {
+      limit,
+      search: search || undefined,
+      method,
+    }),
+    store.countAttendances(event.id),
+    store.listAttendances(event.id, { limit: 1000 }),
+  ])
   const flagged = statsRows.filter((attendance) => attendance.flagged).length
   const perHour = new Map<string, number>()
   for (const attendance of statsRows) {
@@ -148,6 +151,13 @@ async function EventBody({
               {publicUrl}
             </span>
             <span className="stat-label">Tautan peserta (tanpa token)</span>
+            <ShareProof
+              title={`Absen ${event.title}`}
+              text={`Absen di ${event.title} lewat tautan ini.`}
+              url={publicUrl}
+              shareLabel="Bagikan tautan"
+              copyLabel="Salin tautan"
+            />
           </div>
         </div>
       </div>
@@ -188,6 +198,12 @@ async function EventBody({
             <p className="muted small mt-1 mb-0">
               Rata-rata hadir pukul {averageLabel}
               {peakHour ? `, paling ramai pukul ${peakHour}` : ''}.
+            </p>
+          ) : null}
+          {total > statsRows.length ? (
+            <p className="muted small mt-1 mb-0">
+              Grafik memakai {statsRows.length.toLocaleString('id-ID')} absen terbaru dari{' '}
+              {total.toLocaleString('id-ID')} total.
             </p>
           ) : null}
         </div>

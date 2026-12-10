@@ -1,4 +1,4 @@
-const CACHE = 'hadiria-v1'
+const CACHE = 'hadiria-v2'
 const MAX_STATIC_ENTRIES = 80
 const PRECACHE = [
   '/offline',
@@ -40,25 +40,32 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
 
-  const isStatic =
-    url.pathname.startsWith('/_next/static/') ||
-    url.pathname.startsWith('/icons/') ||
-    url.pathname === '/logo-mark.svg'
+  const isHashedStatic = url.pathname.startsWith('/_next/static/')
+  const isIconOrLogo =
+    url.pathname.startsWith('/icons/') || url.pathname === '/logo-mark.svg'
 
-  if (isStatic) {
+  if (isHashedStatic || isIconOrLogo) {
     event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ??
-          fetch(request).then((response) => {
-            const copy = response.clone()
-            caches
-              .open(CACHE)
-              .then((cache) => cache.put(request, copy))
-              .then(trimStaticCache)
+      (async () => {
+        const cache = await caches.open(CACHE)
+        const cached = await cache.match(request)
+        const network = fetch(request)
+          .then((response) => {
+            if (response.ok) {
+              void cache.put(request, response.clone()).then(trimStaticCache)
+            }
             return response
-          }),
-      ),
+          })
+          .catch(() => cached)
+        // Hashed assets never change, so serve cache instantly. Icons and
+        // the logo use stable URLs, so revalidate in the background.
+        if (cached && isHashedStatic) return cached
+        if (cached) {
+          void network
+          return cached
+        }
+        return network
+      })(),
     )
     return
   }
