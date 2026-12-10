@@ -58,6 +58,7 @@ function buildTempAttendance(
   const nameField = fields.find((field) => field.key === 'nama' && data[field.key]?.trim())
   const fallback = fields.find((field) => data[field.key]?.trim() && field.type !== 'section')
   const displayName = nameField?.key ? data[nameField.key] : fallback ? data[fallback.key] : 'Peserta manual'
+  const sessionSelect = form.querySelector<HTMLSelectElement>('[name="sessionId"]')
   return {
     id: tempId,
     eventId,
@@ -69,6 +70,7 @@ function buildTempAttendance(
     inputBy: null,
     deviceId: null,
     flagged: false,
+    sessionId: sessionSelect?.value || null,
   }
 }
 

@@ -2,6 +2,26 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.2.1
+
+Deep audit of the wave 2 features: fixes found in the new code paths.
+
+### Bug fixes
+
+- **Ticket refresh repeats.** The participant ticket now refreshes every 25 minutes instead of only once.
+- **Duplicate lookups are safe.** Idempotency and duplicate-proof lookups no longer crash on databases that predate migration 0003.
+- **Free-text answers restore correctly** for select and radio fields with an "other" option.
+- **Manual optimistic rows** carry their session, so the session label shows immediately.
+- **Attendance totals** count visible waitlist rows correctly instead of showing fewer rows than the total.
+- **Session and late-time settings** validate real calendar dates before saving.
+
+### Improvements
+
+- **One audit query per event page** instead of one per row.
+- **Active session name** on the projector QR screen.
+- **Optimistic role changes** on the users page.
+- **Legacy database fallbacks** in the Supabase driver keep check-in, counts and lists working before migration 0003 is applied.
+
 ## v2.2.0
 
 Deepening the existing features: sessions, capacity, co-organizers, offline check-in and account controls.

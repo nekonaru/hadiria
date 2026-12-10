@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { deleteUserAction, setUserRoleAction } from '@/lib/actions/users'
+import { deleteUserAction } from '@/lib/actions/users'
 import { ConfirmButton } from '@/components/confirm-button'
 import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
 import { formatDate } from '@/lib/shared/format'
 import { UserForm } from './user-form'
 import { InviteForm } from './invite-form'
+import { RoleForm } from './role-form'
 
 export const metadata: Metadata = {
   title: 'Pengguna',
@@ -62,22 +63,7 @@ export default async function UsersPage() {
                       <span className="muted small">Akun kamu</span>
                     ) : (
                       <div className="row" style={{ gap: 8 }}>
-                        <form action={setUserRoleAction} className="row" style={{ gap: 4 }}>
-                          <input type="hidden" name="userId" value={user.id} />
-                          <select
-                            className="select"
-                            name="role"
-                            defaultValue={user.role}
-                            style={{ maxWidth: 120 }}
-                            aria-label={`Peran ${user.username}`}
-                          >
-                            <option value="panitia">Panitia</option>
-                            <option value="admin">Admin</option>
-                          </select>
-                          <button className="btn btn-ghost btn-sm" type="submit">
-                            Simpan
-                          </button>
-                        </form>
+                        <RoleForm userId={user.id} username={user.username} role={user.role} />
                         <form action={deleteUserAction}>
                           <input type="hidden" name="userId" value={user.id} />
                           <ConfirmButton

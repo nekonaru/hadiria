@@ -9,6 +9,7 @@ export interface QrPayload {
   count: number
   secondsLeft: number
   dynamic: boolean
+  sessionName?: string | null
   lastName: string | null
   recent: string[]
 }
@@ -149,6 +150,7 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
     <div className="qr-screen">
       <h1>{eventTitle}</h1>
       <p className="meta">Scan QR ini untuk absen</p>
+      {data.sessionName ? <p className="qr-hint">Sesi {data.sessionName}</p> : null}
       <div
         className={`qr-box${mode === 'poster' ? ' qr-box-poster' : ''}`}
         dangerouslySetInnerHTML={{ __html: data.svg }}

@@ -242,7 +242,8 @@ export function AttendanceLive({
   }
 
   const optimisticCount = rows.filter((row) => row.id.startsWith('optimistic-')).length
-  const displayTotal = total + optimisticCount
+  const visibleWaitlist = rows.filter((row) => row.status === 'waitlist').length
+  const displayTotal = total + optimisticCount + visibleWaitlist
 
   return (
     <>

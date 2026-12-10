@@ -758,6 +758,17 @@ class SqliteStore implements Store {
     return rows.map(mapAudit)
   }
 
+  async listAuditForAttendances(attendanceIds: string[]): Promise<AuditEntry[]> {
+    if (attendanceIds.length === 0) return []
+    const placeholders = attendanceIds.map(() => '?').join(', ')
+    const rows = openDb()
+      .prepare(
+        `SELECT * FROM attendance_audit WHERE attendance_id IN (${placeholders}) ORDER BY created_at DESC`,
+      )
+      .all(...attendanceIds) as Row[]
+    return rows.map(mapAudit)
+  }
+
   async createTemplate(input: NewTemplate): Promise<EventTemplate> {
     const template: EventTemplate = {
       ...input,

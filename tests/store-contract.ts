@@ -400,6 +400,7 @@ export function runStoreContract(name: string, store: Store): void {
       })
       const audit = await store.listAudit(present.id)
       expect(audit[0]?.action).toBe('updated')
+      expect((await store.listAuditForAttendances([present.id, '00000000-0000-0000-0000-000000000000'])).map((a) => a.id)).toEqual(audit.map((a) => a.id))
 
       const template = await store.createTemplate({
         ownerId: userId,

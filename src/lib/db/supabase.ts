@@ -651,6 +651,25 @@ class SupabaseStore implements Store {
     return (data ?? []).map(mapAudit)
   }
 
+  async listAuditForAttendances(attendanceIds: string[]): Promise<AuditEntry[]> {
+    if (attendanceIds.length === 0) return []
+    const collected: AuditEntry[] = []
+    for (let start = 0; start < attendanceIds.length; start += 100) {
+      const chunk = attendanceIds.slice(start, start + 100)
+      const { data, error } = await this.client
+        .from('attendance_audit')
+        .select('*')
+        .in('attendance_id', chunk)
+        .order('created_at', { ascending: false })
+      if (error) {
+        if (isMissingSchema(error)) return []
+        fail(error)
+      }
+      collected.push(...(data ?? []).map(mapAudit))
+    }
+    return collected.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  }
+
   async createTemplate(input: NewTemplate): Promise<EventTemplate> {
     const { data, error } = await this.client
       .from('event_templates')

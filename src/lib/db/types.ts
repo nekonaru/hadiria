@@ -183,6 +183,7 @@ export interface Store {
   getAttendanceByClientUuid(eventId: string, clientUuid: string): Promise<Attendance | null>
   countAttendancesByEvent(eventIds: string[]): Promise<Record<string, number>>
   countFlaggedAttendances(eventId: string): Promise<number>
+  listAuditForAttendances(attendanceIds: string[]): Promise<AuditEntry[]>
   clearAttendanceInputBy(userId: string): Promise<void>
   listSessions(eventId: string): Promise<EventSession[]>
   createSession(input: NewSession): Promise<EventSession>

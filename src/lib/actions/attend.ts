@@ -173,11 +173,15 @@ export async function attendAction(
   } catch (error) {
     if (error instanceof DuplicateIdentityError) {
       if (clientUuid) {
-        const retried = await store.getAttendanceByClientUuid(event.id, clientUuid)
+        const retried = await store
+          .getAttendanceByClientUuid(event.id, clientUuid)
+          .catch(() => null)
         if (retried) finishRedirect(retried, 'already')
       }
       if (identityValue) {
-        const existing = await store.getAttendanceByIdentity(event.id, identityValue)
+        const existing = await store
+          .getAttendanceByIdentity(event.id, identityValue)
+          .catch(() => null)
         if (existing) {
           logEvent('attend_rejected', { eventId: event.id, reason: 'duplicate' })
           finishRedirect(existing, 'already')
