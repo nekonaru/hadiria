@@ -1,13 +1,78 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useActionState, useEffect, useRef, useState } from 'react'
 import { EmptyState } from '@/components/empty-state'
+import { Spinner } from '@/components/spinner'
 import { formatDateTime } from '@/lib/shared/format'
-import { restoreAttendanceAction } from '@/lib/actions/events'
+import { restoreAttendanceAction, type RestoreState } from '@/lib/actions/events'
 import type { Attendance, FormField } from '@/lib/db/types'
 import { ATTENDANCE_DELETED_EVENT, AttendanceActions } from './attendance-actions'
 import { ManualForm } from './manual-form'
+
+const restoreInitialState: RestoreState = {}
+
+function UndoBar({
+  eventId,
+  undo,
+  onDone,
+}: {
+  eventId: string
+  undo: Attendance
+  onDone: () => void
+}) {
+  const [state, formAction, pending] = useActionState(restoreAttendanceAction, restoreInitialState)
+  const submittedRef = useRef(false)
+
+  useEffect(() => {
+    if (submittedRef.current && !pending && !state.error) onDone()
+  }, [pending, state.error, onDone])
+
+  return (
+    <form
+      id="attendance-undo"
+      action={formAction}
+      className="alert alert-success"
+      onSubmit={() => {
+        submittedRef.current = true
+      }}
+    >
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="attendance" value={JSON.stringify(undo)} />
+      {state.error ? (
+        <div className="alert alert-error" role="alert">
+          {state.error}
+        </div>
+      ) : null}
+      <span>
+        Baris {undo.displayName} dihapus.{' '}
+        <button
+          id="attendance-undo-button"
+          className="btn btn-ghost btn-sm"
+          type="submit"
+          disabled={pending}
+          aria-busy={pending}
+        >
+          {pending ? (
+            <>
+              <Spinner /> Mengembalikan...
+            </>
+          ) : (
+            'Batalkan'
+          )}
+        </button>{' '}
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          onClick={onDone}
+          aria-label="Tutup pemberitahuan urungkan"
+        >
+          Tutup
+        </button>
+      </span>
+    </form>
+  )
+}
 
 interface Props {
   eventId: string
@@ -104,29 +169,7 @@ export function AttendanceLive({
       </div>
 
       {undoRow ? (
-        <form
-          id="attendance-undo"
-          action={restoreAttendanceAction}
-          className="alert alert-success"
-          onSubmit={() => setUndoRow(null)}
-        >
-          <input type="hidden" name="eventId" value={eventId} />
-          <input type="hidden" name="attendance" value={JSON.stringify(undoRow)} />
-          <span>
-            Baris {undoRow.displayName} dihapus.{' '}
-            <button id="attendance-undo-button" className="btn btn-ghost btn-sm" type="submit">
-              Batalkan
-            </button>{' '}
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => setUndoRow(null)}
-              aria-label="Tutup pemberitahuan urungkan"
-            >
-              Tutup
-            </button>
-          </span>
-        </form>
+        <UndoBar eventId={eventId} undo={undoRow} onDone={() => setUndoRow(null)} />
       ) : null}
 
       <div className="card">
@@ -136,6 +179,7 @@ export function AttendanceLive({
           </h2>
           <form method="get" className="row" style={{ gap: 8 }}>
             <input type="hidden" name="tab" value="daftar" />
+            {cols !== null ? <input type="hidden" name="cols" value={cols.join(',')} /> : null}
             <input
               className="input"
               style={{ maxWidth: 220 }}

@@ -175,6 +175,31 @@ export function editorErrors(fields: FormField[]): string[] {
   return errors
 }
 
+export function joinMultiValue(values: string[]): string {
+  return values
+    .map((value) => value.replace(/\\/g, '\\\\').replace(/,/g, '\\,'))
+    .join(', ')
+}
+
+export function splitMultiValue(value: string): string[] {
+  const parts: string[] = []
+  let current = ''
+  for (let index = 0; index < value.length; index += 1) {
+    const char = value[index]
+    if (char === '\\' && index + 1 < value.length) {
+      current += value[index + 1]
+      index += 1
+    } else if (char === ',') {
+      parts.push(current)
+      current = ''
+    } else {
+      current += char
+    }
+  }
+  parts.push(current)
+  return parts.map((part) => part.trim()).filter(Boolean)
+}
+
 export function readAnswers(
   fields: FormField[],
   formData: FormData,
@@ -191,7 +216,7 @@ export function readAnswers(
         .filter(Boolean)
       const other = String(formData.get(`${name}__other`) ?? '').trim()
       if (other) values.push(other)
-      raw[field.key] = values.join(', ')
+      raw[field.key] = joinMultiValue(values)
     } else {
       const other = String(formData.get(`${name}__other`) ?? '').trim()
       raw[field.key] = other || String(formData.get(name) ?? '')
@@ -214,10 +239,7 @@ export function validateAnswers(
     if (!value) continue
 
     if (field.type === 'checkbox') {
-      const values = value
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean)
+      const values = splitMultiValue(value)
       if (field.options) {
         for (const item of values) {
           if (!field.options.includes(item) && !field.allowOther) {
@@ -225,7 +247,7 @@ export function validateAnswers(
           }
         }
       }
-      data[field.key] = values.join(', ')
+      data[field.key] = joinMultiValue(values)
       continue
     }
 

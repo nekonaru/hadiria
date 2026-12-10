@@ -30,7 +30,7 @@ export default async function SuccessPage({
 
   return (
     <main className="center-page">
-      <SuccessHaptic />
+      <SuccessHaptic eventId={id} />
       <div className="participant-card card confirm-screen">
         <div className="confirm-icon" aria-hidden="true">
           <svg viewBox="0 0 48 48">

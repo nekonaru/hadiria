@@ -6,6 +6,7 @@ import { Spinner } from '@/components/spinner'
 import { useToast } from '@/components/toast'
 import { manualAttendanceAction, type ManualState } from '@/lib/actions/events'
 import type { Attendance, FormField } from '@/lib/db/types'
+import { joinMultiValue } from '@/lib/events/schema'
 
 const initialState: ManualState = {}
 
@@ -32,11 +33,18 @@ function buildTempAttendance(
     const name = `f_${field.key}`
     const elements = form.querySelectorAll<FieldElement>(`[name="${name}"]`)
     if (field.type === 'checkbox') {
-      data[field.key] = [...elements]
-        .filter((element): element is HTMLInputElement => element instanceof HTMLInputElement)
-        .filter((element) => element.checked)
-        .map((element) => element.value)
-        .join(', ')
+      data[field.key] = joinMultiValue(
+        [...elements]
+          .filter((element): element is HTMLInputElement => element instanceof HTMLInputElement)
+          .filter((element) => element.checked)
+          .map((element) => element.value),
+      )
+    } else if (field.type === 'radio') {
+      const checked = [...elements].find(
+        (element): element is HTMLInputElement =>
+          element instanceof HTMLInputElement && element.checked,
+      )
+      data[field.key] = checked?.value ?? ''
     } else {
       const first = elements[0]
       data[field.key] = first ? first.value : ''

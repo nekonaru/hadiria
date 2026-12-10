@@ -5,6 +5,7 @@ import { FormFieldInput } from '@/components/form-field-input'
 import { Spinner } from '@/components/spinner'
 import { attendAction, type AttendState } from '@/lib/actions/attend'
 import type { FormField } from '@/lib/db/types'
+import { joinMultiValue, splitMultiValue } from '@/lib/events/schema'
 
 const initialState: AttendState = {}
 
@@ -22,11 +23,24 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false }: Props) {
   const [state, formAction, pending] = useActionState(boundAction, initialState)
   const formRef = useRef<HTMLFormElement>(null)
   const errorRef = useRef<HTMLDivElement>(null)
+  const mountedAtRef = useRef(0)
+  const dirtyRef = useRef(false)
   const storageKey = `hadiria:${eventId}`
 
   useEffect(() => {
     if (state.error) errorRef.current?.focus()
   }, [state.error])
+
+  useEffect(() => {
+    if (!kiosk) return
+    mountedAtRef.current = Date.now()
+    const timer = setInterval(() => {
+      if (Date.now() - mountedAtRef.current > 25 * 60_000 && !dirtyRef.current) {
+        window.location.reload()
+      }
+    }, 60_000)
+    return () => clearInterval(timer)
+  }, [kiosk])
 
   useEffect(() => {
     // Kiosk devices are shared between participants. Remembered answers
@@ -43,9 +57,13 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false }: Props) {
         const first = elements[0]
         if (!first) continue
         if (first instanceof HTMLInputElement && first.type === 'checkbox') {
-          const values = value.split(', ')
+          const values = splitMultiValue(value)
           elements.forEach((element) => {
             if (element instanceof HTMLInputElement) element.checked = values.includes(element.value)
+          })
+        } else if (first instanceof HTMLInputElement && first.type === 'radio') {
+          elements.forEach((element) => {
+            if (element instanceof HTMLInputElement) element.checked = element.value === value
           })
         } else {
           first.value = value
@@ -74,11 +92,18 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false }: Props) {
       const first = elements[0]
       if (!first) continue
       if (first instanceof HTMLInputElement && first.type === 'checkbox') {
-        values[field.key] = [...elements]
-          .filter((element): element is HTMLInputElement => element instanceof HTMLInputElement)
-          .filter((element) => element.checked)
-          .map((element) => element.value)
-          .join(', ')
+        values[field.key] = joinMultiValue(
+          [...elements]
+            .filter((element): element is HTMLInputElement => element instanceof HTMLInputElement)
+            .filter((element) => element.checked)
+            .map((element) => element.value),
+        )
+      } else if (first instanceof HTMLInputElement && first.type === 'radio') {
+        const checked = [...elements].find(
+          (element): element is HTMLInputElement =>
+            element instanceof HTMLInputElement && element.checked,
+        )
+        values[field.key] = checked?.value ?? ''
       } else {
         values[field.key] = first.value
       }
@@ -91,7 +116,14 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false }: Props) {
   }
 
   return (
-    <form ref={formRef} action={formAction} onSubmit={rememberAnswers}>
+    <form
+      ref={formRef}
+      action={formAction}
+      onSubmit={rememberAnswers}
+      onChange={() => {
+        dirtyRef.current = true
+      }}
+    >
       <input type="hidden" name="ticket" value={ticket} />
       <input type="hidden" name="kiosk" value={kiosk ? eventId : ''} />
       {state.error ? (

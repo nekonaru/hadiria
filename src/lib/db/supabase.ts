@@ -196,22 +196,35 @@ class SupabaseStore implements Store {
   async listAttendances(eventId: string, options: ListOptions = {}): Promise<Attendance[]> {
     const limit = options.limit ?? 50
     const term = options.search?.trim().toLowerCase() ?? ''
-    let query = this.client
-      .from('attendances')
-      .select('*')
-      .eq('event_id', eventId)
-      .order('checked_in_at', { ascending: false })
-    if (options.before) query = query.lt('checked_in_at', options.before)
-    if (options.method) query = query.eq('method', options.method)
+    // PostgREST caps every response at 1000 rows regardless of .limit(),
+    // so larger windows must page through with .range().
+    const fetchWindow = async (target: number): Promise<Attendance[]> => {
+      const collected: Attendance[] = []
+      for (let from = 0; collected.length < target; from += 1000) {
+        let query = this.client
+          .from('attendances')
+          .select('*')
+          .eq('event_id', eventId)
+          .order('checked_in_at', { ascending: false })
+          .order('id', { ascending: true })
+          .range(from, Math.min(from + 999, target - 1))
+        if (options.before) query = query.lt('checked_in_at', options.before)
+        if (options.method) query = query.eq('method', options.method)
+        const { data, error } = await query
+        if (error) fail(error)
+        const rows = (data ?? []).map(mapAttendance)
+        collected.push(...rows)
+        if (rows.length < Math.min(1000, target - from)) break
+      }
+      return collected
+    }
     if (term) {
       // Search also covers free-form answer data, which PostgREST cannot
       // match portably on a jsonb column. Fetch a bounded candidate window
       // newest-first, then filter in JS to match the SQLite store exactly.
-      const candidateLimit = Math.min(20000, Math.max(limit * 10, limit))
-      const { data, error } = await query.limit(candidateLimit)
-      if (error) fail(error)
-      return (data ?? [])
-        .map(mapAttendance)
+      const candidateLimit = Math.min(20000, Math.max(limit * 10, 2000))
+      const candidates = await fetchWindow(candidateLimit)
+      return candidates
         .filter(
           (row) =>
             row.displayName.toLowerCase().includes(term) ||
@@ -220,9 +233,7 @@ class SupabaseStore implements Store {
         )
         .slice(0, limit)
     }
-    const { data, error } = await query.limit(limit)
-    if (error) fail(error)
-    return (data ?? []).map(mapAttendance)
+    return fetchWindow(limit)
   }
 
   async getAttendance(id: string): Promise<Attendance | null> {
@@ -237,26 +248,19 @@ class SupabaseStore implements Store {
 
   async countAttendancesByEvent(eventIds: string[]): Promise<Record<string, number>> {
     const counts: Record<string, number> = {}
-    for (const eventId of eventIds) counts[eventId] = 0
-    for (let start = 0; start < eventIds.length; start += 50) {
-      const chunk = eventIds.slice(start, start + 50)
-      let from = 0
-      for (;;) {
-        const { data, error } = await this.client
-          .from('attendances')
-          .select('event_id')
-          .in('event_id', chunk)
-          .order('id', { ascending: true })
-          .range(from, from + 999)
-        if (error) fail(error)
-        const rows = data ?? []
-        for (const row of rows) {
-          const key = String(row.event_id)
-          counts[key] = (counts[key] ?? 0) + 1
-        }
-        if (rows.length < 1000) break
-        from += 1000
-      }
+    for (let start = 0; start < eventIds.length; start += 10) {
+      const chunk = eventIds.slice(start, start + 10)
+      const entries = await Promise.all(
+        chunk.map(async (eventId) => {
+          const { count, error } = await this.client
+            .from('attendances')
+            .select('id', { count: 'exact', head: true })
+            .eq('event_id', eventId)
+          if (error) fail(error)
+          return [eventId, count ?? 0] as const
+        }),
+      )
+      for (const [eventId, count] of entries) counts[eventId] = count
     }
     return counts
   }

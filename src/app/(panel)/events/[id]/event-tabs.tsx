@@ -23,6 +23,13 @@ export function EventTabs({ summary, attendance, settings, initialTab = 'summary
   const panels: Record<EventTabId, React.ReactNode> = { summary, attendance, settings }
 
   function onKeyDown(event: React.KeyboardEvent, index: number): void {
+    if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault()
+      const nextIndex = event.key === 'Home' ? 0 : TABS.length - 1
+      setActive(TABS[nextIndex].id)
+      tabRefs.current[nextIndex]?.focus()
+      return
+    }
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
     event.preventDefault()
     const delta = event.key === 'ArrowRight' ? 1 : -1
