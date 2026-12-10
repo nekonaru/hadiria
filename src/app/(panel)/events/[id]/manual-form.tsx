@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import { FormFieldInput } from '@/components/form-field-input'
 import { manualAttendanceAction, type ManualState } from '@/lib/actions/events'
 import type { FormField } from '@/lib/db/types'
 
@@ -20,37 +21,7 @@ export function ManualForm({ eventId, fields }: { eventId: string; fields: FormF
       {state.success ? <div className="alert alert-success">{state.success}</div> : null}
       <div className="form-grid">
         {fields.map((field) => (
-          <div className="field" key={field.key}>
-            <label className="label" htmlFor={`manual-${field.key}`}>
-              {field.label}
-              {field.required ? ' *' : ''}
-            </label>
-            {field.type === 'select' ? (
-              <select
-                className="select"
-                id={`manual-${field.key}`}
-                name={`f_${field.key}`}
-                required={field.required}
-              >
-                <option value="">Pilih...</option>
-                {(field.options ?? []).map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                className="input"
-                id={`manual-${field.key}`}
-                name={`f_${field.key}`}
-                type={field.type === 'email' ? 'email' : field.type === 'phone' ? 'tel' : 'text'}
-                inputMode={field.type === 'number' ? 'numeric' : undefined}
-                required={field.required}
-                maxLength={200}
-              />
-            )}
-          </div>
+          <FormFieldInput key={field.key} field={field} namePrefix="f_" />
         ))}
       </div>
       <button className="btn btn-navy btn-sm" type="submit" disabled={pending}>

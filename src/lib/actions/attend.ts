@@ -5,7 +5,7 @@ import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getStore } from '@/lib/db'
 import { DuplicateIdentityError } from '@/lib/db/types'
-import { displayNameFor, validateAnswers } from '@/lib/events/schema'
+import { displayNameFor, readAnswers, validateAnswers } from '@/lib/events/schema'
 import { formatTime } from '@/lib/format'
 import { makeProofToken } from '@/lib/proof/token'
 import { verifyTicket } from '@/lib/qr/ticket'
@@ -46,11 +46,7 @@ export async function attendAction(
     return { error: `Terlalu banyak percobaan. Coba lagi dalam ${limit.retryAfter} detik.` }
   }
 
-  const raw: Record<string, string> = {}
-  for (const field of event.formSchema) {
-    raw[field.key] = String(formData.get(field.key) ?? '')
-  }
-  const checked = validateAnswers(event.formSchema, raw)
+  const checked = validateAnswers(event.formSchema, readAnswers(event.formSchema, formData))
   if (!checked.ok) return { error: checked.error }
 
   const cookieStore = await cookies()

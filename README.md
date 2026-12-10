@@ -64,9 +64,11 @@
 
 | Feature | Description |
 |---------|-------------|
-| **Form builder** | Add, remove, reorder and require fields: text, number, email, phone, select |
-| **Templates** | Attendance (Nama, NIM, Prodi) and guest book (Nama, Instansi, Jabatan, Email, No HP) |
-| **Configurable identity** | Pick which field must be unique, or none at all for an open guest book |
+| **Form builder** | Add, remove, reorder, duplicate and require fields: text, long text, number, email, phone, dropdown, multiple choice, checkboxes and date |
+| **Templates** | Six starters: attendance, guest book, seminar, organization meeting, class and competition |
+| **Options and help** | Edit each choice option one by one and add a short help text under any field |
+| **Live preview** | See the participant form exactly as it will render before the event opens |
+| **Configurable identity** | Pick which field must be unique, or none at all for an open guest book (single-value fields only) |
 | **Prefill** | Answers are remembered on the same phone for the next visit (localStorage, never the server) |
 
 ### Organizer dashboard

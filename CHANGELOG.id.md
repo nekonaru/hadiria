@@ -2,6 +2,28 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v1.1.0
+
+Form yang lebih kaya: lebih banyak tipe field, enam template dan editor yang lebih nyaman.
+
+### Fitur baru
+
+- **Lebih banyak tipe field.** Teks panjang, pilihan ganda, kotak centang dan tanggal, di samping teks, angka, email, no HP dan dropdown.
+- **Enam template.** Absensi, buku tamu, seminar, rapat organisasi, kelas dan lomba.
+- **Editor opsi.** Edit tiap opsi pilihan di input sendiri, tambah atau hapus opsi.
+- **Duplikat field.** Kloning field dengan key baru dalam satu klik.
+- **Teks bantuan.** Tambah petunjuk singkat di bawah field mana pun, tampil ke peserta.
+- **Preview langsung.** Lihat form peserta seperti yang akan tampil sebelum event dibuka.
+- **Validasi editor.** Tombol simpan tetap nonaktif selama label atau opsi belum valid.
+
+### Peningkatan
+
+- **Renderer field bersama.** Form peserta dan form absen manual sekarang memakai komponen yang sama.
+
+### Penggunaan
+
+Sama seperti sebelumnya: `npm install`, `npm run seed`, `npm run dev`.
+
 ## v1.0.0
 
 Hadiria v1.0.0 membawa absensi QR dan buku tamu yang bisa diatur untuk kegiatan kampus.

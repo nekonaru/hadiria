@@ -7,7 +7,7 @@ import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
 import { DuplicateIdentityError, type EventRecord } from '@/lib/db/types'
 import { User } from '@/lib/db/types'
-import { displayNameFor, eventInputSchema, validateAnswers } from '@/lib/events/schema'
+import { displayNameFor, eventInputSchema, readAnswers, validateAnswers } from '@/lib/events/schema'
 import { fromWibInputValue } from '@/lib/format'
 
 export interface EventFormState {
@@ -112,11 +112,7 @@ export async function manualAttendanceAction(
   if (!owned) return { error: 'Event tidak ditemukan.' }
   const { user, event } = owned
 
-  const raw: Record<string, string> = {}
-  for (const field of event.formSchema) {
-    raw[field.key] = String(formData.get(`f_${field.key}`) ?? '')
-  }
-  const checked = validateAnswers(event.formSchema, raw)
+  const checked = validateAnswers(event.formSchema, readAnswers(event.formSchema, formData, 'f_'))
   if (!checked.ok) return { error: checked.error }
 
   const displayName = displayNameFor(event.formSchema, checked.data)

@@ -1,7 +1,32 @@
 import { z } from 'zod'
-import type { FormField } from '@/lib/db/types'
+import type { FieldType, FormField } from '@/lib/db/types'
 
 export const DEFAULT_NIM_PATTERN = '^\\d{8,12}$'
+
+export const FIELD_TYPES: FieldType[] = [
+  'text',
+  'textarea',
+  'number',
+  'email',
+  'phone',
+  'select',
+  'radio',
+  'checkbox',
+  'date',
+]
+
+export const CHOICE_TYPES: FieldType[] = ['select', 'radio', 'checkbox']
+
+export const SINGLE_VALUE_TYPES: FieldType[] = [
+  'text',
+  'textarea',
+  'number',
+  'email',
+  'phone',
+  'select',
+  'radio',
+  'date',
+]
 
 export const formFieldSchema = z.object({
   key: z
@@ -10,11 +35,12 @@ export const formFieldSchema = z.object({
     .max(40)
     .regex(/^[a-z][a-z0-9_]*$/, 'key must be a lowercase slug'),
   label: z.string().min(1).max(60),
-  type: z.enum(['text', 'number', 'email', 'phone', 'select']),
+  type: z.enum(['text', 'textarea', 'number', 'email', 'phone', 'select', 'radio', 'checkbox', 'date']),
   required: z.boolean(),
   options: z.array(z.string().min(1).max(60)).max(20).optional(),
   pattern: z.string().max(200).optional(),
   placeholder: z.string().max(80).optional(),
+  help: z.string().max(120).optional(),
 })
 
 export const eventInputSchema = z.object({
@@ -48,12 +74,43 @@ export function slugifyKey(label: string, existing: string[]): string {
   return key
 }
 
-export function displayNameFor(fields: FormField[], data: Record<string, string>): string {
-  const preferred =
-    fields.find((field) => field.key === 'nama') ??
-    fields.find((field) => /nama/i.test(field.label))
-  const value = preferred ? data[preferred.key] : Object.values(data)[0]
-  return value || 'Peserta'
+export function isMultiValue(type: FieldType): boolean {
+  return type === 'checkbox'
+}
+
+export function editorErrors(fields: FormField[]): string[] {
+  const errors: string[] = []
+  fields.forEach((field, index) => {
+    const position = `Field ${index + 1}`
+    if (!field.label.trim()) errors.push(`${position}: label tidak boleh kosong.`)
+    if (CHOICE_TYPES.includes(field.type)) {
+      const options = (field.options ?? []).filter((option) => option.trim())
+      if (options.length < 2) errors.push(`${position} ("${field.label || 'tanpa label'}"): minimal 2 opsi.`)
+      if (new Set(options).size !== options.length) errors.push(`${position}: ada opsi yang duplikat.`)
+    }
+  })
+  return errors
+}
+
+export function readAnswers(
+  fields: FormField[],
+  formData: FormData,
+  prefix = '',
+): Record<string, string> {
+  const raw: Record<string, string> = {}
+  for (const field of fields) {
+    const name = `${prefix}${field.key}`
+    if (isMultiValue(field.type)) {
+      raw[field.key] = formData
+        .getAll(name)
+        .map(String)
+        .filter(Boolean)
+        .join(', ')
+    } else {
+      raw[field.key] = String(formData.get(name) ?? '')
+    }
+  }
+  return raw
 }
 
 export function validateAnswers(
@@ -67,7 +124,25 @@ export function validateAnswers(
       return { ok: false, error: `Field "${field.label}" wajib diisi.` }
     }
     if (!value) continue
-    if (value.length > 200) {
+
+    if (field.type === 'checkbox') {
+      const values = value
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean)
+      if (field.options) {
+        for (const item of values) {
+          if (!field.options.includes(item)) {
+            return { ok: false, error: `Pilihan "${field.label}" tidak valid.` }
+          }
+        }
+      }
+      data[field.key] = values.join(', ')
+      continue
+    }
+
+    const maxLength = field.type === 'textarea' ? 1000 : 200
+    if (value.length > maxLength) {
       return { ok: false, error: `Field "${field.label}" terlalu panjang.` }
     }
     if (field.type === 'number' && !/^\d+$/.test(value)) {
@@ -79,8 +154,13 @@ export function validateAnswers(
     if (field.type === 'phone' && !/^[+0-9][0-9\s-]{7,}$/.test(value)) {
       return { ok: false, error: `Field "${field.label}" harus berupa nomor HP yang valid.` }
     }
-    if (field.type === 'select' && field.options && !field.options.includes(value)) {
-      return { ok: false, error: `Pilihan "${field.label}" tidak valid.` }
+    if (field.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      return { ok: false, error: `Field "${field.label}" harus berupa tanggal yang valid.` }
+    }
+    if ((field.type === 'select' || field.type === 'radio') && field.options) {
+      if (!field.options.includes(value)) {
+        return { ok: false, error: `Pilihan "${field.label}" tidak valid.` }
+      }
     }
     if (field.pattern) {
       let regex: RegExp
@@ -96,4 +176,12 @@ export function validateAnswers(
     data[field.key] = value
   }
   return { ok: true, data }
+}
+
+export function displayNameFor(fields: FormField[], data: Record<string, string>): string {
+  const preferred =
+    fields.find((field) => field.key === 'nama') ??
+    fields.find((field) => /nama/i.test(field.label))
+  const value = preferred ? data[preferred.key] : Object.values(data)[0]
+  return value || 'Peserta'
 }

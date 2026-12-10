@@ -64,9 +64,11 @@
 
 | Fitur | Keterangan |
 |---------|-------------|
-| **Editor form** | Tambah, hapus, urutkan dan wajibkan field: teks, angka, email, no HP, pilihan |
-| **Template** | Absensi (Nama, NIM, Prodi) dan buku tamu (Nama, Instansi, Jabatan, Email, No HP) |
-| **Identitas bisa diatur** | Pilih field yang harus unik, atau tidak sama sekali untuk buku tamu terbuka |
+| **Editor form** | Tambah, hapus, urutkan, duplikat dan wajibkan field: teks, teks panjang, angka, email, no HP, dropdown, pilihan ganda, kotak centang dan tanggal |
+| **Template** | Enam pilihan: absensi, buku tamu, seminar, rapat organisasi, kelas dan lomba |
+| **Opsi dan bantuan** | Edit tiap opsi pilihan satu per satu dan tambah teks bantuan di bawah field mana pun |
+| **Preview langsung** | Lihat form peserta persis seperti yang akan tampil sebelum event dibuka |
+| **Identitas bisa diatur** | Pilih field yang harus unik, atau tidak sama sekali untuk buku tamu terbuka (hanya field bernilai tunggal) |
 | **Isi otomatis** | Jawaban diingat di HP yang sama untuk kunjungan berikutnya (localStorage, bukan di server) |
 
 ### Dashboard panitia
