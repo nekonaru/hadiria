@@ -107,6 +107,29 @@ export async function deleteEventAction(formData: FormData): Promise<void> {
   redirect('/dashboard')
 }
 
+export async function duplicateEventAction(formData: FormData): Promise<void> {
+  const id = String(formData.get('eventId') ?? '')
+  const owned = await loadOwnedEvent(id)
+  if (!owned) return
+  const { user, event } = owned
+  const copy = await getStore().createEvent({
+    title: `${event.title} (copy)`.slice(0, 120),
+    description: event.description,
+    location: event.location,
+    eventDate: event.eventDate,
+    openAt: event.openAt,
+    closeAt: event.closeAt,
+    qrMode: event.qrMode,
+    qrSecret: crypto.randomBytes(32).toString('hex'),
+    status: 'draft',
+    formSchema: event.formSchema,
+    identityField: event.identityField,
+    createdBy: user.id,
+  })
+  revalidatePath('/dashboard')
+  redirect(`/events/${copy.id}/edit`)
+}
+
 export async function manualAttendanceAction(
   _prev: ManualState,
   formData: FormData,

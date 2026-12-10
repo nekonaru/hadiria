@@ -2,6 +2,36 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v1.3.0
+
+Peralatan panitia, hardening dan pengalaman peserta yang lebih kaya.
+
+### Fitur baru
+
+- **Manajemen pengguna.** Halaman admin untuk menambah dan menghapus akun panitia, dan tiap panitia bisa mengganti passwordnya.
+- **Edit event.** Ubah nama, waktu, lokasi dan form setelah dibuat, atau duplikat event.
+- **Filter daftar hadir.** Cari berdasarkan nama atau NIM, filter metode, dan export mengikuti filter.
+- **Koreksi baris.** Edit atau hapus satu baris kehadiran dari halaman event.
+- **Poster QR.** Poster PDF A4 siap cetak untuk event dengan QR statis.
+- **Export Excel.** XLSX di samping CSV.
+- **Halaman privasi.** Apa yang disimpan, kenapa, dan cara meminta penghapusan.
+- **Bisa di-install di HP.** Tombol install muncul saat browser mendukung.
+
+### Peningkatan
+
+- **Penyimpan rate limit bisa diatur.** Upstash Redis jika dikonfigurasi, in-memory jika tidak.
+- **CSP dengan nonce.** Nonce script per request lewat `proxy.ts`.
+- **Cookie sesi diperkuat.** Prefix `__Host-` di produksi.
+- **Aksesibilitas.** Urutan heading diperbaiki dan kontras teks dinaikkan; Lighthouse aksesibilitas 1.0 di halaman dashboard dan peserta.
+- **Test end-to-end.** Playwright menjalankan alur nyata di CI.
+- **Load test.** Script yang bisa diulang beserta hasilnya.
+- **Cek uptime.** Pemeriksaan health produksi terjadwal.
+- **Statistik harian dan per jam.** Rincian kehadiran di halaman event.
+
+### Penggunaan
+
+Sama seperti sebelumnya: `npm install`, `npm run seed`, `npm run dev`.
+
 ## v1.2.0
 
 PWA yang bisa di-install, arsitektur lebih rapi dan render QR yang di-cache.

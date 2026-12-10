@@ -2,6 +2,36 @@
 
 All notable changes to this project are documented in this file.
 
+## v1.3.0
+
+Organizer tools, hardening and a richer participant experience.
+
+### New features
+
+- **User management.** An admin page to add and remove organizer accounts, and every organizer can change their password.
+- **Event editing.** Change the title, time, location and form after creation, or duplicate an event.
+- **Attendance filters.** Search by name or NIM, filter by method, and the exports follow the filter.
+- **Row corrections.** Edit or delete a single attendance row from the event page.
+- **QR poster.** A printable A4 PDF poster for static QR events.
+- **Excel export.** XLSX next to CSV.
+- **Privacy page.** What is stored, why, and how to get it removed.
+- **Installable on the phone.** An install button appears when the browser supports it.
+
+### Improvements
+
+- **Configurable rate limit store.** Upstash Redis when configured, in-memory otherwise.
+- **CSP with a nonce.** A per-request script nonce via `proxy.ts`.
+- **Hardened session cookie.** `__Host-` prefix in production.
+- **Accessibility.** Heading order fixed and text contrast raised; Lighthouse accessibility 1.0 on the dashboard and participant pages.
+- **End-to-end tests.** Playwright runs the real flows in CI.
+- **Load test.** A repeatable script with recorded results.
+- **Uptime check.** A scheduled production health check.
+- **Daily and hourly stats.** Attendance breakdown on the event page.
+
+### Usage
+
+Same as before: `npm install`, `npm run seed`, `npm run dev`.
+
 ## v1.2.0
 
 Installable PWA, a tidier architecture and cached QR rendering.

@@ -80,12 +80,18 @@
 | **Pembaruan langsung** | Layar QR dan halaman event memperbarui diri tiap beberapa detik |
 | **Daftar hadir** | Entri terbaru dengan waktu, nama, metode dan data yang dikirim |
 | **Penanda perangkat** | Baris dari perangkat yang mengirim banyak identitas berbeda ditandai untuk diperiksa |
+| **Pencarian dan filter** | Cari peserta berdasarkan nama atau NIM, filter metode, dan export mengikuti filter |
+| **Koreksi baris** | Edit atau hapus satu baris kehadiran |
+| **Edit event** | Ubah detail dan form setelah dibuat, atau duplikat event |
+| **Manajemen pengguna** | Admin menambah atau menghapus akun panitia; tiap orang bisa mengganti passwordnya |
 
 ### Data dan export
 
 | Fitur | Keterangan |
 |---------|-------------|
 | **Export CSV** | UTF-8 dengan BOM (siap Excel) dan perlindungan formula injection |
+| **Export Excel** | XLSX di samping CSV |
+| **Poster QR** | Poster PDF A4 siap cetak untuk event dengan QR statis |
 | **Bukti PDF** | Peserta mengunduh bukti kehadiran bertanda tangan, berlaku 24 jam |
 | **Dua driver database** | SQLite bawaan untuk kerja lokal, Supabase Postgres di produksi |
 
@@ -105,6 +111,8 @@
 | **Bisa di-install (PWA)** | Tambah ke home screen, jendela standalone, ikon aplikasi dan manifest |
 | **Halaman offline** | Halaman tersimpan yang menjelaskan absen butuh internet |
 | **Terasa native** | Safe area, target sentuh 44 px, fokus terlihat, dukungan reduced motion, state loading dan error |
+| **Tombol install** | Tombol install di halaman peserta saat browser mendukung |
+| **Halaman privasi** | Apa yang disimpan, kenapa, dan cara meminta penghapusan |
 | **Halaman aksesibel** | Main landmark, input berlabel, penghitung live dan pesan error yang jelas |
 
 ---
@@ -405,7 +413,7 @@ Belum ada halaman pengaturan akun. Set `ADMIN_PASSWORD` sebelum menjalankan `npm
 <details>
 <summary><b>Bisakah satu event punya beberapa sesi atau hari?</b></summary>
 
-Belum. Satu event punya satu jendela buka dan tutup. Untuk acara multi-hari, buat satu event per hari.
+Satu event punya satu jendela buka dan tutup, dan jendela itu bisa mencakup beberapa hari. Halaman event menampilkan rincian per hari. Sesi terpisah dengan QR sendiri per hari belum didukung.
 
 </details>
 

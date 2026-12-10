@@ -3,11 +3,11 @@ import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { AutoRefresh } from '@/components/auto-refresh'
-import { deleteEventAction, setEventStatusAction } from '@/lib/actions/events'
+import { deleteEventAction, duplicateEventAction, setEventStatusAction } from '@/lib/actions/events'
 import { requireUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
 import { appUrl } from '@/lib/env'
-import { formatDate, formatDateTime, formatTime } from '@/lib/shared/format'
+import { formatDate, formatDateTime, formatTime, toWibInputValue } from '@/lib/shared/format'
 import { AttendanceActions } from './attendance-actions'
 import { ManualForm } from './manual-form'
 
@@ -58,6 +58,18 @@ export default async function EventPage({
   }
   const hours = [...perHour.entries()].sort((a, b) => a[0].localeCompare(b[0]))
   const maxHour = Math.max(1, ...hours.map(([, count]) => count))
+
+  const perDay = new Map<string, number>()
+  for (const attendance of statsRows) {
+    const key = toWibInputValue(attendance.checkedInAt).slice(0, 10)
+    perDay.set(key, (perDay.get(key) ?? 0) + 1)
+  }
+  const days = [...perDay.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+  const maxDay = Math.max(1, ...days.map(([, count]) => count))
+  const dayFormatter = new Intl.DateTimeFormat('id-ID', {
+    dateStyle: 'medium',
+    timeZone: 'Asia/Jakarta',
+  })
 
   const headerStore = await headers()
   const origin =
@@ -142,6 +154,24 @@ export default async function EventPage({
               </div>
             ))}
           </div>
+          {days.length > 1 ? (
+            <>
+              <h2 className="mt-2">Kehadiran per hari</h2>
+              <div className="bar-chart">
+                {days.map(([day, count]) => (
+                  <div className="bar-row" key={day}>
+                    <span className="bar-label">
+                      {dayFormatter.format(new Date(`${day}T00:00:00+07:00`))}
+                    </span>
+                    <span className="bar-track">
+                      <span className="bar-fill" style={{ width: `${(count / maxDay) * 100}%` }} />
+                    </span>
+                    <span className="bar-count">{count}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : null}
         </div>
       ) : null}
 
@@ -165,6 +195,12 @@ export default async function EventPage({
               />
               <button className="btn btn-ghost btn-sm" type="submit">
                 {event.status === 'open' ? 'Tutup absen' : 'Buka absen'}
+              </button>
+            </form>
+            <form action={duplicateEventAction}>
+              <input type="hidden" name="eventId" value={event.id} />
+              <button className="btn btn-ghost btn-sm" type="submit">
+                Duplikat
               </button>
             </form>
             <details>

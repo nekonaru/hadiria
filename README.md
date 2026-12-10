@@ -80,12 +80,18 @@
 | **Live refresh** | QR screen and event page update on their own every few seconds |
 | **Attendee list** | Latest entries with time, name, method and the submitted data |
 | **Device flag** | Rows from a device that submits many different identities are marked for review |
+| **Search and filters** | Find an attendee by name or NIM, filter by method, and the exports follow the filter |
+| **Row corrections** | Edit or delete a single attendance row |
+| **Event editing** | Change details and form after creation, or duplicate an event |
+| **User management** | Admins add or remove organizer accounts; everyone can change their own password |
 
 ### Data and export
 
 | Feature | Description |
 |---------|-------------|
 | **CSV export** | UTF-8 with BOM (Excel-ready) and formula injection protection |
+| **Excel export** | XLSX next to CSV |
+| **QR poster** | Printable A4 PDF poster for static QR events |
 | **PDF proof** | Attendees download a signed proof of attendance, valid for 24 hours |
 | **Two database drivers** | Built-in SQLite for local work, Supabase Postgres in production |
 
@@ -105,6 +111,8 @@
 | **Installable (PWA)** | Add to home screen, standalone window, app icons and a manifest |
 | **Offline page** | A cached page explains that check-in needs internet |
 | **Native feel** | Safe areas, 44 px touch targets, visible focus rings, reduced motion support, loading and error states |
+| **Install prompt** | Install button on the participant page when the browser supports it |
+| **Privacy page** | What is stored, why, and how to ask for removal |
 | **Accessible pages** | Main landmarks, labelled inputs, live counters and clear error messages |
 
 ---
@@ -405,7 +413,7 @@ There is no account settings page yet. Set `ADMIN_PASSWORD` before running `npm 
 <details>
 <summary><b>Can one event have multiple sessions or days?</b></summary>
 
-Not yet. One event has one open and close window. For a multi-day event, create one event per day.
+One event has one open and close window, and that window can span several days. The event page shows a per-day breakdown. Separate sessions with their own QR per day are not supported yet.
 
 </details>
 
