@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import Script from 'next/script'
 import { ServiceWorkerRegistration } from '@/components/service-worker-registration'
 import { ToastProvider } from '@/components/toast'
 import './globals.css'
@@ -30,7 +31,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id">
+    <html lang="id" suppressHydrationWarning>
+      <Script id="theme-init" strategy="beforeInteractive">
+        {`try{var t=localStorage.getItem('hadiria-theme');if(t==='light'||t==='dark'){document.documentElement.dataset.theme=t}}catch(e){}`}
+      </Script>
       <body>
         <ToastProvider>{children}</ToastProvider>
         <ServiceWorkerRegistration />

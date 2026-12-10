@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
 
-export const TICKET_TTL_MS = 10 * 60_000
+export const TICKET_TTL_MS = 30 * 60_000
 
 function sign(eventId: string, expiresAt: number, secret: string): string {
   return crypto

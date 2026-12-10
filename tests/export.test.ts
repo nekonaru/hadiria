@@ -55,6 +55,12 @@ describe('attendance export', () => {
     expect(rows[0]).toContain('2210512034')
   })
 
+  it('exports no form columns when the selection is explicitly empty', () => {
+    const { headers, rows } = buildAttendanceExport(EVENT, [attendance({})], [USER], [])
+    expect(headers).toEqual(['Waktu', 'Nama', 'Metode', 'Diinput oleh', 'Ditandai'])
+    expect(rows[0]).toHaveLength(5)
+  })
+
   it('shows the organizer name for manual rows instead of the user id', () => {
     const { rows } = buildAttendanceExport(
       EVENT,

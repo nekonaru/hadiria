@@ -9,6 +9,7 @@ import { verifyProofToken } from '@/lib/proof/token'
 
 export const metadata: Metadata = {
   title: 'Absen berhasil',
+  robots: { index: false, follow: false },
 }
 
 export default async function SuccessPage({

@@ -62,7 +62,7 @@ async function EventBody({
   publicUrl: string
   search: string
   method?: 'qr' | 'manual'
-  cols: string[]
+  cols: string[] | null
   limit: number
   initialTab: EventTabId
 }) {
@@ -70,13 +70,13 @@ async function EventBody({
   const filterParams = new URLSearchParams()
   if (search) filterParams.set('q', search)
   if (method) filterParams.set('method', method)
-  if (cols.length > 0) filterParams.set('cols', cols.join(','))
+  if (cols !== null) filterParams.set('cols', cols.join(','))
 
   const moreParams = new URLSearchParams(filterParams)
   moreParams.set('tab', 'daftar')
   moreParams.set('limit', String(Math.min(500, limit * 2)))
 
-  const [attendances, total, statsRows] = await Promise.all([
+  const [attendances, total, statsRows, flagged] = await Promise.all([
     store.listAttendances(event.id, {
       limit,
       search: search || undefined,
@@ -84,8 +84,8 @@ async function EventBody({
     }),
     store.countAttendances(event.id),
     store.listAttendances(event.id, { limit: 1000 }),
+    store.countFlaggedAttendances(event.id),
   ])
-  const flagged = statsRows.filter((attendance) => attendance.flagged).length
   const perHour = new Map<string, number>()
   for (const attendance of statsRows) {
     const hour = hourFormatter.format(new Date(attendance.checkedInAt))
@@ -249,12 +249,6 @@ async function EventBody({
               {event.status === 'open' ? 'Tutup absen' : 'Buka absen'}
             </button>
           </form>
-          <form action={duplicateEventAction}>
-            <input type="hidden" name="eventId" value={event.id} />
-            <button className="btn btn-ghost btn-sm" type="submit">
-              Duplikat
-            </button>
-          </form>
           <details>
             <summary className="btn btn-ghost btn-sm" style={{ listStyle: 'none' }}>
               Duplikat
@@ -306,15 +300,14 @@ export default async function EventPage({
 
   const search = typeof query.q === 'string' ? query.q.trim() : ''
   const method = query.method === 'qr' || query.method === 'manual' ? query.method : undefined
-  const cols = Array.isArray(query.cols)
-    ? query.cols
-    : typeof query.cols === 'string'
-      ? query.cols.split(',').filter(Boolean)
-      : []
+  const cols: string[] | null =
+    query.cols === undefined
+      ? null
+      : (Array.isArray(query.cols) ? query.cols : query.cols.split(',')).filter(Boolean)
   const filterParams = new URLSearchParams()
   if (search) filterParams.set('q', search)
   if (method) filterParams.set('method', method)
-  if (cols.length > 0) filterParams.set('cols', cols.join(','))
+  if (cols !== null) filterParams.set('cols', cols.join(','))
   const filterSuffix = filterParams.toString() ? `?${filterParams}` : ''
   const limit = Math.min(500, Math.max(100, Number(query.limit) || 100))
   const initialTab: EventTabId =

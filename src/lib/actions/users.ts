@@ -64,6 +64,7 @@ export async function deleteUserAction(formData: FormData): Promise<void> {
   for (const event of events) {
     await store.deleteEvent(event.id)
   }
+  await store.clearAttendanceInputBy(id)
   await store.deleteUser(id)
   revalidatePath('/users')
   revalidatePath('/dashboard')

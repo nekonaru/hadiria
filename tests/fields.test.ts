@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { FormField } from '@/lib/db/types'
-import { formFieldSchema, readAnswers, validateAnswers } from '@/lib/events/schema'
+import {
+  editorErrors,
+  eventInputSchema,
+  formFieldSchema,
+  isValidLocalDateTime,
+  readAnswers,
+  validateAnswers,
+} from '@/lib/events/schema'
 import { FORM_TEMPLATES, findTemplate } from '@/lib/events/templates'
 
 const FIELDS: FormField[] = [
@@ -104,6 +111,37 @@ describe('readAnswers', () => {
     formData.set('f_kategori', 'B')
     formData.append('f_minat', 'Musik')
     expect(readAnswers(FIELDS, formData, 'f_')).toMatchObject({ minat: 'Musik', kategori: 'B' })
+  })
+})
+
+describe('event date validation', () => {
+  it('rejects impossible calendar dates and times', () => {
+    expect(isValidLocalDateTime('2026-01-01T08:30')).toBe(true)
+    expect(isValidLocalDateTime('2026-02-30T08:30')).toBe(false)
+    expect(isValidLocalDateTime('2026-01-01T24:00')).toBe(false)
+    expect(isValidLocalDateTime('2026-01-01T08:60')).toBe(false)
+    const parsed = eventInputSchema.safeParse({
+      title: 'Acara Uji',
+      description: '',
+      location: '',
+      eventDate: '2026-13-45',
+      openAtLocal: '2026-12-10T08:00',
+      closeAtLocal: '2026-12-10T12:00',
+      qrMode: 'static',
+      identityField: null,
+      formSchema: [{ key: 'nama', label: 'Nama', type: 'text', required: true }],
+    })
+    expect(parsed.success).toBe(false)
+  })
+
+  it('flags more than 12 editor fields', () => {
+    const fields = Array.from({ length: 13 }, (_, index) => ({
+      key: `field_${index}`,
+      label: `Field ${index}`,
+      type: 'text' as const,
+      required: false,
+    }))
+    expect(editorErrors(fields)).toContain('Form maksimal 12 field.')
   })
 })
 

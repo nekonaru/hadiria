@@ -207,7 +207,7 @@ class SupabaseStore implements Store {
       // Search also covers free-form answer data, which PostgREST cannot
       // match portably on a jsonb column. Fetch a bounded candidate window
       // newest-first, then filter in JS to match the SQLite store exactly.
-      const candidateLimit = Math.min(5000, Math.max(limit * 10, limit))
+      const candidateLimit = Math.min(20000, Math.max(limit * 10, limit))
       const { data, error } = await query.limit(candidateLimit)
       if (error) fail(error)
       return (data ?? [])
@@ -223,6 +223,60 @@ class SupabaseStore implements Store {
     const { data, error } = await query.limit(limit)
     if (error) fail(error)
     return (data ?? []).map(mapAttendance)
+  }
+
+  async getAttendance(id: string): Promise<Attendance | null> {
+    const { data, error } = await this.client
+      .from('attendances')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle()
+    if (error) fail(error)
+    return data ? mapAttendance(data) : null
+  }
+
+  async countAttendancesByEvent(eventIds: string[]): Promise<Record<string, number>> {
+    const counts: Record<string, number> = {}
+    for (const eventId of eventIds) counts[eventId] = 0
+    for (let start = 0; start < eventIds.length; start += 50) {
+      const chunk = eventIds.slice(start, start + 50)
+      let from = 0
+      for (;;) {
+        const { data, error } = await this.client
+          .from('attendances')
+          .select('event_id')
+          .in('event_id', chunk)
+          .order('id', { ascending: true })
+          .range(from, from + 999)
+        if (error) fail(error)
+        const rows = data ?? []
+        for (const row of rows) {
+          const key = String(row.event_id)
+          counts[key] = (counts[key] ?? 0) + 1
+        }
+        if (rows.length < 1000) break
+        from += 1000
+      }
+    }
+    return counts
+  }
+
+  async countFlaggedAttendances(eventId: string): Promise<number> {
+    const { count, error } = await this.client
+      .from('attendances')
+      .select('id', { count: 'exact', head: true })
+      .eq('event_id', eventId)
+      .eq('flagged', true)
+    if (error) fail(error)
+    return count ?? 0
+  }
+
+  async clearAttendanceInputBy(userId: string): Promise<void> {
+    const { error } = await this.client
+      .from('attendances')
+      .update({ input_by: null })
+      .eq('input_by', userId)
+    if (error) fail(error)
   }
 
   async deleteAttendance(id: string): Promise<Attendance | null> {
@@ -248,7 +302,7 @@ class SupabaseStore implements Store {
         method: input.method,
         input_by: input.inputBy ?? null,
         device_id: input.deviceId ?? null,
-        flagged: false,
+        flagged: input.flagged ?? false,
       })
       .select()
       .single()
@@ -289,7 +343,10 @@ class SupabaseStore implements Store {
       .eq('id', id)
       .select()
       .maybeSingle()
-    if (error) fail(error)
+    if (error) {
+      if (isUniqueViolation(error)) throw new DuplicateIdentityError()
+      fail(error)
+    }
     return data ? mapAttendance(data) : null
   }
 

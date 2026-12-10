@@ -2,6 +2,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { getCurrentUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
 import { exportFilename } from '@/lib/events/export'
+import { drawPdfText } from '@/lib/proof/pdf'
 import { formatDate, formatDateTime } from '@/lib/shared/format'
 
 const PAGE_WIDTH = 595.28
@@ -35,15 +36,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   for (const [chunkIndex, chunk] of chunks.entries()) {
     const page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT])
     page.drawRectangle({ x: 0, y: PAGE_HEIGHT - 10, width: PAGE_WIDTH, height: 10, color: navy })
-    page.drawText('Hadiria: Rekap Kehadiran', {
+    drawPdfText(page, 'Hadiria: Rekap Kehadiran', {
       x: MARGIN,
       y: PAGE_HEIGHT - 60,
       size: 16,
       font: bold,
       color: navy,
     })
-    page.drawText(event.title, { x: MARGIN, y: PAGE_HEIGHT - 82, size: 12, font: bold, color: navy })
-    page.drawText(
+    drawPdfText(page, event.title, { x: MARGIN, y: PAGE_HEIGHT - 82, size: 12, font: bold, color: navy })
+    drawPdfText(page, 
       `${formatDate(event.eventDate)} · ${event.location || 'Tanpa lokasi'} · ${attendances.length} hadir`,
       { x: MARGIN, y: PAGE_HEIGHT - 98, size: 9, font: regular, color: muted },
     )
@@ -63,7 +64,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       { label: 'Metode', x: MARGIN + 430, width: 60 },
     ]
     for (const column of columns) {
-      page.drawText(column.label, { x: column.x, y, size: 8, font: bold, color: navy })
+      drawPdfText(page, column.label, { x: column.x, y, size: 8, font: bold, color: navy })
     }
     y -= 14
 
@@ -76,7 +77,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         attendance.method === 'manual' ? 'Manual' : 'QR',
       ]
       columns.forEach((column, columnIndex) => {
-        page.drawText(values[columnIndex], {
+        drawPdfText(page, values[columnIndex], {
           x: column.x,
           y,
           size: 8,
@@ -89,7 +90,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
     if (chunkIndex === chunks.length - 1) {
       y -= 24
-      page.drawText('Mengetahui,', { x: PAGE_WIDTH - MARGIN - 160, y, size: 9, font: regular, color: muted })
+      drawPdfText(page, 'Mengetahui,', { x: PAGE_WIDTH - MARGIN - 160, y, size: 9, font: regular, color: muted })
       y -= 48
       page.drawLine({
         start: { x: PAGE_WIDTH - MARGIN - 160, y },
@@ -97,7 +98,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         thickness: 0.8,
         color: muted,
       })
-      page.drawText(user.name, {
+      drawPdfText(page, user.name, {
         x: PAGE_WIDTH - MARGIN - 160,
         y: y - 12,
         size: 9,
@@ -106,7 +107,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       })
     }
 
-    page.drawText(`Halaman ${chunkIndex + 1} dari ${chunks.length}`, {
+    drawPdfText(page, `Halaman ${chunkIndex + 1} dari ${chunks.length}`, {
       x: MARGIN,
       y: 28,
       size: 8,

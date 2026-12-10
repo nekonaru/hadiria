@@ -29,6 +29,9 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false }: Props) {
   }, [state.error])
 
   useEffect(() => {
+    // Kiosk devices are shared between participants. Remembered answers
+    // would leak one person's data into the next person's form.
+    if (kiosk) return
     const form = formRef.current
     if (!form) return
     try {
@@ -51,9 +54,18 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false }: Props) {
     } catch {
       // Ignore broken local data.
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fields, storageKey])
 
   function rememberAnswers(): void {
+    if (kiosk) {
+      try {
+        localStorage.removeItem(storageKey)
+      } catch {
+        // Storage can be disabled.
+      }
+      return
+    }
     const form = formRef.current
     if (!form) return
     const values: Record<string, string> = {}

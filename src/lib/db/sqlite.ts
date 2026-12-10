@@ -301,6 +301,7 @@ class SqliteStore implements Store {
   }
 
   async listAttendances(eventId: string, options: ListOptions = {}): Promise<Attendance[]> {
+    const limit = options.limit ?? 50
     const conditions = ['event_id = ?']
     const values: (string | number)[] = [eventId]
     if (options.before) {
@@ -311,21 +312,57 @@ class SqliteStore implements Store {
       conditions.push('method = ?')
       values.push(options.method)
     }
-    if (options.search) {
-      const escaped = options.search.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_')
-      conditions.push(
-        "(display_name LIKE ? ESCAPE '\\' OR identity_value LIKE ? ESCAPE '\\' OR data LIKE ? ESCAPE '\\')",
+    const term = options.search?.trim().toLowerCase() ?? ''
+    // Search filters in JS over a bounded newest-first window so results
+    // match the Supabase store exactly, including non-ASCII case folding.
+    const queryLimit = term ? Math.min(20000, Math.max(limit * 10, limit)) : limit
+    values.push(queryLimit)
+    const rows = (
+      openDb()
+        .prepare(
+          `SELECT * FROM attendances WHERE ${conditions.join(' AND ')} ORDER BY checked_in_at DESC LIMIT ?`,
+        )
+        .all(...values) as Row[]
+    ).map(mapAttendance)
+    if (!term) return rows
+    return rows
+      .filter(
+        (row) =>
+          row.displayName.toLowerCase().includes(term) ||
+          (row.identityValue?.toLowerCase().includes(term) ?? false) ||
+          Object.values(row.data).some((value) => value.toLowerCase().includes(term)),
       )
-      const like = `%${escaped}%`
-      values.push(like, like, like)
-    }
-    values.push(options.limit ?? 50)
+      .slice(0, limit)
+  }
+
+  async getAttendance(id: string): Promise<Attendance | null> {
+    const row = openDb().prepare('SELECT * FROM attendances WHERE id = ?').get(id) as Row | undefined
+    return row ? mapAttendance(row) : null
+  }
+
+  async countAttendancesByEvent(eventIds: string[]): Promise<Record<string, number>> {
+    const counts: Record<string, number> = {}
+    for (const eventId of eventIds) counts[eventId] = 0
+    if (eventIds.length === 0) return counts
+    const placeholders = eventIds.map(() => '?').join(', ')
     const rows = openDb()
       .prepare(
-        `SELECT * FROM attendances WHERE ${conditions.join(' AND ')} ORDER BY checked_in_at DESC LIMIT ?`,
+        `SELECT event_id AS eventId, COUNT(*) AS total FROM attendances WHERE event_id IN (${placeholders}) GROUP BY event_id`,
       )
-      .all(...values) as Row[]
-    return rows.map(mapAttendance)
+      .all(...eventIds) as Row[]
+    for (const row of rows) counts[String(row.eventId)] = Number(row.total)
+    return counts
+  }
+
+  async countFlaggedAttendances(eventId: string): Promise<number> {
+    const row = openDb()
+      .prepare('SELECT COUNT(*) AS total FROM attendances WHERE event_id = ? AND flagged = 1')
+      .get(eventId) as Row
+    return Number(row.total)
+  }
+
+  async clearAttendanceInputBy(userId: string): Promise<void> {
+    openDb().prepare('UPDATE attendances SET input_by = NULL WHERE input_by = ?').run(userId)
   }
 
   async deleteAttendance(id: string): Promise<Attendance | null> {
@@ -345,7 +382,7 @@ class SqliteStore implements Store {
       connection
         .prepare(
           `INSERT INTO attendances (id, event_id, data, display_name, identity_value, checked_in_at, method, input_by, device_id, flagged)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           id,
@@ -357,6 +394,7 @@ class SqliteStore implements Store {
           input.method,
           input.inputBy ?? null,
           input.deviceId ?? null,
+          input.flagged ? 1 : 0,
         )
     } catch (error) {
       if (isUniqueViolation(error)) throw new DuplicateIdentityError()
@@ -372,7 +410,7 @@ class SqliteStore implements Store {
       method: input.method,
       inputBy: input.inputBy ?? null,
       deviceId: input.deviceId ?? null,
-      flagged: false,
+      flagged: input.flagged ?? false,
     }
   }
 
@@ -391,9 +429,14 @@ class SqliteStore implements Store {
 
   async updateAttendance(id: string, patch: AttendancePatch): Promise<Attendance | null> {
     const connection = openDb()
-    connection
-      .prepare('UPDATE attendances SET data = ?, display_name = ?, identity_value = ? WHERE id = ?')
-      .run(JSON.stringify(patch.data), patch.displayName, patch.identityValue, id)
+    try {
+      connection
+        .prepare('UPDATE attendances SET data = ?, display_name = ?, identity_value = ? WHERE id = ?')
+        .run(JSON.stringify(patch.data), patch.displayName, patch.identityValue, id)
+    } catch (error) {
+      if (isUniqueViolation(error)) throw new DuplicateIdentityError()
+      throw toDatabaseError(error)
+    }
     const row = connection.prepare('SELECT * FROM attendances WHERE id = ?').get(id) as
       | Row
       | undefined

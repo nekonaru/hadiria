@@ -1,4 +1,11 @@
-import { PDFDocument, PDFFont, StandardFonts, rgb } from 'pdf-lib'
+import {
+  PDFDocument,
+  PDFFont,
+  PDFPage,
+  PDFPageDrawTextOptions,
+  StandardFonts,
+  rgb,
+} from 'pdf-lib'
 import QRCode from 'qrcode'
 
 export interface ProofPdfInput {
@@ -17,12 +24,36 @@ const MUTED = rgb(91 / 255, 113 / 255, 132 / 255)
 const SOFT = rgb(244 / 255, 247 / 255, 249 / 255)
 
 function fit(text: string, font: PDFFont, size: number, maxWidth: number): string {
-  if (font.widthOfTextAtSize(text, size) <= maxWidth) return text
-  let cut = text
+  const clean = sanitizePdfText(text, font)
+  if (font.widthOfTextAtSize(clean, size) <= maxWidth) return clean
+  let cut = clean
   while (cut.length > 1 && font.widthOfTextAtSize(`${cut}...`, size) > maxWidth) {
     cut = cut.slice(0, -1)
   }
   return `${cut}...`
+}
+
+// Standard PDF fonts only cover WinAnsi. Replace anything else with '?'
+// instead of failing the whole document for one unusual name.
+export function sanitizePdfText(text: string, font: PDFFont): string {
+  let out = ''
+  for (const char of text) {
+    try {
+      font.encodeText(char)
+      out += char
+    } catch {
+      out += '?'
+    }
+  }
+  return out
+}
+
+export function drawPdfText(
+  page: PDFPage,
+  text: string,
+  options: { font: PDFFont } & Record<string, unknown>,
+): void {
+  page.drawText(sanitizePdfText(text, options.font), options as unknown as PDFPageDrawTextOptions)
 }
 
 function dateLabel(eventDate: string): string {
@@ -63,8 +94,8 @@ export async function buildProofPdf(input: ProofPdfInput): Promise<Uint8Array> {
   page.drawRectangle({ x: 0, y: height - 10, width, height: 10, color: NAVY })
   page.drawRectangle({ x: 0, y: 0, width, height: 6, color: TEAL })
 
-  page.drawText('Hadiria', { x: margin, y: height - 52, size: 18, font: bold, color: TEAL })
-  page.drawText('Absensi QR dan buku tamu kegiatan kampus', {
+  drawPdfText(page, 'Hadiria', { x: margin, y: height - 52, size: 18, font: bold, color: TEAL })
+  drawPdfText(page, 'Absensi QR dan buku tamu kegiatan kampus', {
     x: margin,
     y: height - 68,
     size: 9,
@@ -72,7 +103,7 @@ export async function buildProofPdf(input: ProofPdfInput): Promise<Uint8Array> {
     color: MUTED,
   })
   const dateText = dateLabel(input.eventDate)
-  page.drawText(dateText, {
+  drawPdfText(page, dateText, {
     x: width - margin - regular.widthOfTextAtSize(dateText, 9),
     y: height - 52,
     size: 9,
@@ -80,7 +111,7 @@ export async function buildProofPdf(input: ProofPdfInput): Promise<Uint8Array> {
     color: MUTED,
   })
 
-  page.drawText('BUKTI KEHADIRAN', { x: margin, y: height - 120, size: 24, font: bold, color: NAVY })
+  drawPdfText(page, 'BUKTI KEHADIRAN', { x: margin, y: height - 120, size: 24, font: bold, color: NAVY })
   page.drawRectangle({ x: margin, y: height - 134, width: 64, height: 3, color: TEAL })
 
   const checkX = width - margin - 30
@@ -99,14 +130,14 @@ export async function buildProofPdf(input: ProofPdfInput): Promise<Uint8Array> {
     color: rgb(1, 1, 1),
   })
 
-  page.drawText('Diberikan kepada', {
+  drawPdfText(page, 'Diberikan kepada', {
     x: margin,
     y: height - 170,
     size: 9,
     font: regular,
     color: MUTED,
   })
-  page.drawText(fit(input.name, bold, 22, width - margin * 2), {
+  drawPdfText(page, fit(input.name, bold, 22, width - margin * 2), {
     x: margin,
     y: height - 196,
     size: 22,
@@ -114,7 +145,7 @@ export async function buildProofPdf(input: ProofPdfInput): Promise<Uint8Array> {
     color: NAVY,
   })
   if (input.identity) {
-    page.drawText(fit(input.identity, regular, 11, width - margin * 2), {
+    drawPdfText(page, fit(input.identity, regular, 11, width - margin * 2), {
       x: margin,
       y: height - 214,
       size: 11,
@@ -123,14 +154,14 @@ export async function buildProofPdf(input: ProofPdfInput): Promise<Uint8Array> {
     })
   }
 
-  page.drawText('Atas kehadirannya pada kegiatan:', {
+  drawPdfText(page, 'Atas kehadirannya pada kegiatan:', {
     x: margin,
     y: height - 244,
     size: 9,
     font: regular,
     color: MUTED,
   })
-  page.drawText(fit(input.eventTitle, bold, 13, width - margin * 2), {
+  drawPdfText(page, fit(input.eventTitle, bold, 13, width - margin * 2), {
     x: margin,
     y: height - 262,
     size: 13,
@@ -144,8 +175,8 @@ export async function buildProofPdf(input: ProofPdfInput): Promise<Uint8Array> {
   ]
   let rowY = height - 288
   for (const [label, value] of details) {
-    page.drawText(label, { x: margin, y: rowY, size: 9, font: bold, color: NAVY })
-    page.drawText(fit(value, regular, 9, width - margin * 2 - 90), {
+    drawPdfText(page, label, { x: margin, y: rowY, size: 9, font: bold, color: NAVY })
+    drawPdfText(page, fit(value, regular, 9, width - margin * 2 - 90), {
       x: margin + 90,
       y: rowY,
       size: 9,
@@ -162,11 +193,11 @@ export async function buildProofPdf(input: ProofPdfInput): Promise<Uint8Array> {
     height: 34,
     color: SOFT,
   })
-  page.drawText(
+  drawPdfText(page, 
     'Bukti ini dibuat otomatis oleh Hadiria. Tunjukkan ke panitia bila diminta.',
     { x: margin + 12, y: 74, size: 8, font: regular, color: MUTED },
   )
-  page.drawText('hadiria', {
+  drawPdfText(page, 'hadiria', {
     x: width - margin - regular.widthOfTextAtSize('hadiria', 8) - 12,
     y: 58,
     size: 8,
@@ -183,7 +214,7 @@ export async function buildProofPdf(input: ProofPdfInput): Promise<Uint8Array> {
     })
     const image = await document.embedPng(qr)
     page.drawImage(image, { x: width - margin - 52, y: 44, width: 52, height: 52 })
-    page.drawText('Scan untuk verifikasi', {
+    drawPdfText(page, 'Scan untuk verifikasi', {
       x: margin + 12,
       y: 58,
       size: 8,

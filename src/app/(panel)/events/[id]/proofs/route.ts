@@ -1,12 +1,12 @@
-import { PDFDocument } from 'pdf-lib'
+import { PDFDocument, StandardFonts } from 'pdf-lib'
 import { getCurrentUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
 import { appUrl } from '@/lib/env'
 import { exportFilename } from '@/lib/events/export'
-import { buildProofPdf } from '@/lib/proof/pdf'
+import { buildProofPdf, drawPdfText } from '@/lib/proof/pdf'
 import { makeProofToken } from '@/lib/proof/token'
 
-const MAX_PROOFS = 200
+const MAX_PROOFS = 500
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser()
@@ -19,11 +19,35 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return new Response('Not found', { status: 404 })
   }
 
-  const attendances = await store.listAttendances(id, { limit: MAX_PROOFS })
+  const [attendances, total] = await Promise.all([
+    store.listAttendances(id, { limit: MAX_PROOFS }),
+    store.countAttendances(id),
+  ])
   if (attendances.length === 0) return new Response('Belum ada kehadiran.', { status: 404 })
 
   const origin = appUrl() ?? new URL(request.url).origin
   const master = await PDFDocument.create()
+  if (total > attendances.length) {
+    const cover = master.addPage([595.28, 419.53])
+    const font = await master.embedFont(StandardFonts.Helvetica)
+    drawPdfText(cover, 'Bukti kehadiran (terpotong)', {
+      x: 40,
+      y: 340,
+      size: 18,
+      font,
+    })
+    drawPdfText(
+      cover,
+      `PDF ini berisi ${attendances.length} bukti terbaru dari ${total} kehadiran.`,
+      { x: 40, y: 310, size: 11, font },
+    )
+    drawPdfText(cover, 'Minta panitia membagi daftar bila perlu mencetak semuanya.', {
+      x: 40,
+      y: 292,
+      size: 11,
+      font,
+    })
+  }
   for (const attendance of attendances) {
     const token = makeProofToken({
       eventId: event.id,

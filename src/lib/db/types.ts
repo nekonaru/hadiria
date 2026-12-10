@@ -111,6 +111,10 @@ export interface Store {
   updateEvent(id: string, patch: EventPatch): Promise<EventRecord | null>
   deleteEvent(id: string): Promise<void>
   createAttendance(input: NewAttendance): Promise<Attendance>
+  getAttendance(id: string): Promise<Attendance | null>
+  countAttendancesByEvent(eventIds: string[]): Promise<Record<string, number>>
+  countFlaggedAttendances(eventId: string): Promise<number>
+  clearAttendanceInputBy(userId: string): Promise<void>
   listAttendances(eventId: string, options?: ListOptions): Promise<Attendance[]>
   countAttendances(eventId: string): Promise<number>
   deleteAttendance(id: string): Promise<Attendance | null>
@@ -128,6 +132,7 @@ export interface AttendancePatch {
 
 export interface RestoreAttendance extends NewAttendance {
   checkedInAt: string
+  flagged?: boolean
 }
 
 export interface ListOptions {

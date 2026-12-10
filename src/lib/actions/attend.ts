@@ -42,15 +42,7 @@ export async function attendAction(
     return { error: 'Absen sudah ditutup. Hubungi panitia.' }
   }
 
-  const headerStore = await headers()
-  const ip = headerStore.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local'
-  const limit = await rateLimit(`attend:${ip}:${event.id}`, 30, 60_000)
-  if (!limit.ok) {
-    return { error: `Terlalu banyak percobaan. Coba lagi dalam ${limit.retryAfter} detik.` }
-  }
-
-  const checked = validateAnswers(event.formSchema, readAnswers(event.formSchema, formData))
-  if (!checked.ok) return { error: checked.error }
+  const isKiosk = String(formData.get('kiosk') ?? '') === event.id
 
   const cookieStore = await cookies()
   let deviceId = cookieStore.get(DEVICE_COOKIE)?.value
@@ -65,6 +57,25 @@ export async function attendAction(
     })
   }
 
+  const headerStore = await headers()
+  const ip = headerStore.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local'
+  // A generous per-IP ceiling stops floods without blocking a whole campus
+  // NAT at check-in rush. The per-device limit is tighter, and skipped on
+  // kiosk devices where one browser legitimately serves many people.
+  const ipLimit = await rateLimit(`attend-ip:${ip}:${event.id}`, 600, 60_000)
+  if (!ipLimit.ok) {
+    return { error: `Terlalu banyak percobaan. Coba lagi dalam ${ipLimit.retryAfter} detik.` }
+  }
+  if (!isKiosk) {
+    const deviceLimit = await rateLimit(`attend-device:${deviceId}:${event.id}`, 60, 60_000)
+    if (!deviceLimit.ok) {
+      return { error: `Terlalu banyak percobaan. Coba lagi dalam ${deviceLimit.retryAfter} detik.` }
+    }
+  }
+
+  const checked = validateAnswers(event.formSchema, readAnswers(event.formSchema, formData))
+  if (!checked.ok) return { error: checked.error }
+
   const displayName = displayNameFor(event.formSchema, checked.data)
   const identityValue = event.identityField ? checked.data[event.identityField] ?? null : null
 
@@ -76,7 +87,9 @@ export async function attendAction(
       displayName,
       identityValue,
       method: 'qr',
-      deviceId,
+      // Kiosk submissions share one device by design; flagging by device
+      // would mark nearly everyone, so they record no device id at all.
+      deviceId: isKiosk ? undefined : deviceId,
     })
     checkedInAt = attendance.checkedInAt
   } catch (error) {
@@ -95,7 +108,7 @@ export async function attendAction(
     identity: identityValue ?? '',
     checkedInAt,
   })
-  if (String(formData.get('kiosk') ?? '') === event.id) {
+  if (isKiosk) {
     redirect(`/events/${event.id}/kiosk?done=1`)
   }
   redirect(`/a/${event.id}/sukses?p=${encodeURIComponent(proofToken)}`)

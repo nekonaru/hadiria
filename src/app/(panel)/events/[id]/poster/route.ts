@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import { getCurrentUser } from '@/lib/auth/dal'
 import { getStore } from '@/lib/db'
 import { appUrl } from '@/lib/env'
+import { drawPdfText } from '@/lib/proof/pdf'
 import { formatDate } from '@/lib/shared/format'
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -40,15 +41,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     text.length > max ? `${text.slice(0, max - 3)}...` : text
 
   page.drawRectangle({ x: 0, y: height - 18, width, height: 18, color: navy })
-  page.drawText('Hadiria', { x: 48, y: height - 70, size: 14, font: bold, color: teal })
-  page.drawText(truncate(event.title, 46), {
+  drawPdfText(page, 'Hadiria', { x: 48, y: height - 70, size: 14, font: bold, color: teal })
+  drawPdfText(page, truncate(event.title, 46), {
     x: 48,
     y: height - 128,
     size: 24,
     font: bold,
     color: navy,
   })
-  page.drawText(formatDate(event.eventDate), {
+  drawPdfText(page, formatDate(event.eventDate), {
     x: 48,
     y: height - 152,
     size: 11,
@@ -56,7 +57,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     color: muted,
   })
   if (event.location) {
-    page.drawText(truncate(event.location, 70), {
+    drawPdfText(page, truncate(event.location, 70), {
       x: 48,
       y: height - 170,
       size: 11,
@@ -74,15 +75,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   })
 
   const baseline = height - 210 - size - 46
-  page.drawText('Scan QR ini untuk absen', { x: 48, y: baseline, size: 18, font: bold, color: navy })
-  page.drawText(url.replace(/^https?:\/\//, ''), {
+  drawPdfText(page, 'Scan QR ini untuk absen', { x: 48, y: baseline, size: 18, font: bold, color: navy })
+  drawPdfText(page, url.replace(/^https?:\/\//, ''), {
     x: 48,
     y: baseline - 22,
     size: 11,
     font: regular,
     color: muted,
   })
-  page.drawText('Tidak bisa scan? Buka tautan di atas di browser HP.', {
+  drawPdfText(page, 'Tidak bisa scan? Buka tautan di atas di browser HP.', {
     x: 48,
     y: baseline - 40,
     size: 10,
@@ -91,7 +92,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   })
 
   page.drawRectangle({ x: 48, y: 48, width: width - 96, height: 1, color: muted })
-  page.drawText('Dibuat otomatis oleh Hadiria - absensi QR kegiatan kampus', {
+  drawPdfText(page, 'Dibuat otomatis oleh Hadiria - absensi QR kegiatan kampus', {
     x: 48,
     y: 30,
     size: 8,

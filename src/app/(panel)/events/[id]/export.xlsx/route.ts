@@ -15,12 +15,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return new Response('Not found', { status: 404 })
   }
 
-  const filters = parseAttendanceFilters(new URL(request.url).searchParams)
-  const columns = (new URL(request.url).searchParams.get('cols') ?? '')
-    .split(',')
-    .filter(Boolean)
-  const attendances = await store.listAttendances(id, { limit: 10000, ...filters })
-  const users = await store.listUsers()
+  const searchParams = new URL(request.url).searchParams
+  const filters = parseAttendanceFilters(searchParams)
+  const columns = searchParams.has('cols')
+    ? searchParams.getAll('cols').flatMap((value) => value.split(',')).filter(Boolean)
+    : null
+  const [attendances, users, total] = await Promise.all([
+    store.listAttendances(id, { limit: 10000, ...filters }),
+    store.listUsers(),
+    store.countAttendances(id),
+  ])
   const { headers, rows } = buildAttendanceExport(event, attendances, users, columns)
 
   const data = [
@@ -29,11 +33,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   ]
   const buffer = await writeXlsxFile(data, { sheet: 'Kehadiran' }).toBuffer()
 
+  const responseHeaders: Record<string, string> = {
+    'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'content-disposition': `attachment; filename="${exportFilename(event, 'xlsx')}"`,
+    'cache-control': 'no-store',
+    'x-hadiria-total-rows': String(total),
+  }
+  if (total > attendances.length) responseHeaders['x-hadiria-truncated'] = 'true'
+
   return new Response(new Uint8Array(buffer), {
-    headers: {
-      'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'content-disposition': `attachment; filename="${exportFilename(event, 'xlsx')}"`,
-      'cache-control': 'no-store',
-    },
+    headers: responseHeaders,
   })
 }

@@ -6,6 +6,7 @@ import { verifyProofToken } from '@/lib/proof/token'
 
 export const metadata: Metadata = {
   title: 'Verifikasi bukti',
+  robots: { index: false, follow: false },
 }
 
 export default async function VerifyPage({
