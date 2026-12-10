@@ -67,7 +67,10 @@ export default async function AttendPage({
             <div className="alert alert-warning" role="alert">
               {blocked}
             </div>
-            <p className="muted small mb-0">Hubungi panitia bila kamu merasa ini keliru.</p>
+            <p className="muted small">Hubungi panitia bila kamu merasa ini keliru.</p>
+            <a className="btn btn-ghost btn-sm" href="">
+              Muat ulang halaman
+            </a>
           </div>
         )}
         <p className="muted small center mt-2">Hadiria · absensi QR kegiatan kampus</p>

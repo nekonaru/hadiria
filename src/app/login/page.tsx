@@ -10,7 +10,7 @@ export default function LoginPage() {
   return (
     <main className="center-page">
       <div className="auth-brand">
-        <Image src="/logo-mark.svg" alt="Logo Hadiria" width={72} height={72} />
+        <Image src="/logo-mark.svg" alt="Logo Hadiria" width={72} height={72} priority />
         <h1>Hadiria</h1>
         <p className="muted small">Absensi QR dan buku tamu kegiatan kampus</p>
       </div>

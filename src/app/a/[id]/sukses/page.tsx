@@ -27,7 +27,18 @@ export default async function SuccessPage({
   return (
     <main className="center-page">
       <div className="participant-card card confirm-screen">
-        <div className="confirm-icon">✓</div>
+        <div className="confirm-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48">
+            <path
+              d="M10 25 L20 34 L38 14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
         <h1>Berhasil!</h1>
         {validProof ? (
           <>

@@ -82,9 +82,11 @@ export function AttendForm({ eventId, fields, ticket }: Props) {
       {fields.map((field, index) => (
         <FormFieldInput key={field.key} field={field} autoFocus={index === 0} />
       ))}
-      <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={pending}>
-        {pending ? 'Mengirim...' : 'Absen Sekarang'}
-      </button>
+      <div className="sticky-cta">
+        <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={pending}>
+          {pending ? 'Mengirim...' : 'Absen Sekarang'}
+        </button>
+      </div>
     </form>
   )
 }

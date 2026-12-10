@@ -112,6 +112,8 @@
 | **Installable (PWA)** | Add to home screen, standalone window, app icons and a manifest |
 | **Offline page** | A cached page explains that check-in needs internet |
 | **Native feel** | Safe areas, 44 px touch targets, visible focus rings, reduced motion support, loading and error states |
+| **Dark mode** | Follows the system theme, or switch manually and the choice is remembered |
+| **Subtle motion** | Page, row, toast and success animations that respect reduced motion |
 | **Install prompt** | Install button on the participant page when the browser supports it |
 | **Projector mode** | The QR screen keeps the display awake and can go fullscreen |
 | **Connection status** | The QR screen shows when it reconnects, and the participant page warns when offline |

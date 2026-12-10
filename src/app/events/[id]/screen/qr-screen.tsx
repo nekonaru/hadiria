@@ -9,6 +9,7 @@ export interface QrPayload {
   count: number
   secondsLeft: number
   dynamic: boolean
+  lastName: string | null
 }
 
 interface Props {
@@ -24,6 +25,9 @@ interface WakeLockLike {
 type WakeLockNavigator = Navigator & {
   wakeLock?: { request: (type: 'screen') => Promise<WakeLockLike> }
 }
+
+const RADIUS = 11
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 export function QrScreen({ eventId, eventTitle, initial }: Props) {
   const [data, setData] = useState<QrPayload>(initial)
@@ -96,6 +100,7 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
   }
 
   const shortUrl = data.url.split('?')[0].replace(/^https?:\/\//, '')
+  const fraction = Math.min(1, Math.max(0, seconds / 30))
 
   return (
     <div className="qr-screen">
@@ -103,10 +108,23 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
       <p className="meta">Scan QR ini untuk absen</p>
       <div className="qr-box" dangerouslySetInnerHTML={{ __html: data.svg }} />
       <p className="qr-count" aria-live="polite">
-        Hadir: {data.count} orang
+        Hadir: <span key={data.count} className="count-pop">{data.count}</span> orang
       </p>
       {data.dynamic ? (
-        <p className="qr-timer">QR berganti dalam {seconds} detik</p>
+        <div className="qr-progress">
+          <svg viewBox="0 0 28 28" aria-hidden="true">
+            <circle className="track" cx="14" cy="14" r={RADIUS} />
+            <circle
+              className="value"
+              cx="14"
+              cy="14"
+              r={RADIUS}
+              strokeDasharray={CIRCUMFERENCE}
+              strokeDashoffset={CIRCUMFERENCE * (1 - fraction)}
+            />
+          </svg>
+          <p className="qr-timer">QR berganti dalam {seconds} detik</p>
+        </div>
       ) : (
         <p className="qr-hint">QR statis untuk seluruh acara</p>
       )}
@@ -115,6 +133,9 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
           Koneksi terputus, mencoba menyambung ulang...
         </p>
       ) : null}
+      <p className="qr-last">
+        {data.lastName ? `Terakhir masuk: ${data.lastName}` : 'Menunggu peserta pertama...'}
+      </p>
       <p className="qr-hint">
         Tidak bisa scan? Buka <strong>{shortUrl}</strong>
       </p>
