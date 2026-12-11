@@ -4,6 +4,8 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Hadiria - Absensi QR Kegiatan Kampus',
     short_name: 'Hadiria',
+    id: '/',
+    scope: '/',
     description: 'Absensi QR dan buku tamu untuk kegiatan kampus.',
     start_url: '/',
     display: 'standalone',

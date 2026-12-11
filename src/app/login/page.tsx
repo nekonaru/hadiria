@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
+import Link from 'next/link'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { LoginForm } from './login-form'
 
@@ -23,7 +24,7 @@ export default function LoginPage() {
       </div>
       <p className="muted small">
         Panitia masuk untuk mengelola event. Peserta cukup scan QR. Data peserta disimpan di
-        database penyelenggara acara, lihat <a href="/privasi">privasi dan data</a>.
+        database penyelenggara acara, lihat <Link href="/privasi">privasi dan data</Link>.
       </p>
     </main>
   )

@@ -15,6 +15,8 @@ Polish terakhir: bukti lebih jelas, test end-to-end kiosk dan koreksi UI kecil.
 - **Formatter PDF bukti** dibuat sekali per proses, bukan per bukti.
 - **Kartu unduhan** hanya menampilkan bagian bukti bila ada kehadiran untuk diunduh.
 - **Teks lebih jelas:** caption tabel hadir mencakup baris daftar tunggu, konfirmasi hapus massal terbaca wajar, dan README menjelaskan isi otomatis berlaku sampai absen berhasil.
+- **Polling QR mundur** saat koneksi gagal, mencoba ulang maksimal tiap 30 detik.
+- **Scope dan id manifest**, bagian Upstash di `.env.example`, dan tautan privasi login memakai navigasi klien.
 
 ## v2.2.3
 

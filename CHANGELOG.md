@@ -15,6 +15,8 @@ Final polish: clearer proofs, a kiosk end-to-end test and small UI corrections.
 - **Proof PDF formatters** are created once per process instead of per proof.
 - **Download card** only lists proof chunks when there is attendance to download.
 - **Clearer copy:** the attendance table caption covers waitlist rows too, the bulk delete confirmation reads naturally, and the README explains prefill until success.
+- **Background poll backs off** on the QR screen when the connection fails, retrying up to every 30 seconds.
+- **Manifest scope and id**, an Upstash section in `.env.example`, and the login privacy link uses client navigation.
 
 ## v2.2.3
 
