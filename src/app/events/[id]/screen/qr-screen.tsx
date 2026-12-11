@@ -10,6 +10,7 @@ export interface QrPayload {
   secondsLeft: number
   dynamic: boolean
   sessionName?: string | null
+  capacity?: number | null
   lastName: string | null
   recent: string[]
 }
@@ -175,6 +176,7 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
           {data.count}
         </span>{' '}
         orang
+        {data.capacity != null ? <span className="qr-hint"> dari {data.capacity} kursi</span> : null}
       </p>
       {data.dynamic ? (
         <div className="qr-progress">

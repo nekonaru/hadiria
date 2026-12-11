@@ -17,6 +17,7 @@ Polish terakhir: bukti lebih jelas, test end-to-end kiosk dan koreksi UI kecil.
 - **Teks lebih jelas:** caption tabel hadir mencakup baris daftar tunggu, konfirmasi hapus massal terbaca wajar, dan README menjelaskan isi otomatis berlaku sampai absen berhasil.
 - **Polling QR mundur** saat koneksi gagal, mencoba ulang maksimal tiap 30 detik.
 - **Scope dan id manifest**, bagian Upstash di `.env.example`, dan tautan privasi login memakai navigasi klien.
+- **Kapasitas tampil di tempat penting:** layar QR proyektor menampilkan "dari N kursi", ringkasan event menampilkan pemakaian kursi dan kartu daftar tunggu, dan banner kiosk mencantumkan kapasitas.
 
 ## v2.2.3
 

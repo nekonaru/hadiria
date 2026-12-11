@@ -180,8 +180,21 @@ async function EventBody({
           <div className="stat">
             <span className="stat-value">{total}</span>
             <span className="stat-label">Hadir</span>
+            {event.capacity != null ? (
+              <span className="muted small">
+                {total} dari {event.capacity} kursi
+              </span>
+            ) : null}
           </div>
         </div>
+        {waitlistTotal > 0 ? (
+          <div className="card card-tight">
+            <div className="stat">
+              <span className="stat-value">{waitlistTotal}</span>
+              <span className="stat-label">Daftar tunggu</span>
+            </div>
+          </div>
+        ) : null}
         <div className="card card-tight">
           <div className="stat">
             <span className="stat-value">{flagged}</span>

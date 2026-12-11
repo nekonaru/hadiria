@@ -46,6 +46,7 @@ export default async function ScreenPage({ params }: { params: Promise<{ id: str
         secondsLeft: secondsLeftInSlot(),
         dynamic,
         sessionName: activeSession?.name ?? null,
+        capacity: event.capacity ?? null,
         lastName: recent[0]?.displayName ?? null,
         recent: recent.map((row) => row.displayName),
       }}
