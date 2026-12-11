@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.3.0
+
+Conditional fields in the form builder.
+
+### New features
+
+- **Conditional fields.** Any field can be shown only when another field equals a chosen value ("Tampil jika"). The rule is stored in the existing JSON form schema, so no migration is needed.
+- **Enforced on both sides.** The participant form and the editor preview hide and disable the field live, while the server skips hidden fields entirely, including their required check.
+- **Safe editing.** Removing the trigger field clears the rule from the fields that depended on it, and the editor refuses dangling rules.
+
+### Improvements
+
+- **Unit and end-to-end coverage** for visibility rules: hidden required fields are skipped, visible ones are enforced, and the browser test toggles a conditional field by typing in the trigger.
+
 ## v2.2.5
 
 Session coverage and refreshed performance numbers.

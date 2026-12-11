@@ -4,6 +4,7 @@ import {
   answerForDisplay,
   editorErrors,
   eventInputSchema,
+  fieldVisible,
   formFieldSchema,
   isValidLocalDateTime,
   joinMultiValue,
@@ -137,6 +138,27 @@ describe('readAnswers', () => {
     expect(validateAnswers(fields, { jam: '24:00', tautan: 'https://contoh.id/a' }).ok).toBe(false)
     expect(validateAnswers(fields, { jam: '08:30', tautan: 'bukan tautan' }).ok).toBe(false)
     expect(validateAnswers(fields, { jam: '08:30', tautan: 'javascript:alert(1)' }).ok).toBe(false)
+  })
+
+  it('skips fields hidden by showIf and enforces them when visible', () => {
+    const fields: FormField[] = [
+      { key: 'tipe', label: 'Tipe', type: 'select', required: true, options: ['internal', 'tamu'] },
+      {
+        key: 'instansi',
+        label: 'Instansi',
+        type: 'text',
+        required: true,
+        showIf: { key: 'tipe', equals: 'tamu' },
+      },
+    ]
+    expect(fieldVisible(fields[1], { tipe: 'internal' })).toBe(false)
+    expect(fieldVisible(fields[1], { tipe: 'tamu' })).toBe(true)
+    expect(validateAnswers(fields, { tipe: 'internal' })).toEqual({
+      ok: true,
+      data: { tipe: 'internal' },
+    })
+    expect(validateAnswers(fields, { tipe: 'tamu' }).ok).toBe(false)
+    expect(validateAnswers(fields, { tipe: 'tamu', instansi: 'Kampus' }).ok).toBe(true)
   })
 
   it('displays multi values without escape characters', () => {
