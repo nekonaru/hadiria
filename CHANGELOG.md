@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.2.4
+
+Final polish: clearer proofs, a kiosk end-to-end test and small UI corrections.
+
+### Improvements
+
+- **Distinct proof filenames.** A per-row proof file now includes the attendee name, so downloads do not overwrite each other.
+- **No proof for waitlist rows.** The single-proof route refuses waitlist entries, matching the hidden link.
+- **Kiosk end-to-end test.** A kiosk check-in is covered and asserts the next participant form starts empty.
+- **Bulk selection clears when the filter changes**, so the count never refers to hidden rows.
+- **Proof PDF formatters** are created once per process instead of per proof.
+- **Download card** only lists proof chunks when there is attendance to download.
+- **Clearer copy:** the attendance table caption covers waitlist rows too, the bulk delete confirmation reads naturally, and the README explains prefill until success.
+
 ## v2.2.3
 
 Completion pass: small features finished, docs synced and coverage strengthened.

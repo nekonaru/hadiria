@@ -56,12 +56,20 @@ export function drawPdfText(
   page.drawText(sanitizePdfText(text, options.font), options as unknown as PDFPageDrawTextOptions)
 }
 
+const dateLabelFormatter = new Intl.DateTimeFormat('id-ID', {
+  dateStyle: 'long',
+  timeZone: 'Asia/Jakarta',
+})
+
+const timeLabelFormatter = new Intl.DateTimeFormat('id-ID', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Asia/Jakarta',
+})
+
 function dateLabel(eventDate: string): string {
   try {
-    return new Intl.DateTimeFormat('id-ID', {
-      dateStyle: 'long',
-      timeZone: 'Asia/Jakarta',
-    }).format(new Date(`${eventDate}T00:00:00+07:00`))
+    return dateLabelFormatter.format(new Date(`${eventDate}T00:00:00+07:00`))
   } catch {
     return eventDate
   }
@@ -69,11 +77,7 @@ function dateLabel(eventDate: string): string {
 
 function timeLabel(iso: string): string {
   try {
-    return new Intl.DateTimeFormat('id-ID', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone: 'Asia/Jakarta',
-    }).format(new Date(iso))
+    return timeLabelFormatter.format(new Date(iso))
   } catch {
     return iso
   }

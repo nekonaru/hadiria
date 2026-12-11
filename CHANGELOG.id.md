@@ -2,6 +2,20 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.2.4
+
+Polish terakhir: bukti lebih jelas, test end-to-end kiosk dan koreksi UI kecil.
+
+### Peningkatan
+
+- **Nama file bukti berbeda.** File bukti per baris kini memuat nama peserta, jadi unduhan tidak saling menimpa.
+- **Tidak ada bukti untuk baris daftar tunggu.** Route bukti tunggal menolak entri daftar tunggu, sama seperti tautannya yang disembunyikan.
+- **Test end-to-end kiosk.** Alur absen kiosk tercakup dan memastikan form peserta berikutnya kosong.
+- **Pilihan massal dibersihkan saat filter berubah**, jadi hitungannya tidak menunjuk baris tersembunyi.
+- **Formatter PDF bukti** dibuat sekali per proses, bukan per bukti.
+- **Kartu unduhan** hanya menampilkan bagian bukti bila ada kehadiran untuk diunduh.
+- **Teks lebih jelas:** caption tabel hadir mencakup baris daftar tunggu, konfirmasi hapus massal terbaca wajar, dan README menjelaskan isi otomatis berlaku sampai absen berhasil.
+
 ## v2.2.3
 
 Penyempurnaan: fitur kecil dituntaskan, dokumentasi diselaraskan dan coverage diperkuat.
