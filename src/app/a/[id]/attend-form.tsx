@@ -7,6 +7,7 @@ import { Spinner } from '@/components/spinner'
 import { attendAction, type AttendState } from '@/lib/actions/attend'
 import type { FormField } from '@/lib/db/types'
 import { joinMultiValue, splitMultiValue } from '@/lib/events/schema'
+import { syncConditionalFields } from '@/lib/events/visibility'
 
 const initialState: AttendState = {}
 
@@ -139,9 +140,12 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false, sessionId }
     // Kiosk devices are shared between participants. Remembered answers
     // would leak one person's data into the next person's form.
     if (kiosk) return
+    const form = formRef.current
+    if (!form) return
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}') as Record<string, string>
       applyValues(saved)
+      syncConditionalFields(form, fields)
     } catch {
       // Ignore broken local data.
     }
@@ -160,6 +164,7 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false, sessionId }
         if (!raw) return
         const queuedSubmission = JSON.parse(raw) as QueuedSubmission
         applyValues(queuedSubmission.values)
+        syncConditionalFields(form, fields)
         const uuidInput = form.querySelector<HTMLInputElement>('[name="client_uuid"]')
         if (uuidInput && queuedSubmission.clientUuid) uuidInput.value = queuedSubmission.clientUuid
         window.setTimeout(() => formRef.current?.requestSubmit(), 300)
@@ -223,8 +228,9 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false, sessionId }
       ref={formRef}
       action={formAction}
       onSubmit={handleSubmit}
-      onChange={() => {
+      onChange={(event) => {
         dirtyRef.current = true
+        syncConditionalFields(event.currentTarget, fields)
       }}
     >
       <input type="hidden" name="ticket" value={ticket} />
@@ -244,7 +250,9 @@ export function AttendForm({ eventId, fields, ticket, kiosk = false, sessionId }
         </div>
       ) : null}
       {fields.map((field, index) => (
-        <FormFieldInput key={field.key} field={field} autoFocus={index === 0} />
+        <div key={field.key} data-conditional-field={field.key}>
+          <FormFieldInput field={field} autoFocus={index === 0} />
+        </div>
       ))}
       <div className="sticky-cta">
         <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={pending} aria-busy={pending}>

@@ -76,6 +76,7 @@
 | **Options and help** | Edit each choice option one by one and add a short help text under any field |
 | **Live preview** | See the participant form exactly as it will render before the event opens |
 | **Configurable identity** | Pick which field must be unique, or none at all for an open guest book (single-value fields only) |
+| **Conditional fields** | Show a field only when another field equals a chosen value; the server validates the same rule |
 | **Prefill** | Answers are remembered on the same phone until the check-in succeeds (localStorage, never the server); kiosk devices never prefill |
 
 ### Organizer dashboard

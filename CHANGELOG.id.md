@@ -2,6 +2,20 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.3.0
+
+Field kondisional di form builder.
+
+### Fitur baru
+
+- **Field kondisional.** Field apa pun bisa ditampilkan hanya bila field lain bernilai tertentu ("Tampil jika"). Aturan disimpan di skema JSON form yang sudah ada, jadi tidak perlu migrasi.
+- **Ditegakkan di dua sisi.** Form peserta dan preview editor menyembunyikan serta menonaktifkan field secara langsung, sementara server melewati field tersembunyi sepenuhnya, termasuk cek wajibnya.
+- **Pengeditan aman.** Menghapus field pemicu membersihkan aturan dari field yang bergantung padanya, dan editor menolak aturan yang menggantung.
+
+### Peningkatan
+
+- **Cakupan unit dan end-to-end** untuk aturan visibilitas: field wajib yang tersembunyi dilewati, yang tampil ditegakkan, dan test browser mengalihkan field kondisional dengan mengetik di pemicunya.
+
 ## v2.2.5
 
 Cakupan sesi dan angka performa yang diperbarui.

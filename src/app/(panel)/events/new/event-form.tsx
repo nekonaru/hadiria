@@ -20,6 +20,7 @@ import {
   slugifyKey,
 } from '@/lib/events/schema'
 import { FORM_TEMPLATES, findTemplate } from '@/lib/events/templates'
+import { syncConditionalFields } from '@/lib/events/visibility'
 
 const TYPE_LABELS: Record<FieldType, string> = {
   text: 'Teks singkat',
@@ -132,6 +133,7 @@ export function EventForm({
   const [dirty, setDirty] = useState(false)
   const [availableDraft, setAvailableDraft] = useState<EventDraft | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
+  const previewFormRef = useRef<HTMLFormElement>(null)
   const errorRef = useRef<HTMLDivElement>(null)
   const submittedRef = useRef(false)
   const draftKey = `hadiria:draft:event:${mode === 'edit' && eventId ? eventId : 'new'}`
@@ -222,6 +224,12 @@ export function EventForm({
     document.addEventListener('click', guardNavigation, true)
     return () => document.removeEventListener('click', guardNavigation, true)
   }, [dirty, pending])
+
+  useEffect(() => {
+    if (showPreview && previewFormRef.current) {
+      syncConditionalFields(previewFormRef.current, fields, 'preview_')
+    }
+  }, [showPreview, fields])
 
   function applyDraft(): void {
     if (!availableDraft) return
@@ -325,7 +333,13 @@ export function EventForm({
     setDirty(true)
     const removed = fields[index]
     if (identityField === removed.key) setIdentityField(null)
-    setFields((current) => current.filter((_, position) => position !== index))
+    setFields((current) =>
+      current
+        .filter((_, position) => position !== index)
+        .map((field) =>
+          field.showIf?.key === removed.key ? { ...field, showIf: undefined } : field,
+        ),
+    )
   }
 
   function duplicateField(index: number): void {
@@ -694,6 +708,47 @@ export function EventForm({
               maxLength={120}
             />
 
+            {field.type !== 'section' ? (
+              <div className="row mb-1">
+                <select
+                  className="select"
+                  style={{ maxWidth: 220 }}
+                  value={field.showIf?.key ?? ''}
+                  onChange={(event) => {
+                    const key = event.target.value
+                    updateField(index, {
+                      showIf: key ? { key, equals: field.showIf?.equals ?? '' } : undefined,
+                    })
+                  }}
+                  aria-label={`Tampil jika untuk ${field.label}`}
+                >
+                  <option value="">Selalu tampil</option>
+                  {fields
+                    .filter((candidate) => candidate.key !== field.key && candidate.type !== 'section')
+                    .map((candidate) => (
+                      <option key={candidate.key} value={candidate.key}>
+                        Tampil jika {candidate.label}
+                      </option>
+                    ))}
+                </select>
+                {field.showIf ? (
+                  <input
+                    className="input"
+                    style={{ maxWidth: 220 }}
+                    value={field.showIf.equals}
+                    onChange={(event) =>
+                      updateField(index, {
+                        showIf: { key: field.showIf!.key, equals: event.target.value },
+                      })
+                    }
+                    placeholder="Sama dengan nilai (kosong = belum diisi)"
+                    aria-label={`Nilai pemicu untuk ${field.label}`}
+                    maxLength={200}
+                  />
+                ) : null}
+              </div>
+            ) : null}
+
             {CHOICE_TYPES.includes(field.type) ? (
               <div className="options-editor">
                 {(field.options ?? []).map((option, optionIndex) => (
@@ -893,6 +948,8 @@ export function EventForm({
           <h3>Preview form peserta</h3>
           <p className="muted small">Bisa diisi dan diuji validasinya seperti form asli.</p>
           <form
+            ref={previewFormRef}
+            onChange={(event) => syncConditionalFields(event.currentTarget, fields, 'preview_')}
             onSubmit={(event) => {
               event.preventDefault()
               setPreviewMessage(
@@ -903,7 +960,9 @@ export function EventForm({
             }}
           >
             {fields.map((field) => (
-              <FormFieldInput key={field.key} field={field} namePrefix="preview_" />
+              <div key={field.key} data-conditional-field={field.key}>
+                <FormFieldInput field={field} namePrefix="preview_" />
+              </div>
             ))}
             <button className="btn btn-primary btn-block" type="submit">
               Uji validasi

@@ -59,6 +59,9 @@ export const formFieldSchema = z.object({
   help: z.string().max(120).optional(),
   maxLength: z.number().int().min(1).max(2000).optional(),
   allowOther: z.boolean().optional(),
+  showIf: z
+    .object({ key: z.string().min(1).max(40), equals: z.string().max(200) })
+    .optional(),
 })
 
 export function isRealCalendarDate(value: string): boolean {
@@ -177,6 +180,17 @@ export function editorErrors(fields: FormField[]): string[] {
   fields.forEach((field, index) => {
     const position = `Field ${index + 1}`
     if (!field.label.trim()) errors.push(`${position}: label tidak boleh kosong.`)
+    if (field.showIf) {
+      const triggerExists = fields.some(
+        (candidate) =>
+          candidate.key === field.showIf!.key &&
+          candidate.key !== field.key &&
+          candidate.type !== 'section',
+      )
+      if (!triggerExists) {
+        errors.push(`${position}: field pemicu "Tampil jika" tidak ditemukan.`)
+      }
+    }
     if (field.type === 'section') return
     if (CHOICE_TYPES.includes(field.type)) {
       const options = (field.options ?? []).filter((option) => option.trim())
@@ -219,6 +233,12 @@ export function splitMultiValue(value: string): string[] {
   return parts.map((part) => part.trim()).filter(Boolean)
 }
 
+export function fieldVisible(field: FormField, values: Record<string, string>): boolean {
+  if (!field.showIf) return true
+  const actual = (values[field.showIf.key] ?? '').trim()
+  return actual === field.showIf.equals.trim()
+}
+
 export function readAnswers(
   fields: FormField[],
   formData: FormData,
@@ -251,6 +271,7 @@ export function validateAnswers(
   const data: Record<string, string> = {}
   for (const field of fields) {
     if (field.type === 'section') continue
+    if (!fieldVisible(field, raw)) continue
     const value = (raw[field.key] ?? '').trim()
     if (field.required && !value) {
       return { ok: false, error: `Field "${field.label}" wajib diisi.` }

@@ -35,6 +35,7 @@ export interface FormField {
   help?: string
   maxLength?: number
   allowOther?: boolean
+  showIf?: { key: string; equals: string }
 }
 
 export type EventStatus = 'draft' | 'open' | 'closed'
