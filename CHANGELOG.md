@@ -18,6 +18,7 @@ Final polish: clearer proofs, a kiosk end-to-end test and small UI corrections.
 - **Background poll backs off** on the QR screen when the connection fails, retrying up to every 30 seconds.
 - **Manifest scope and id**, an Upstash section in `.env.example`, and the login privacy link uses client navigation.
 - **Capacity is visible where it matters:** the projector QR screen shows "dari N kursi", the event summary shows seat usage and a waitlist card, and the kiosk banner lists the capacity.
+- **New field types:** time (validated HH:MM) and URL (http or https only) in the form builder.
 
 ## v2.2.3
 

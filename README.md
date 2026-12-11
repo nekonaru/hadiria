@@ -71,7 +71,7 @@
 
 | Feature | Description |
 |---------|-------------|
-| **Form builder** | Add, remove, reorder, duplicate and require fields: text, long text, number, email, phone, dropdown, multiple choice, checkboxes and date |
+| **Form builder** | Add, remove, reorder, duplicate and require fields: text, long text, number, email, phone, dropdown, multiple choice, checkboxes, date, time and URL |
 | **Templates** | Six starters: attendance, guest book, seminar, organization meeting, class and competition |
 | **Options and help** | Edit each choice option one by one and add a short help text under any field |
 | **Live preview** | See the participant form exactly as it will render before the event opens |

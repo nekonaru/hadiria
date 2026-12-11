@@ -128,6 +128,17 @@ describe('readAnswers', () => {
     })
   })
 
+  it('accepts time and URL fields and rejects malformed ones', () => {
+    const fields: FormField[] = [
+      { key: 'jam', label: 'Jam', type: 'time', required: true },
+      { key: 'tautan', label: 'Tautan', type: 'url', required: true },
+    ]
+    expect(validateAnswers(fields, { jam: '08:30', tautan: 'https://contoh.id/a' }).ok).toBe(true)
+    expect(validateAnswers(fields, { jam: '24:00', tautan: 'https://contoh.id/a' }).ok).toBe(false)
+    expect(validateAnswers(fields, { jam: '08:30', tautan: 'bukan tautan' }).ok).toBe(false)
+    expect(validateAnswers(fields, { jam: '08:30', tautan: 'javascript:alert(1)' }).ok).toBe(false)
+  })
+
   it('displays multi values without escape characters', () => {
     const field: FormField = { key: 'pilihan', label: 'Pilihan', type: 'checkbox', required: false }
     expect(answerForDisplay(field, joinMultiValue(['A, B', 'C']))).toBe('A, B, C')

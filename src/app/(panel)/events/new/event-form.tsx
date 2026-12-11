@@ -31,6 +31,8 @@ const TYPE_LABELS: Record<FieldType, string> = {
   radio: 'Pilihan ganda',
   checkbox: 'Kotak centang',
   date: 'Tanggal',
+  time: 'Jam',
+  url: 'Tautan URL',
   section: 'Judul bagian',
 }
 

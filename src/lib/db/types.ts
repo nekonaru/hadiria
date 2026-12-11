@@ -20,6 +20,8 @@ export type FieldType =
   | 'radio'
   | 'checkbox'
   | 'date'
+  | 'time'
+  | 'url'
   | 'section'
 
 export interface FormField {

@@ -116,7 +116,11 @@ export function FormFieldInput({ field, namePrefix = '', idSuffix, defaultValue,
                 ? 'tel'
                 : field.type === 'date'
                   ? 'date'
-                  : 'text'
+                  : field.type === 'time'
+                    ? 'time'
+                    : field.type === 'url'
+                      ? 'url'
+                      : 'text'
           }
           inputMode={field.type === 'number' ? 'numeric' : undefined}
           pattern={field.pattern}

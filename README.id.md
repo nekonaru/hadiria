@@ -71,7 +71,7 @@
 
 | Fitur | Keterangan |
 |---------|-------------|
-| **Editor form** | Tambah, hapus, urutkan, duplikat dan wajibkan field: teks, teks panjang, angka, email, no HP, dropdown, pilihan ganda, kotak centang dan tanggal |
+| **Editor form** | Tambah, hapus, urutkan, duplikat dan wajibkan field: teks, teks panjang, angka, email, no HP, dropdown, pilihan ganda, kotak centang, tanggal, jam dan tautan URL |
 | **Template** | Enam pilihan: absensi, buku tamu, seminar, rapat organisasi, kelas dan lomba |
 | **Opsi dan bantuan** | Edit tiap opsi pilihan satu per satu dan tambah teks bantuan di bawah field mana pun |
 | **Preview langsung** | Lihat form peserta persis seperti yang akan tampil sebelum event dibuka |
