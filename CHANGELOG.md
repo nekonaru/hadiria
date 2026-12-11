@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.3.1
+
+Accessibility coverage for dark mode.
+
+### Improvements
+
+- **Dark mode axe test.** The end-to-end accessibility suite now switches to the dark theme and runs axe on the dashboard as well, so both themes stay verified.
+
 ## v2.3.0
 
 Conditional fields in the form builder.

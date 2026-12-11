@@ -19,3 +19,15 @@ test('key pages have no accessibility violations', async ({ page }) => {
   results = await new AxeBuilder({ page }).analyze()
   expect(results.violations).toEqual([])
 })
+
+test('dark mode has no accessibility violations', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByLabel('Username').fill('admin')
+  await page.getByLabel('Password', { exact: true }).fill('admin12345')
+  await page.getByRole('button', { name: 'Masuk' }).click()
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await page.getByRole('button', { name: 'Ganti ke tema gelap' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  const results = await new AxeBuilder({ page }).analyze()
+  expect(results.violations).toEqual([])
+})
