@@ -16,6 +16,8 @@ node scripts/load-test.mjs "http://localhost:3000/a/<event-id>" 300 50
 
 ## Result
 
+Quiet machine, 2026-12-10:
+
 ```json
 {
   "total": 300,
@@ -29,7 +31,22 @@ node scripts/load-test.mjs "http://localhost:3000/a/<event-id>" 300 50
 }
 ```
 
-All values in milliseconds, measured on 2026-12-10.
+Busy machine, 2026-12-12 (other builds and tests running at the same time):
+
+```json
+{
+  "total": 300,
+  "concurrency": 50,
+  "errors": 0,
+  "p50": 606,
+  "p90": 1006,
+  "p95": 1009,
+  "p99": 1013,
+  "max": 1037
+}
+```
+
+All values in milliseconds. The second run shows how much machine load moves the numbers; both runs finished with zero errors.
 
 ## What this shows
 
