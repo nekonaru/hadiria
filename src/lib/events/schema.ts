@@ -27,6 +27,8 @@ export const SINGLE_VALUE_TYPES: FieldType[] = [
   'select',
   'radio',
   'date',
+  'time',
+  'url',
 ]
 
 export const formFieldSchema = z.object({
@@ -46,6 +48,8 @@ export const formFieldSchema = z.object({
     'radio',
     'checkbox',
     'date',
+    'time',
+    'url',
     'section',
   ]),
   required: z.boolean(),
@@ -75,6 +79,21 @@ export function isValidLocalDateTime(value: string): boolean {
   const hour = Number(value.slice(11, 13))
   const minute = Number(value.slice(14, 16))
   return isRealCalendarDate(match[1]) && hour <= 23 && minute <= 59
+}
+
+export function isValidClockTime(value: string): boolean {
+  const match = /^(\d{2}):(\d{2})$/.exec(value)
+  if (!match) return false
+  return Number(match[1]) <= 23 && Number(match[2]) <= 59
+}
+
+export function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'http:' || url.protocol === 'https:'
+  } catch {
+    return false
+  }
 }
 
 export const eventInputSchema = z.object({
@@ -271,6 +290,12 @@ export function validateAnswers(
     }
     if (field.type === 'date' && !isRealCalendarDate(value)) {
       return { ok: false, error: `Field "${field.label}" harus berupa tanggal yang valid.` }
+    }
+    if (field.type === 'time' && !isValidClockTime(value)) {
+      return { ok: false, error: `Field "${field.label}" harus berupa jam (HH:MM) yang valid.` }
+    }
+    if (field.type === 'url' && !isHttpUrl(value)) {
+      return { ok: false, error: `Field "${field.label}" harus berupa tautan http(s) yang valid.` }
     }
     if ((field.type === 'select' || field.type === 'radio') && field.options) {
       if (!field.options.includes(value) && !field.allowOther) {

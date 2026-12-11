@@ -36,6 +36,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       secondsLeft: secondsLeftInSlot(),
       dynamic,
       sessionName: activeSession?.name ?? null,
+      capacity: event.capacity ?? null,
       lastName: recent[0]?.displayName ?? null,
       recent: recent.map((row) => row.displayName),
     },

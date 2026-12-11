@@ -53,7 +53,7 @@ function BulkBar({
         action={formAction}
         onSubmit={(event) => {
           submittedRef.current = true
-          if (!window.confirm(`Hapus ${ids.length} baris terpilih? Tindakan ini tidak bisa diurungkan massal.`)) {
+          if (!window.confirm(`Hapus ${ids.length} baris terpilih? Tindakan ini tidak bisa diurungkan.`)) {
             event.preventDefault()
           }
         }}
@@ -196,6 +196,12 @@ export function AttendanceLive({
   const [rows, setRows] = useState<Attendance[]>(initialAttendances)
   const [undoRow, setUndoRow] = useState<Attendance | null>(null)
   const [selected, setSelected] = useState<string[]>([])
+  const filterKey = [search, method, flaggedOnly, sessionFilter, statusFilter].join('|')
+  const [lastFilterKey, setLastFilterKey] = useState(filterKey)
+  if (filterKey !== lastFilterKey) {
+    setLastFilterKey(filterKey)
+    setSelected([])
+  }
   const pendingRef = useRef<Set<string>>(new Set())
   const sessionNames = new Map(sessions.map((session) => [session.id, session.name]))
   const hasFilter = Boolean(search || method || flaggedOnly || sessionFilter || statusFilter)
@@ -406,7 +412,7 @@ export function AttendanceLive({
             ) : null}
             <div className="table-wrap">
               <table className="table">
-                <caption>Daftar peserta yang tercatat hadir pada event ini</caption>
+                <caption>Daftar peserta yang tercatat pada event ini</caption>
                 <thead>
                   <tr>
                     <th scope="col">

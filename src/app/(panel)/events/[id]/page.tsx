@@ -180,8 +180,21 @@ async function EventBody({
           <div className="stat">
             <span className="stat-value">{total}</span>
             <span className="stat-label">Hadir</span>
+            {event.capacity != null ? (
+              <span className="muted small">
+                {total} dari {event.capacity} kursi
+              </span>
+            ) : null}
           </div>
         </div>
+        {waitlistTotal > 0 ? (
+          <div className="card card-tight">
+            <div className="stat">
+              <span className="stat-value">{waitlistTotal}</span>
+              <span className="stat-label">Daftar tunggu</span>
+            </div>
+          </div>
+        ) : null}
         <div className="card card-tight">
           <div className="stat">
             <span className="stat-value">{flagged}</span>
@@ -363,25 +376,31 @@ async function EventBody({
       <p className="muted small">
         Rekap dan bukti mencakup seluruh kehadiran event, bukan hanya filter yang sedang aktif.
       </p>
-      <div className="row">
-        <a className="btn btn-ghost btn-sm" href={`/events/${event.id}/report`}>
-          Rekap PDF
-        </a>
-        {Array.from({ length: Math.min(Math.max(1, Math.ceil(total / 500)), 10) }, (_, index) => (
-          <a
-            key={index}
-            className="btn btn-ghost btn-sm"
-            href={`/events/${event.id}/proofs?chunk=${index + 1}`}
-          >
-            Bukti bagian {index + 1}
-          </a>
-        ))}
-      </div>
-      {Math.ceil(total / 500) > 10 ? (
-        <p className="muted small mb-0 mt-1">
-          Lebih dari 10 bagian. Ganti angka `chunk` di URL bukti untuk bagian berikutnya.
-        </p>
-      ) : null}
+      {total > 0 ? (
+        <>
+          <div className="row">
+            <a className="btn btn-ghost btn-sm" href={`/events/${event.id}/report`}>
+              Rekap PDF
+            </a>
+            {Array.from({ length: Math.min(Math.ceil(total / 500), 10) }, (_, index) => (
+              <a
+                key={index}
+                className="btn btn-ghost btn-sm"
+                href={`/events/${event.id}/proofs?chunk=${index + 1}`}
+              >
+                Bukti bagian {index + 1}
+              </a>
+            ))}
+          </div>
+          {Math.ceil(total / 500) > 10 ? (
+            <p className="muted small mb-0 mt-1">
+              Lebih dari 10 bagian. Ganti angka `chunk` di URL bukti untuk bagian berikutnya.
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <p className="muted small mb-0">Belum ada kehadiran untuk diunduh.</p>
+      )}
     </div>
 
     <div className="card mb-2">

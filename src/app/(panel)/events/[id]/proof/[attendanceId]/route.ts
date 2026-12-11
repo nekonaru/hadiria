@@ -20,9 +20,16 @@ export async function GET(
     return new Response('Not found', { status: 404 })
   }
   const attendance = await store.getAttendance(attendanceId)
-  if (!attendance || attendance.eventId !== event.id) {
+  if (!attendance || attendance.eventId !== event.id || attendance.status === 'waitlist') {
     return new Response('Not found', { status: 404 })
   }
+
+  const nameSlug =
+    attendance.displayName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 30) || 'peserta'
 
   const origin = appUrl() ?? new URL(request.url).origin
   const token = makeProofToken({
@@ -44,7 +51,7 @@ export async function GET(
   return new Response(new Uint8Array(pdf), {
     headers: {
       'content-type': 'application/pdf',
-      'content-disposition': `attachment; filename="bukti-${exportFilename(event, 'pdf')}"`,
+      'content-disposition': `attachment; filename="bukti-${nameSlug}-${exportFilename(event, 'pdf')}"`,
       'cache-control': 'no-store',
     },
   })

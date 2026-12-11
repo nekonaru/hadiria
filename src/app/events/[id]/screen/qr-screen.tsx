@@ -10,6 +10,7 @@ export interface QrPayload {
   secondsLeft: number
   dynamic: boolean
   sessionName?: string | null
+  capacity?: number | null
   lastName: string | null
   recent: string[]
 }
@@ -87,23 +88,37 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
   }, [data.count, sound])
 
   useEffect(() => {
-    const poll = setInterval(async () => {
-      if (document.hidden) return
+    let cancelled = false
+    let timer: number | undefined
+    let delay = 5000
+    async function pollOnce(): Promise<void> {
+      if (document.hidden) {
+        if (!cancelled) timer = window.setTimeout(pollOnce, delay)
+        return
+      }
       try {
         const response = await fetch(`/api/events/${eventId}/token`, { cache: 'no-store' })
         if (!response.ok) {
           setStale(true)
-          return
+          delay = Math.min(delay * 2, 30_000)
+        } else {
+          const payload = (await response.json()) as QrPayload
+          setData(payload)
+          setEndsAt(Date.now() + payload.secondsLeft * 1000)
+          setStale(false)
+          delay = 5000
         }
-        const payload = (await response.json()) as QrPayload
-        setData(payload)
-        setEndsAt(Date.now() + payload.secondsLeft * 1000)
-        setStale(false)
       } catch {
         setStale(true)
+        delay = Math.min(delay * 2, 30_000)
       }
-    }, 5000)
-    return () => clearInterval(poll)
+      if (!cancelled) timer = window.setTimeout(pollOnce, delay)
+    }
+    timer = window.setTimeout(pollOnce, delay)
+    return () => {
+      cancelled = true
+      if (timer) window.clearTimeout(timer)
+    }
   }, [eventId])
 
   useEffect(() => {
@@ -161,6 +176,7 @@ export function QrScreen({ eventId, eventTitle, initial }: Props) {
           {data.count}
         </span>{' '}
         orang
+        {data.capacity != null ? <span className="qr-hint"> dari {data.capacity} kursi</span> : null}
       </p>
       {data.dynamic ? (
         <div className="qr-progress">

@@ -67,6 +67,7 @@ export default async function KioskPage({
           <p>
             Mode kiosk · {formatTime(event.openAt)} sampai {formatTime(event.closeAt)}
             {activeSession ? ` · Sesi ${activeSession.name}` : ''}
+            {event.capacity != null ? ` · Kapasitas ${event.capacity}` : ''}
           </p>
         </div>
         <div className="card">

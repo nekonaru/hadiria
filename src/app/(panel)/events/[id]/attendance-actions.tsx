@@ -194,9 +194,6 @@ export function AttendanceActions({
               </ul>
             </div>
           ) : null}
-          {attendance.method === 'manual' && attendance.inputBy ? (
-            <p className="small muted mb-0">Diinput panitia.</p>
-          ) : null}
           {attendance.status !== 'waitlist' ? (
             <a
               className="btn btn-ghost btn-sm mt-1"
