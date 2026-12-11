@@ -2,6 +2,15 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.2.5
+
+Cakupan sesi dan angka performa yang diperbarui.
+
+### Peningkatan
+
+- **Test end-to-end sesi.** Membuat sesi dari tab pengaturan, melihatnya di halaman peserta, dan absen lewat sesi itu kini tercakup Playwright.
+- **Load test ulang.** `docs/load-test.md` mencatat 300 request, 50 konkuren pada mesin sibuk (nol error, p95 sekitar 1,0 detik) di samping angka mesin sepi.
+
 ## v2.2.4
 
 Polish terakhir: bukti lebih jelas, test end-to-end kiosk dan koreksi UI kecil.

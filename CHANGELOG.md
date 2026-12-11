@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.2.5
+
+Session coverage and refreshed performance numbers.
+
+### Improvements
+
+- **Session end-to-end test.** Creating a session from the settings tab, seeing it on the participant page and checking in through it are now covered by Playwright.
+- **Load test re-run.** `docs/load-test.md` records a second 300-request, 50-concurrency run on a busy machine (zero errors, p95 around 1.0 second) next to the quiet-machine numbers.
+
 ## v2.2.4
 
 Final polish: clearer proofs, a kiosk end-to-end test and small UI corrections.
