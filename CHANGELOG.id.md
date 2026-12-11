@@ -2,6 +2,14 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.3.1
+
+Cakupan aksesibilitas untuk mode gelap.
+
+### Peningkatan
+
+- **Test axe mode gelap.** Suite aksesibilitas end-to-end kini beralih ke tema gelap dan menjalankan axe di dashboard juga, jadi kedua tema tetap terverifikasi.
+
 ## v2.3.0
 
 Field kondisional di form builder.
