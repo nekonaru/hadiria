@@ -367,7 +367,10 @@ export async function restoreAttendanceAction(
     })
   } catch (error) {
     if (error instanceof DuplicateIdentityError) {
-      return { error: 'Identitas itu sudah dipakai baris lain di event ini. Urungkan dibatalkan.' }
+      return {
+        error:
+          'Baris ini tidak bisa dipulihkan: identitas atau kunci kirimnya sudah dipakai baris lain.',
+      }
     }
     return { error: 'Gagal mengembalikan baris. Coba lagi.' }
   }

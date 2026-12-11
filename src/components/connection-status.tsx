@@ -22,7 +22,10 @@ export function ConnectionStatus() {
 
   return (
     <div className="alert alert-warning" role="status">
-      Kamu sedang offline. Form absen butuh internet untuk dikirim.
+      <p className="mb-1">Kamu sedang offline. Form absen butuh internet untuk dikirim.</p>
+      <button className="btn btn-ghost btn-sm" type="button" onClick={() => window.location.reload()}>
+        Coba lagi
+      </button>
     </div>
   )
 }

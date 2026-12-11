@@ -359,6 +359,32 @@ async function EventBody({
     </div>
 
     <div className="card mb-2">
+      <h2>Unduhan</h2>
+      <p className="muted small">
+        Rekap dan bukti mencakup seluruh kehadiran event, bukan hanya filter yang sedang aktif.
+      </p>
+      <div className="row">
+        <a className="btn btn-ghost btn-sm" href={`/events/${event.id}/report`}>
+          Rekap PDF
+        </a>
+        {Array.from({ length: Math.min(Math.max(1, Math.ceil(total / 500)), 10) }, (_, index) => (
+          <a
+            key={index}
+            className="btn btn-ghost btn-sm"
+            href={`/events/${event.id}/proofs?chunk=${index + 1}`}
+          >
+            Bukti bagian {index + 1}
+          </a>
+        ))}
+      </div>
+      {Math.ceil(total / 500) > 10 ? (
+        <p className="muted small mb-0 mt-1">
+          Lebih dari 10 bagian. Ganti angka `chunk` di URL bukti untuk bagian berikutnya.
+        </p>
+      ) : null}
+    </div>
+
+    <div className="card mb-2">
       <h2>Sesi acara</h2>
       <p className="muted small">
         Sesi membagi kehadiran per hari atau gelombang. QR tetap satu, sesi aktif mengikuti

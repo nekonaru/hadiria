@@ -55,6 +55,13 @@ Organizer flow:
 - The Supabase driver maps camelCase objects to snake_case columns (`supabase-mapping.ts`) and is server-only: the service key never reaches the browser.
 - `tests/store-contract.ts` is one suite run against SQLite always, and against Supabase when its environment variables are present. This keeps the drivers from drifting.
 
+## Sessions, capacity and offline check-in
+
+- Sessions (`event_sessions`) split an event into windows. When an event has sessions, check-in requires an active one, and attendance rows carry `session_id`.
+- Capacity is checked before insert and reconciled after it, so simultaneous submissions cannot leave the seat count over the limit. Overflow becomes a `waitlist` row with its own success page, and organizers promote it later.
+- Offline submissions are queued in `localStorage` with a `client_uuid`. The unique partial index on `(event_id, client_uuid)` makes retries idempotent. Kiosk devices never queue or auto-submit on behalf of a previous participant.
+- Co-organizers are rows in `event_members`; `canAccessEvent` accepts the owner, members and admins, while destructive actions stay owner-only.
+
 ## Time handling
 
 All timestamps are stored as UTC ISO strings. Datetime inputs are interpreted as Asia/Jakarta (UTC+7, no DST) and converted on the server. Display always uses `Asia/Jakarta`.

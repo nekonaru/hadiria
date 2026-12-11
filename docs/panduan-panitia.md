@@ -29,19 +29,30 @@ Panduan singkat memakai Hadiria dari membuat event sampai rekap.
 3. Peserta scan QR, isi form, dan selesai. Jumlah hadir bertambah sendiri.
 4. Kalau ada peserta yang tidak bisa scan, buka **Absen manual** di halaman event.
 5. Kalau HP peserta bermasalah dan tidak ada yang scan, siapkan satu perangkat untuk **Kiosk**: form absen bergantian di satu HP atau tablet.
+6. Peserta yang sedang offline tetap bisa mengisi form di HP-nya sendiri: jawaban disimpan dan dikirim otomatis saat internet kembali. Di kiosk jangan andalkan ini, minta peserta menunggu koneksi.
 
-## 4. Menutup dan merekap
+## 4. Sesi, kapasitas dan panitia lain
+
+Buka tab **Pengaturan** di halaman event.
+
+1. **Sesi:** tambahkan sesi bernama (misalnya "Hari 1 pagi") dengan jam buka dan tutup. Selama ada sesi, peserta hanya bisa absen pada sesi yang sedang aktif, dan hitungan per sesi tampil di ringkasan.
+2. **Kapasitas:** isi batas hadir per sesi atau event. Bila penuh dan daftar tunggu diizinkan, peserta masuk daftar tunggu, bukan gagal. Pindahkan mereka lewat **Jadikan hadir** di baris daftar tunggu setelah ada kursi kosong.
+3. **Terlambat setelah:** isi jam. Peserta setelah jam itu berlabel **Terlambat** di daftar dan export.
+4. **Panitia event:** undang panitia lain dengan username untuk ikut mengelola event ini, dan lepas aksesnya kapan saja.
+
+## 5. Menutup dan merekap
 
 1. Tekan **Tutup absen** setelah acara selesai.
 2. Periksa daftar hadir: cari nama atau NIM, dan periksa baris bertanda **Cek** (satu perangkat, banyak identitas).
 3. Koreksi bila perlu lewat **Kelola** di tiap baris (edit atau hapus, bisa dibatalkan).
 4. Unduh hasilnya:
    - **Export CSV** atau **Excel** untuk diolah.
-   - **Bukti semua** untuk semua bukti kehadiran dalam satu PDF.
+   - **Bukti semua** untuk semua bukti kehadiran dalam satu PDF. Bila lebih dari 500, unduh per bagian dari tab Pengaturan.
    - **Rekap PDF** untuk laporan siap tanda tangan.
+   - **Unduh bukti PDF** per baris lewat menu Kelola bila peserta kehilangan tautannya.
 5. Arsipkan dengan menutup event. Data bisa dihapus kapan saja lewat tombol **Hapus event**.
 
-## 5. Tips
+## 6. Tips
 
 - Uji scan dari dua HP berbeda sebelum acara.
 - Pastikan sinyal internet di lokasi aman. Kalau tidak, siapkan daftar hadir kertas dan input manual sesudahnya.

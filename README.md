@@ -215,7 +215,7 @@ Import the repository on [Vercel](https://vercel.com) and deploy. Set the enviro
 #### 3. Use Supabase as the production database
 
 1. Create a free project on [Supabase](https://supabase.com)
-2. Open the SQL editor and run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql)
+2. Open the SQL editor and run every file in `supabase/migrations` in order (`0001_init.sql`, `0002_input_by_set_null.sql`, `0003_wave2.sql`), or run `npm run db:migrate` with `DATABASE_URL` set
 3. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in Vercel
 4. Create the first organizer with `npm run seed` while those variables are set
 
@@ -425,7 +425,7 @@ There is an account page for profile and password changes, plus "sign out everyw
 <details>
 <summary><b>Can one event have multiple sessions or days?</b></summary>
 
-One event has one open and close window, and that window can span several days. The event page shows a per-day breakdown. Separate sessions with their own QR per day are not supported yet.
+Yes. An event can be split into named sessions (for example one per day or per wave), each with its own open and close window. The active session is chosen from the clock, attendance records its session, and exports include a session column. Without sessions, check-in follows the event window.
 
 </details>
 

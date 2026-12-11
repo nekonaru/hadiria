@@ -72,6 +72,31 @@ describe('attendance export', () => {
     expect(rows[0]).toHaveLength(8)
   })
 
+  it('adds session, status and late columns', () => {
+    const event = { ...EVENT, lateAfter: '2026-12-10T02:30:00.000Z' }
+    const session = {
+      id: 'session-1',
+      eventId: EVENT.id,
+      name: 'Hari 1',
+      openAt: '2026-12-10T01:00:00.000Z',
+      closeAt: '2026-12-10T05:00:00.000Z',
+      createdAt: '2026-12-10T00:00:00.000Z',
+    }
+    const { headers, rows } = buildAttendanceExport(
+      event,
+      [attendance({ sessionId: 'session-1', status: 'present' })],
+      [USER],
+      null,
+      [session],
+    )
+    expect(headers).toContain('Sesi')
+    expect(headers).toContain('Terlambat')
+    const row = rows[0]
+    expect(row[headers.indexOf('Sesi')]).toBe('Hari 1')
+    expect(row[headers.indexOf('Status')]).toBe('Hadir')
+    expect(row[headers.indexOf('Terlambat')]).toBe('')
+  })
+
   it('shows the organizer name for manual rows instead of the user id', () => {
     const { rows } = buildAttendanceExport(
       EVENT,

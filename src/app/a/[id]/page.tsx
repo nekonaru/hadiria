@@ -82,7 +82,10 @@ export default async function AttendPage({
               {message}
             </div>
             <p className="muted small">Hubungi panitia bila kamu merasa ini keliru.</p>
-            <a className="btn btn-ghost btn-sm" href="">
+            <a
+              className="btn btn-ghost btn-sm"
+              href={`/a/${event.id}${typeof query.t === 'string' && query.t ? `?t=${encodeURIComponent(query.t)}` : ''}`}
+            >
               Muat ulang halaman
             </a>
           </div>

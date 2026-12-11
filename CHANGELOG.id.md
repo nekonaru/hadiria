@@ -2,6 +2,24 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.2.3
+
+Penyempurnaan: fitur kecil dituntaskan, dokumentasi diselaraskan dan coverage diperkuat.
+
+### Fitur baru
+
+- **Bukti PDF per baris.** Unduh bukti satu peserta dari menu baris, bahkan bila tautan aslinya hilang.
+- **Unduhan bukti bernomor.** Tab pengaturan menautkan setiap bagian 500 bukti langsung.
+
+### Peningkatan
+
+- **Kegagalan undo jelas.** Memulihkan baris yang bertabrakan dengan baris lain menjelaskan alasannya, tidak disembunyikan.
+- **Reload mempertahankan token QR** di halaman peserta yang terblokir.
+- **Tombol coba lagi** di banner offline.
+- **Helper status murni** (`effectiveEventStatus`, `isPastClose`, `pickActiveSession`) dipindah ke modul sendiri, dengan test.
+- **Test tambahan** untuk helper akses, filter, kolom sesi/status/terlambat di export, tampilan multi pilihan dan panjang checkbox.
+- **Dokumentasi.** Jawaban README dan langkah migrasi, panduan panitia dan admin, serta catatan arsitektur kini menjelaskan sesi, kapasitas, daftar tunggu, co-organizer, absen offline, undangan, dan pencabutan sesi.
+
 ## v2.2.2
 
 Putaran audit 4: perbaikan dari review gelombang 2, plus regresi tiket QR yang tertangkap saat self review.

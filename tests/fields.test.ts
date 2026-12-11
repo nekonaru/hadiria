@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FormField } from '@/lib/db/types'
 import {
+  answerForDisplay,
   editorErrors,
   eventInputSchema,
   formFieldSchema,
@@ -125,6 +126,21 @@ describe('readAnswers', () => {
       ok: true,
       data: { pilihan: joined },
     })
+  })
+
+  it('displays multi values without escape characters', () => {
+    const field: FormField = { key: 'pilihan', label: 'Pilihan', type: 'checkbox', required: false }
+    expect(answerForDisplay(field, joinMultiValue(['A, B', 'C']))).toBe('A, B, C')
+    expect(answerForDisplay({ ...field, type: 'text' }, 'A, B')).toBe('A, B')
+    expect(answerForDisplay(field, undefined)).toBe('')
+  })
+
+  it('enforces the joined max length on checkbox answers', () => {
+    const fields: FormField[] = [
+      { key: 'pilihan', label: 'Pilihan', type: 'checkbox', required: false, maxLength: 5 },
+    ]
+    expect(validateAnswers(fields, { pilihan: joinMultiValue(['A', 'B']) }).ok).toBe(true)
+    expect(validateAnswers(fields, { pilihan: joinMultiValue(['AB', 'CDE']) }).ok).toBe(false)
   })
 })
 

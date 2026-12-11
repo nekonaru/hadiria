@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.2.3
+
+Completion pass: small features finished, docs synced and coverage strengthened.
+
+### New features
+
+- **Per-row proof PDF.** Download one attendee proof from the row menu, even when they lost their original link.
+- **Numbered proof downloads.** The settings tab links each 500-proof chunk directly.
+
+### Improvements
+
+- **Clear undo failure.** Restoring a row that clashes with another row explains why instead of hiding it.
+- **Reload keeps the QR token** on the blocked participant page.
+- **Retry button** in the offline banner.
+- **Pure status helpers** (`effectiveEventStatus`, `isPastClose`, `pickActiveSession`) moved to their own module, with tests.
+- **More tests** for access helpers, filters, session, status and late export columns, multi-value display and checkbox length.
+- **Docs.** README answers and migration steps, the organizer and admin guides, and the architecture notes now describe sessions, capacity, waitlist, co-organizers, offline check-in, invites and session revocation.
+
 ## v2.2.2
 
 Audit round 4: fixes from the wave 2 review, plus a QR ticket regression caught in self review.

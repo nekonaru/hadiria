@@ -215,7 +215,7 @@ Import repository di [Vercel](https://vercel.com) lalu deploy. Isi variabel envi
 #### 3. Pakai Supabase sebagai database produksi
 
 1. Buat project gratis di [Supabase](https://supabase.com)
-2. Buka SQL editor dan jalankan [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql)
+2. Buka SQL editor dan jalankan semua file di `supabase/migrations` berurutan (`0001_init.sql`, `0002_input_by_set_null.sql`, `0003_wave2.sql`), atau jalankan `npm run db:migrate` dengan `DATABASE_URL` tersedia
 3. Isi `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` di Vercel
 4. Buat panitia pertama dengan `npm run seed` saat variabel itu sudah diisi
 
@@ -425,7 +425,7 @@ Halaman akun tersedia untuk profil dan ganti password, plus "keluar dari semua p
 <details>
 <summary><b>Bisakah satu event punya beberapa sesi atau hari?</b></summary>
 
-Satu event punya satu jendela buka dan tutup, dan jendela itu bisa mencakup beberapa hari. Halaman event menampilkan rincian per hari. Sesi terpisah dengan QR sendiri per hari belum didukung.
+Bisa. Satu event dapat dibagi menjadi sesi bernama (misalnya per hari atau per gelombang), masing-masing dengan jendela buka dan tutup sendiri. Sesi aktif dipilih dari jam, kehadiran mencatat sesinya, dan export menyertakan kolom sesi. Tanpa sesi, absen mengikuti jendela event.
 
 </details>
 

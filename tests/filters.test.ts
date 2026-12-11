@@ -18,4 +18,12 @@ describe('attendance filters', () => {
     expect(filtersToQuery({})).toBe('')
     expect(filtersToQuery({ search: 'Budi', method: 'qr' })).toBe('?q=Budi&method=qr')
   })
+
+  it('parses and rebuilds flagged and session filters', () => {
+    expect(parseAttendanceFilters(new URLSearchParams('flagged=1&session=s1'))).toMatchObject({
+      flagged: true,
+      sessionId: 's1',
+    })
+    expect(filtersToQuery({ flagged: true, sessionId: 's1' })).toBe('?flagged=1&session=s1')
+  })
 })
