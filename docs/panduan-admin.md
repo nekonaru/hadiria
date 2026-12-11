@@ -6,13 +6,14 @@ Untuk pengelola akun dan database Hadiria.
 
 - Halaman **Pengguna** (hanya admin) menampilkan semua akun.
 - **Tambah panitia:** isi nama dan username. Password boleh dikosongkan, lalu password sementara dibuat otomatis dan ditampilkan sekali.
-- **Peran:** ubah dropdown menjadi Admin lalu tekan Simpan. Admin melihat semua event, panitia hanya event miliknya.
+- **Undang panitia:** buat tautan undangan sekali pakai (7 hari). Kirim tautannya, dan calon panitia membuat akunnya sendiri dengan password pilihannya.
+- **Peran:** ubah dropdown menjadi Admin lalu tekan Simpan. Admin melihat semua event, panitia hanya event miliknya atau yang dibagikan.
 - **Hapus:** menghapus akun sekaligus event miliknya. Akun terakhir yang admin tidak bisa dihapus.
-- Password sendiri diganti di menu **Akun**. Profil (nama dan username) juga diubah di sana.
+- Password sendiri diganti di menu **Akun**. Profil (nama dan username) juga diubah di sana. Ganti password mengeluarkan sesi di perangkat lain, dan **Keluar dari semua perangkat** mencabut semuanya.
 
 ## Database (Supabase)
 
-- Skema ada di `supabase/migrations/0001_init.sql`.
+- Skema ada di `supabase/migrations/` dan dijalankan berurutan: `0001_init.sql`, `0002_input_by_set_null.sql`, `0003_wave2.sql`. Pakai `npm run db:migrate` (butuh `DATABASE_URL`) atau SQL editor. Migrasi `0003` wajib untuk sesi, anggota event, template, undangan, daftar tunggu, audit, dan kunci idempotensi absen offline.
 - Aplikasi memakai service role key dari server. RLS aktif tanpa policy, jadi anon key tidak bisa membaca apa pun.
 - Backup otomatis Supabase: aktifkan di dashboard project, dan unduh backup sebelum acara besar.
 - Rotasi kunci: Settings, API keys. Setelah diganti, perbarui `SUPABASE_SERVICE_ROLE_KEY` di Vercel lalu redeploy.

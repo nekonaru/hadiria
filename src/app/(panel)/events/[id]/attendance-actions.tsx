@@ -197,6 +197,14 @@ export function AttendanceActions({
           {attendance.method === 'manual' && attendance.inputBy ? (
             <p className="small muted mb-0">Diinput panitia.</p>
           ) : null}
+          {attendance.status !== 'waitlist' ? (
+            <a
+              className="btn btn-ghost btn-sm mt-1"
+              href={`/events/${eventId}/proof/${attendance.id}`}
+            >
+              Unduh bukti PDF
+            </a>
+          ) : null}
           <form action={deleteAction} className="mt-1">
             <input type="hidden" name="attendanceId" value={attendance.id} />
             <input type="hidden" name="eventId" value={eventId} />
