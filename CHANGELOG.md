@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.5.1
+
+Waitlist position for participants.
+
+### Improvements
+
+- **Waitlist position.** When a check-in lands on the waitlist, the success page and the kiosk screen show the current queue position, counted within the event or session. No schema change.
+
 ## v2.5.0
 
 Admin password reset.

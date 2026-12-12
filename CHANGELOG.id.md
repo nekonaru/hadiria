@@ -2,6 +2,14 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.5.1
+
+Posisi antrean untuk peserta daftar tunggu.
+
+### Peningkatan
+
+- **Posisi antrean.** Saat absen masuk daftar tunggu, halaman sukses dan layar kiosk menampilkan posisi antrean saat ini, dihitung dalam event atau sesi. Tanpa perubahan skema.
+
 ## v2.5.0
 
 Reset password oleh admin.
