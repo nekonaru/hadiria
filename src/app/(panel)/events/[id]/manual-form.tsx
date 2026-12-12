@@ -7,6 +7,7 @@ import { useToast } from '@/components/toast'
 import { manualAttendanceAction, type ManualState } from '@/lib/actions/events'
 import type { Attendance, FormField } from '@/lib/db/types'
 import { joinMultiValue } from '@/lib/events/schema'
+import { syncConditionalFields } from '@/lib/events/visibility'
 
 const initialState: ManualState = {}
 
@@ -105,6 +106,10 @@ export function ManualForm({ eventId, fields, identityField, sessions, onOptimis
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.error])
 
+  useEffect(() => {
+    if (formRef.current) syncConditionalFields(formRef.current, fields, 'f_')
+  }, [fields, state.success])
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>): void {
     const uuidInput = event.currentTarget.querySelector<HTMLInputElement>('[name="client_uuid"]')
     if (uuidInput && !uuidInput.value) {
@@ -121,7 +126,13 @@ export function ManualForm({ eventId, fields, identityField, sessions, onOptimis
   }
 
   return (
-    <form ref={formRef} action={formAction} key={state.success ?? 'manual-form'} onSubmit={handleSubmit}>
+    <form
+      ref={formRef}
+      action={formAction}
+      key={state.success ?? 'manual-form'}
+      onSubmit={handleSubmit}
+      onChange={(event) => syncConditionalFields(event.currentTarget, fields, 'f_')}
+    >
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="client_uuid" defaultValue="" />
       {sessions && sessions.length > 0 ? (
@@ -146,7 +157,9 @@ export function ManualForm({ eventId, fields, identityField, sessions, onOptimis
       ) : null}
       <div className="form-grid">
         {fields.map((field) => (
-          <FormFieldInput key={field.key} field={field} namePrefix="f_" />
+          <div key={field.key} data-conditional-field={field.key}>
+            <FormFieldInput field={field} namePrefix="f_" />
+          </div>
         ))}
       </div>
       <button className="btn btn-navy btn-sm" type="submit" disabled={pending} aria-busy={pending}>
