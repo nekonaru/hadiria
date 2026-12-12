@@ -138,6 +138,27 @@ export async function setUserRoleAction(formData: FormData): Promise<void> {
   revalidatePath('/users')
 }
 
+export async function resetUserPasswordAction(
+  _prev: UserState,
+  formData: FormData,
+): Promise<UserState> {
+  const current = await requireUser()
+  if (current.role !== 'admin') return { error: 'Hanya admin yang bisa mereset password.' }
+  const id = String(formData.get('userId') ?? '')
+  if (!id) return { error: 'Pengguna tidak ditemukan.' }
+  if (id === current.id) return { error: 'Ganti password sendiri lewat halaman Akun.' }
+  const store = getStore()
+  const target = await store.findUserById(id)
+  if (!target) return { error: 'Pengguna tidak ditemukan.' }
+  const temporary = crypto.randomBytes(9).toString('base64url').slice(0, 12)
+  await store.updateUserPassword(id, await hashPassword(temporary))
+  // Invalidate the target's existing sessions with the new password.
+  await store.bumpSessionVersion(id)
+  return {
+    success: `Password sementara untuk ${target.username}: ${temporary}. Catat sekarang, tidak ditampilkan lagi.`,
+  }
+}
+
 export async function createInviteAction(
   _prev: UserState,
   _formData: FormData,

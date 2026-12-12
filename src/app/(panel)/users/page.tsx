@@ -8,6 +8,7 @@ import { formatDate } from '@/lib/shared/format'
 import { UserForm } from './user-form'
 import { InviteForm } from './invite-form'
 import { RoleForm } from './role-form'
+import { ResetPasswordForm } from './reset-password-form'
 
 export const metadata: Metadata = {
   title: 'Pengguna',
@@ -73,6 +74,12 @@ export default async function UsersPage() {
                             Hapus
                           </ConfirmButton>
                         </form>
+                        <details>
+                          <summary className="btn btn-ghost btn-sm" style={{ listStyle: 'none' }}>
+                            Password
+                          </summary>
+                          <ResetPasswordForm userId={user.id} username={user.username} />
+                        </details>
                       </div>
                     )}
                   </td>

@@ -9,6 +9,7 @@ Untuk pengelola akun dan database Hadiria.
 - **Undang panitia:** buat tautan undangan sekali pakai (7 hari). Kirim tautannya, dan calon panitia membuat akunnya sendiri dengan password pilihannya.
 - **Peran:** ubah dropdown menjadi Admin lalu tekan Simpan. Admin melihat semua event, panitia hanya event miliknya atau yang dibagikan.
 - **Hapus:** menghapus akun sekaligus event miliknya. Akun terakhir yang admin tidak bisa dihapus.
+- **Reset password:** buka menu Password di baris akun untuk membuat password sementara. Password ditampilkan sekali dan semua sesi akun itu dikeluarkan.
 - Password sendiri diganti di menu **Akun**. Profil (nama dan username) juga diubah di sana. Ganti password mengeluarkan sesi di perangkat lain, dan **Keluar dari semua perangkat** mencabut semuanya.
 
 ## Database (Supabase)
