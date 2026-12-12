@@ -75,7 +75,7 @@
 | **Template** | Enam pilihan: absensi, buku tamu, seminar, rapat organisasi, kelas dan lomba |
 | **Opsi dan bantuan** | Edit tiap opsi pilihan satu per satu dan tambah teks bantuan di bawah field mana pun |
 | **Preview langsung** | Lihat form peserta persis seperti yang akan tampil sebelum event dibuka |
-| **Identitas bisa diatur** | Pilih field yang harus unik, atau tidak sama sekali untuk buku tamu terbuka (hanya field bernilai tunggal) |
+| **Identitas bisa diatur** | Pilih field yang harus unik, atau tidak sama sekali untuk buku tamu terbuka (hanya field bernilai tunggal). Keunikan bisa per event atau per sesi untuk acara multi-hari |
 | **Field kondisional** | Tampilkan field hanya bila field lain bernilai tertentu; server memvalidasi aturan yang sama |
 | **Isi otomatis** | Jawaban diingat di HP yang sama sampai absen berhasil (localStorage, bukan di server); perangkat kiosk tidak pernah mengisi otomatis |
 

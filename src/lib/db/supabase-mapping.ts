@@ -29,6 +29,7 @@ export function toEventRow(input: NewEvent): Row {
     capacity: input.capacity ?? null,
     waitlist_enabled: input.waitlistEnabled ?? false,
     late_after: input.lateAfter ?? null,
+    identity_scope: input.identityScope ?? 'event',
   }
 }
 
@@ -46,6 +47,7 @@ const EVENT_COLUMNS: Record<string, string> = {
   capacity: 'capacity',
   waitlistEnabled: 'waitlist_enabled',
   lateAfter: 'late_after',
+  identityScope: 'identity_scope',
 }
 
 export function toEventPatch(patch: EventPatch): Row {

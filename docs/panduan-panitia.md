@@ -39,6 +39,7 @@ Buka tab **Pengaturan** di halaman event.
 2. **Kapasitas:** isi batas hadir per sesi atau event. Bila penuh dan daftar tunggu diizinkan, peserta masuk daftar tunggu, bukan gagal. Pindahkan mereka lewat **Jadikan hadir** di baris daftar tunggu setelah ada kursi kosong.
 3. **Terlambat setelah:** isi jam. Peserta setelah jam itu berlabel **Terlambat** di daftar dan export.
 4. **Panitia event:** undang panitia lain dengan username untuk ikut mengelola event ini, dan lepas aksesnya kapan saja.
+5. **Cek unik identitas:** pilih sekali per event atau sekali per sesi. Pilih per sesi untuk acara multi-hari supaya peserta yang sama bisa absen lagi di hari berikutnya.
 
 ## 5. Menutup dan merekap
 

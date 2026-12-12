@@ -20,6 +20,7 @@ import { isProduction } from '@/lib/env'
 import { parsePinnedCookie, PINNED_COOKIE } from '@/lib/shared/pinned'
 import { findTemplate } from '@/lib/events/templates'
 import { canAccessEvent, isEventOwnerOrAdmin } from '@/lib/events/access'
+import { identityKeyFor } from '@/lib/events/identity'
 import { formFieldSchema } from '@/lib/events/schema'
 
 export interface EventFormState {
@@ -239,6 +240,7 @@ export async function manualAttendanceAction(
     return { error: resolvedSession.error }
   }
   const sessionId = resolvedSession
+  const identityKey = identityKeyFor(event, sessionId, identityValue)
   const clientUuidRaw = String(formData.get('client_uuid') ?? '')
   const clientUuid = clientUuidRaw && clientUuidRaw.length <= 64 ? clientUuidRaw : null
 
@@ -266,6 +268,7 @@ export async function manualAttendanceAction(
       sessionId,
       clientUuid,
       status,
+      identityKey,
     })
     await safeAudit({
       eventId: event.id,
@@ -357,6 +360,13 @@ export async function restoreAttendanceAction(
       status: parsed.status === 'waitlist' ? 'waitlist' : 'present',
       sessionId: typeof parsed.sessionId === 'string' ? parsed.sessionId : null,
       clientUuid: typeof parsed.clientUuid === 'string' ? parsed.clientUuid : null,
+      identityKey: identityKeyFor(
+        owned.event,
+        typeof parsed.sessionId === 'string' ? parsed.sessionId : null,
+        owned.event.identityField
+          ? checked.data[owned.event.identityField] ?? null
+          : null,
+      ),
     })
     await safeAudit({
       eventId,
@@ -404,6 +414,7 @@ export async function updateAttendanceAction(
       data: checked.data,
       displayName,
       identityValue,
+      identityKey: identityKeyFor(event, existing.sessionId ?? null, identityValue),
     })
     await safeAudit({
       eventId,
@@ -573,6 +584,7 @@ export async function updateEventSettingsAction(
     capacity,
     waitlistEnabled: formData.get('waitlistEnabled') === '1',
     lateAfter: lateRaw ? fromWibInputValue(lateRaw) : null,
+    identityScope: formData.get('identityScope') === 'session' ? 'session' : 'event',
   })
   revalidatePath(`/events/${eventId}`)
   revalidatePath('/dashboard')

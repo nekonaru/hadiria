@@ -334,6 +334,53 @@ export function runStoreContract(name: string, store: Store): void {
       expect(await store.countAttendances(event.id)).toBe(0)
     })
 
+    it('allows the same identity in different sessions when keys differ', async () => {
+      const event = await makeEvent()
+      const first = await store.createSession({
+        eventId: event.id,
+        name: 'Hari 1',
+        openAt: '2026-12-09T01:00:00.000Z',
+        closeAt: '2026-12-09T04:00:00.000Z',
+      })
+      const second = await store.createSession({
+        eventId: event.id,
+        name: 'Hari 2',
+        openAt: '2026-12-10T01:00:00.000Z',
+        closeAt: '2026-12-10T04:00:00.000Z',
+      })
+      const day1 = await store.createAttendance({
+        eventId: event.id,
+        data: { nama: 'Multi Hari', nim: '33300001' },
+        displayName: 'Multi Hari',
+        identityValue: '33300001',
+        identityKey: `33300001::${first.id}`,
+        sessionId: first.id,
+        method: 'qr',
+      })
+      const day2 = await store.createAttendance({
+        eventId: event.id,
+        data: { nama: 'Multi Hari', nim: '33300001' },
+        displayName: 'Multi Hari',
+        identityValue: '33300001',
+        identityKey: `33300001::${second.id}`,
+        sessionId: second.id,
+        method: 'qr',
+      })
+      expect(day1.id).not.toBe(day2.id)
+      expect((await store.getAttendanceByIdentity(event.id, '33300001', second.id))?.id).toBe(day2.id)
+      await expect(
+        store.createAttendance({
+          eventId: event.id,
+          data: { nama: 'Multi Hari', nim: '33300001' },
+          displayName: 'Multi Hari',
+          identityValue: '33300001',
+          identityKey: `33300001::${first.id}`,
+          sessionId: first.id,
+          method: 'qr',
+        }),
+      ).rejects.toBeInstanceOf(DuplicateIdentityError)
+    })
+
     it('supports sessions, members, audit, templates, invites and idempotency', async () => {
       const event = await makeEvent()
       const session = await store.createSession({

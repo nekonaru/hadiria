@@ -79,11 +79,13 @@ export function EventSettingsForm({
   capacity,
   waitlistEnabled,
   lateAfterLocal,
+  identityScope,
 }: {
   eventId: string
   capacity: number | null | undefined
   waitlistEnabled: boolean
   lateAfterLocal: string
+  identityScope: 'event' | 'session'
 }) {
   const [state, formAction, pending] = useActionState(updateEventSettingsAction, initialState)
   const submittedRef = useRef(false)
@@ -128,6 +130,23 @@ export function EventSettingsForm({
             type="datetime-local"
             defaultValue={lateAfterLocal}
           />
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="settings-identity-scope">
+            Cek unik identitas
+          </label>
+          <select
+            className="select"
+            id="settings-identity-scope"
+            name="identityScope"
+            defaultValue={identityScope}
+          >
+            <option value="event">Sekali per event</option>
+            <option value="session">Sekali per sesi (acara multi-hari)</option>
+          </select>
+          <span className="field-hint">
+            Per sesi memungkinkan peserta yang sama absen lagi di sesi berikutnya.
+          </span>
         </div>
       </div>
       <label className="checkbox-row mb-1">

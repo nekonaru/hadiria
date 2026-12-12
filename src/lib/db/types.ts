@@ -59,6 +59,7 @@ export interface EventRecord {
   capacity?: number | null
   waitlistEnabled?: boolean
   lateAfter?: string | null
+  identityScope?: 'event' | 'session'
 }
 
 export interface EventSession {
@@ -131,6 +132,7 @@ export interface Attendance {
   status?: AttendanceStatus
   sessionId?: string | null
   clientUuid?: string | null
+  identityKey?: string | null
 }
 
 export type NewUser = Omit<User, 'id' | 'createdAt' | 'sessionVersion'>
@@ -146,6 +148,7 @@ export interface NewAttendance {
   status?: AttendanceStatus
   sessionId?: string | null
   clientUuid?: string | null
+  identityKey?: string | null
 }
 
 export type EventPatch = Partial<
@@ -164,6 +167,7 @@ export type EventPatch = Partial<
     | 'capacity'
     | 'waitlistEnabled'
     | 'lateAfter'
+    | 'identityScope'
   >
 >
 
@@ -182,7 +186,11 @@ export interface Store {
   deleteEvent(id: string): Promise<void>
   createAttendance(input: NewAttendance): Promise<Attendance>
   getAttendance(id: string): Promise<Attendance | null>
-  getAttendanceByIdentity(eventId: string, identityValue: string): Promise<Attendance | null>
+  getAttendanceByIdentity(
+    eventId: string,
+    identityValue: string,
+    sessionId?: string,
+  ): Promise<Attendance | null>
   getAttendanceByClientUuid(eventId: string, clientUuid: string): Promise<Attendance | null>
   countAttendancesByEvent(eventIds: string[]): Promise<Record<string, number>>
   countFlaggedAttendances(eventId: string): Promise<number>
@@ -218,6 +226,7 @@ export interface AttendancePatch {
   data?: Record<string, string>
   displayName?: string
   identityValue?: string | null
+  identityKey?: string | null
   flagged?: boolean
   status?: AttendanceStatus
   sessionId?: string | null

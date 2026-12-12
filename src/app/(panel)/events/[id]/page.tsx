@@ -452,6 +452,7 @@ async function EventBody({
           capacity={event.capacity ?? null}
           waitlistEnabled={Boolean(event.waitlistEnabled)}
           lateAfterLocal={event.lateAfter ? toWibInputValue(event.lateAfter) : ''}
+          identityScope={event.identityScope ?? 'event'}
         />
       ) : (
         <p className="muted small mb-0">Hanya pemilik atau admin yang bisa mengubah ini.</p>

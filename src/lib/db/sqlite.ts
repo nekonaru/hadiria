@@ -73,7 +73,8 @@ CREATE TABLE IF NOT EXISTS attendances (
   flagged INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'present',
   session_id TEXT,
-  client_uuid TEXT
+  client_uuid TEXT,
+  identity_key TEXT
 );
 CREATE TABLE IF NOT EXISTS event_sessions (
   id TEXT PRIMARY KEY,
@@ -114,8 +115,6 @@ CREATE TABLE IF NOT EXISTS invite_tokens (
   used_at TEXT,
   created_at TEXT NOT NULL
 );
-CREATE UNIQUE INDEX IF NOT EXISTS ux_attendances_event_identity
-  ON attendances(event_id, identity_value) WHERE identity_value IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ix_attendances_event_time
   ON attendances(event_id, checked_in_at DESC);
 CREATE INDEX IF NOT EXISTS ix_attendances_device
@@ -132,9 +131,11 @@ function ensureColumns(connection: DatabaseSync): void {
     ['events', 'capacity', 'INTEGER'],
     ['events', 'waitlist_enabled', 'INTEGER NOT NULL DEFAULT 0'],
     ['events', 'late_after', 'TEXT'],
+    ['events', 'identity_scope', "TEXT NOT NULL DEFAULT 'event'"],
     ['attendances', 'status', "TEXT NOT NULL DEFAULT 'present'"],
     ['attendances', 'session_id', 'TEXT'],
     ['attendances', 'client_uuid', 'TEXT'],
+    ['attendances', 'identity_key', 'TEXT'],
   ]
   for (const [table, column, definition] of additions) {
     const rows = connection.prepare(`PRAGMA table_info(${table})`).all() as Array<Record<string, unknown>>
@@ -145,7 +146,12 @@ function ensureColumns(connection: DatabaseSync): void {
   connection.exec(
     `CREATE UNIQUE INDEX IF NOT EXISTS ux_attendances_event_client
      ON attendances(event_id, client_uuid) WHERE client_uuid IS NOT NULL;
-     CREATE INDEX IF NOT EXISTS ix_attendances_session ON attendances(session_id);`,
+     CREATE INDEX IF NOT EXISTS ix_attendances_session ON attendances(session_id);
+     DROP INDEX IF EXISTS ux_attendances_event_identity;
+     UPDATE attendances SET identity_key = identity_value
+       WHERE identity_key IS NULL AND identity_value IS NOT NULL;
+     CREATE UNIQUE INDEX IF NOT EXISTS ux_attendances_event_identity_key
+       ON attendances(event_id, identity_key) WHERE identity_key IS NOT NULL;`,
   )
 }
 
@@ -197,6 +203,7 @@ function mapEvent(row: Row): EventRecord {
     capacity: row.capacity === null || row.capacity === undefined ? null : Number(row.capacity),
     waitlistEnabled: Number(row.waitlist_enabled ?? 0) === 1,
     lateAfter: row.late_after ? String(row.late_after) : null,
+    identityScope: row.identity_scope === 'session' ? 'session' : 'event',
   }
 }
 
@@ -215,6 +222,7 @@ function mapAttendance(row: Row): Attendance {
     status: row.status === 'waitlist' ? 'waitlist' : 'present',
     sessionId: row.session_id ? String(row.session_id) : null,
     clientUuid: row.client_uuid ? String(row.client_uuid) : null,
+    identityKey: row.identity_key ? String(row.identity_key) : null,
   }
 }
 
@@ -285,6 +293,7 @@ const EVENT_COLUMNS: Record<keyof EventPatch, string> = {
   capacity: 'capacity',
   waitlistEnabled: 'waitlist_enabled',
   lateAfter: 'late_after',
+  identityScope: 'identity_scope',
 }
 
 class SqliteStore implements Store {
@@ -343,8 +352,8 @@ class SqliteStore implements Store {
     }
     openDb()
       .prepare(
-        `INSERT INTO events (id, title, description, location, event_date, open_at, close_at, qr_mode, qr_secret, status, form_schema, identity_field, created_by, created_at, capacity, waitlist_enabled, late_after)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO events (id, title, description, location, event_date, open_at, close_at, qr_mode, qr_secret, status, form_schema, identity_field, created_by, created_at, capacity, waitlist_enabled, late_after, identity_scope)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         event.id,
@@ -364,6 +373,7 @@ class SqliteStore implements Store {
         event.capacity ?? null,
         event.waitlistEnabled ? 1 : 0,
         event.lateAfter ?? null,
+        event.identityScope ?? 'event',
       )
     return event
   }
@@ -427,8 +437,8 @@ class SqliteStore implements Store {
     try {
       connection
         .prepare(
-          `INSERT INTO attendances (id, event_id, data, display_name, identity_value, checked_in_at, method, input_by, device_id, flagged, status, session_id, client_uuid)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO attendances (id, event_id, data, display_name, identity_value, checked_in_at, method, input_by, device_id, flagged, status, session_id, client_uuid, identity_key)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           id,
@@ -444,6 +454,7 @@ class SqliteStore implements Store {
           input.status ?? 'present',
           input.sessionId ?? null,
           input.clientUuid ?? null,
+          input.identityKey !== undefined ? input.identityKey : input.identityValue,
         )
     } catch (error) {
       if (isUniqueViolation(error)) throw new DuplicateIdentityError()
@@ -464,6 +475,7 @@ class SqliteStore implements Store {
       status: input.status ?? 'present',
       sessionId: input.sessionId ?? null,
       clientUuid: input.clientUuid ?? null,
+      identityKey: input.identityKey !== undefined ? input.identityKey : input.identityValue,
     }
   }
 
@@ -519,13 +531,23 @@ class SqliteStore implements Store {
     return row ? mapAttendance(row) : null
   }
 
-  async getAttendanceByIdentity(eventId: string, identityValue: string): Promise<Attendance | null> {
+  async getAttendanceByIdentity(
+    eventId: string,
+    identityValue: string,
+    sessionId?: string,
+  ): Promise<Attendance | null> {
+    const conditions = ['event_id = ?', 'identity_value = ?']
+    const values: string[] = [eventId, identityValue]
+    if (sessionId) {
+      conditions.push('session_id = ?')
+      values.push(sessionId)
+    }
     const row = openDb()
       .prepare(
-        `SELECT * FROM attendances WHERE event_id = ? AND identity_value = ?
+        `SELECT * FROM attendances WHERE ${conditions.join(' AND ')}
          ORDER BY (status = 'waitlist') ASC, checked_in_at DESC LIMIT 1`,
       )
-      .get(eventId, identityValue) as Row | undefined
+      .get(...values) as Row | undefined
     return row ? mapAttendance(row) : null
   }
 
@@ -586,8 +608,8 @@ class SqliteStore implements Store {
     try {
       connection
         .prepare(
-          `INSERT INTO attendances (id, event_id, data, display_name, identity_value, checked_in_at, method, input_by, device_id, flagged, status, session_id, client_uuid)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO attendances (id, event_id, data, display_name, identity_value, checked_in_at, method, input_by, device_id, flagged, status, session_id, client_uuid, identity_key)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           id,
@@ -603,6 +625,7 @@ class SqliteStore implements Store {
           input.status ?? 'present',
           input.sessionId ?? null,
           input.clientUuid ?? null,
+          input.identityKey !== undefined ? input.identityKey : input.identityValue,
         )
     } catch (error) {
       if (isUniqueViolation(error)) throw new DuplicateIdentityError()
@@ -622,6 +645,7 @@ class SqliteStore implements Store {
       status: input.status ?? 'present',
       sessionId: input.sessionId ?? null,
       clientUuid: input.clientUuid ?? null,
+      identityKey: input.identityKey !== undefined ? input.identityKey : input.identityValue,
     }
   }
 
@@ -652,6 +676,13 @@ class SqliteStore implements Store {
     }
     if (patch.identityValue !== undefined) {
       sets.push('identity_value = ?')
+      values.push(patch.identityValue)
+    }
+    if (patch.identityKey !== undefined) {
+      sets.push('identity_key = ?')
+      values.push(patch.identityKey)
+    } else if (patch.identityValue !== undefined) {
+      sets.push('identity_key = ?')
       values.push(patch.identityValue)
     }
     if (patch.flagged !== undefined) {
