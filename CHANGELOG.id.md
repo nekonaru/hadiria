@@ -2,6 +2,14 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.4.1
+
+Cakupan aksesibilitas untuk halaman 404 panel.
+
+### Peningkatan
+
+- **Test axe untuk halaman 404.** Setelah perbaikan main bersarang, suite aksesibilitas kini membuka URL event yang tidak ada dan memastikan tidak ada pelanggaran, baik di mode terang maupun gelap.
+
 ## v2.4.0
 
 Identitas per sesi untuk acara multi-hari.
