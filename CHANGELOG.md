@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.4.1
+
+Accessibility coverage for the panel 404 page.
+
+### Improvements
+
+- **Axe test for the 404 page.** After the nested-main fix, the accessibility suite now visits a missing event URL and asserts there are no violations, in both the light and dark theme runs.
+
 ## v2.4.0
 
 Per-session identity for multi-day events.

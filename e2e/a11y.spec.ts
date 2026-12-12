@@ -18,6 +18,11 @@ test('key pages have no accessibility violations', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Buat event' })).toBeVisible()
   results = await new AxeBuilder({ page }).analyze()
   expect(results.violations).toEqual([])
+
+  await page.goto('/events/00000000-0000-0000-0000-000000000000')
+  await expect(page.getByRole('heading', { name: 'Halaman tidak ditemukan' })).toBeVisible()
+  results = await new AxeBuilder({ page }).analyze()
+  expect(results.violations).toEqual([])
 })
 
 test('dark mode has no accessibility violations', async ({ page }) => {
