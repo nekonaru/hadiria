@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { DuplicateIdentityError } from '@/lib/db/errors'
 import { getStore } from '@/lib/db'
 import { displayNameFor, readAnswers, validateAnswers } from '@/lib/events/schema'
+import { identityKeyFor } from '@/lib/events/identity'
 import { formatTime } from '@/lib/shared/format'
 import { makeProofToken } from '@/lib/proof/token'
 import { verifyTicket } from '@/lib/qr/ticket'
@@ -98,6 +99,7 @@ export async function attendAction(
   const clientUuidRaw = String(formData.get('client_uuid') ?? '')
   const clientUuid = clientUuidRaw && clientUuidRaw.length <= 64 ? clientUuidRaw : null
   const eventIdValue = event.id
+  const identityKey = identityKeyFor(event, sessionId, identityValue)
 
   function proofFor(row: {
     displayName: string
@@ -162,6 +164,7 @@ export async function attendAction(
       sessionId,
       clientUuid,
       status,
+      identityKey,
     })
     if (createdAttendance.status === 'present' && capacity !== null) {
       // Two simultaneous submissions can both pass the pre-check. Reconcile
@@ -198,7 +201,11 @@ export async function attendAction(
       }
       if (identityValue) {
         const existing = await store
-          .getAttendanceByIdentity(event.id, identityValue)
+          .getAttendanceByIdentity(
+            event.id,
+            identityValue,
+            event.identityScope === 'session' ? sessionId ?? undefined : undefined,
+          )
           .catch(() => null)
         if (existing) {
           logEvent('attend_rejected', { eventId: event.id, reason: 'duplicate' })

@@ -2,6 +2,25 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.4.0
+
+Identitas per sesi untuk acara multi-hari.
+
+### Fitur baru
+
+- **Opsi cakupan identitas.** Event bisa mengecek field identitas unik sekali per event (default) atau sekali per sesi, jadi peserta yang sama bisa absen lagi di hari kedua, bukan ditolak sebagai duplikat.
+- **Dijaga database.** Tiap kehadiran menyimpan `identity_key` (`nilai` atau `nilai::sesi`), dan unique index menjaganya, jadi jaminannya tetap berlaku saat submit bersamaan.
+- **Halaman duplikat sadar sesi.** Absen ulang menampilkan bukti untuk sesi itu, bukan sesi pertama.
+
+### Peningkatan
+
+- **Kompatibel mundur.** Baris lama mengisi `identity_key` dari `identity_value`, dan driver Supabase memakai bentuk legacy sampai migrasi `0004_identity_scope.sql` dijalankan.
+- **Test.** Unit test untuk helper kunci, dan contract store kini membuktikan identitas yang sama boleh di sesi berbeda tapi ditolak dua kali di satu sesi.
+
+### Database
+
+- Deployment Supabase sebaiknya menjalankan `supabase/migrations/0004_identity_scope.sql` sekali. Sebelum itu event tetap memakai keunikan per event.
+
 ## v2.3.2
 
 Hitungan kehadiran terlambat dan koreksi konsistensi kecil.

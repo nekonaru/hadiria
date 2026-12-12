@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.4.0
+
+Per-session identity for multi-day events.
+
+### New features
+
+- **Identity scope option.** An event can check its unique identity field once per event (default) or once per session, so the same attendee checks in again on day 2 instead of being rejected as a duplicate.
+- **Database-enforced.** Each attendance stores an `identity_key` (`value` or `value::session`), and the unique index guards it, so the guarantee survives concurrent submissions.
+- **Session-aware duplicate page.** A repeat check-in shows the proof for that session, not the first one.
+
+### Improvements
+
+- **Backward compatible.** Existing rows backfill `identity_key` from `identity_value`, and the Supabase driver falls back to the legacy shape until migration `0004_identity_scope.sql` is applied.
+- **Tests.** Unit tests for the key helper, and the store contract now proves the same identity is allowed across sessions but rejected twice in one session.
+
+### Database
+
+- Supabase deployments should run `supabase/migrations/0004_identity_scope.sql` once. Until then events keep per-event uniqueness.
+
 ## v2.3.2
 
 Late-attendance count and small consistency fixes.

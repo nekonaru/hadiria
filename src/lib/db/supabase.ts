@@ -60,6 +60,7 @@ function mapEvent(row: Row): EventRecord {
     capacity: row.capacity === null || row.capacity === undefined ? null : Number(row.capacity),
     waitlistEnabled: Boolean(row.waitlist_enabled),
     lateAfter: row.late_after ? String(row.late_after) : null,
+    identityScope: row.identity_scope === 'session' ? 'session' : 'event',
   }
 }
 
@@ -78,6 +79,7 @@ function mapAttendance(row: Row): Attendance {
     status: row.status === 'waitlist' ? 'waitlist' : 'present',
     sessionId: row.session_id ? String(row.session_id) : null,
     clientUuid: row.client_uuid ? String(row.client_uuid) : null,
+    identityKey: row.identity_key ? String(row.identity_key) : null,
   }
 }
 
@@ -213,6 +215,7 @@ class SupabaseStore implements Store {
       delete legacyRow.capacity
       delete legacyRow.waitlist_enabled
       delete legacyRow.late_after
+      delete legacyRow.identity_scope
       result = await this.client.from('events').insert(legacyRow).select().single()
     }
     if (result.error) fail(result.error)
@@ -234,14 +237,18 @@ class SupabaseStore implements Store {
   }
 
   async updateEvent(id: string, patch: EventPatch): Promise<EventRecord | null> {
-    const { data, error } = await this.client
-      .from('events')
-      .update(toEventPatch(patch))
-      .eq('id', id)
-      .select()
-      .maybeSingle()
-    if (error) fail(error)
-    return data ? mapEvent(data) : null
+    const row = toEventPatch(patch)
+    let result = await this.client.from('events').update(row).eq('id', id).select().maybeSingle()
+    if (result.error && isMissingSchema(result.error)) {
+      const legacyPatch = { ...row }
+      delete legacyPatch.identity_scope
+      delete legacyPatch.capacity
+      delete legacyPatch.waitlist_enabled
+      delete legacyPatch.late_after
+      result = await this.client.from('events').update(legacyPatch).eq('id', id).select().maybeSingle()
+    }
+    if (result.error) fail(result.error)
+    return result.data ? mapEvent(result.data) : null
   }
 
   async deleteEvent(id: string): Promise<void> {
@@ -277,6 +284,7 @@ class SupabaseStore implements Store {
       status: input.status ?? 'present',
       session_id: input.sessionId ?? null,
       client_uuid: input.clientUuid ?? null,
+      identity_key: input.identityKey !== undefined ? input.identityKey : input.identityValue,
     }
     let insertResult = await this.client.from('attendances').insert(insertRow).select().single()
     if (insertResult.error && isMissingSchema(insertResult.error)) {
@@ -286,6 +294,7 @@ class SupabaseStore implements Store {
       delete legacyRow.status
       delete legacyRow.session_id
       delete legacyRow.client_uuid
+      delete legacyRow.identity_key
       insertResult = await this.client.from('attendances').insert(legacyRow).select().single()
     }
     const { data, error } = insertResult
@@ -357,12 +366,18 @@ class SupabaseStore implements Store {
     return data ? mapAttendance(data) : null
   }
 
-  async getAttendanceByIdentity(eventId: string, identityValue: string): Promise<Attendance | null> {
-    const { data, error } = await this.client
+  async getAttendanceByIdentity(
+    eventId: string,
+    identityValue: string,
+    sessionId?: string,
+  ): Promise<Attendance | null> {
+    let query = this.client
       .from('attendances')
       .select('*')
       .eq('event_id', eventId)
       .eq('identity_value', identityValue)
+    if (sessionId) query = query.eq('session_id', sessionId)
+    const { data, error } = await query
       .order('status', { ascending: true })
       .order('checked_in_at', { ascending: false })
       .limit(1)
@@ -471,6 +486,7 @@ class SupabaseStore implements Store {
       status: input.status ?? 'present',
       session_id: input.sessionId ?? null,
       client_uuid: input.clientUuid ?? null,
+      identity_key: input.identityKey !== undefined ? input.identityKey : input.identityValue,
     }
     let insertResult = await this.client.from('attendances').insert(insertRow).select().single()
     if (insertResult.error && isMissingSchema(insertResult.error)) {
@@ -478,6 +494,7 @@ class SupabaseStore implements Store {
       delete legacyRow.status
       delete legacyRow.session_id
       delete legacyRow.client_uuid
+      delete legacyRow.identity_key
       insertResult = await this.client.from('attendances').insert(legacyRow).select().single()
     }
     const { data, error } = insertResult
@@ -512,21 +529,33 @@ class SupabaseStore implements Store {
     if (patch.data !== undefined) row.data = patch.data
     if (patch.displayName !== undefined) row.display_name = patch.displayName
     if (patch.identityValue !== undefined) row.identity_value = patch.identityValue
+    if (patch.identityKey !== undefined) row.identity_key = patch.identityKey
+    else if (patch.identityValue !== undefined) row.identity_key = patch.identityValue
     if (patch.flagged !== undefined) row.flagged = patch.flagged
     if (patch.status !== undefined) row.status = patch.status
     if (patch.sessionId !== undefined) row.session_id = patch.sessionId
     if (Object.keys(row).length === 0) return this.getAttendance(id)
-    const { data, error } = await this.client
+    let result = await this.client
       .from('attendances')
       .update(row)
       .eq('id', id)
       .select()
       .maybeSingle()
-    if (error) {
-      if (isUniqueViolation(error)) throw new DuplicateIdentityError()
-      fail(error)
+    if (result.error && isMissingSchema(result.error)) {
+      const legacyRow = { ...row }
+      delete legacyRow.identity_key
+      result = await this.client
+        .from('attendances')
+        .update(legacyRow)
+        .eq('id', id)
+        .select()
+        .maybeSingle()
     }
-    return data ? mapAttendance(data) : null
+    if (result.error) {
+      if (isUniqueViolation(result.error)) throw new DuplicateIdentityError()
+      fail(result.error)
+    }
+    return result.data ? mapAttendance(result.data) : null
   }
 
   async countAttendances(eventId: string, options?: CountOptions): Promise<number> {

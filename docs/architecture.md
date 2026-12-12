@@ -59,6 +59,7 @@ Organizer flow:
 
 - Sessions (`event_sessions`) split an event into windows. When an event has sessions, check-in requires an active one, and attendance rows carry `session_id`.
 - Capacity is checked before insert and reconciled after it, so simultaneous submissions cannot leave the seat count over the limit. Overflow becomes a `waitlist` row with its own success page, and organizers promote it later.
+- Identity uniqueness is enforced on `attendances.identity_key`. By default that equals the identity value, so one row per event. With per-session identity, the key also contains the session id, so a multi-day attendee can check in once per session while the unique index still guards every write.
 - Offline submissions are queued in `localStorage` with a `client_uuid`. The unique partial index on `(event_id, client_uuid)` makes retries idempotent. Kiosk devices never queue or auto-submit on behalf of a previous participant.
 - Co-organizers are rows in `event_members`; `canAccessEvent` accepts the owner, members and admins, while destructive actions stay owner-only.
 
