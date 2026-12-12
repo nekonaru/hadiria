@@ -2,6 +2,14 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.5.2
+
+Field kondisional kini berperilaku sama di semua form.
+
+### Perbaikan bug
+
+- **Absen manual dan edit baris** juga menyembunyikan field kondisional dan menonaktifkan inputnya. Sebelumnya field wajib tersembunyi bisa memblokir validasi native padahal server akan mengabaikannya.
+
 ## v2.5.1
 
 Posisi antrean untuk peserta daftar tunggu.

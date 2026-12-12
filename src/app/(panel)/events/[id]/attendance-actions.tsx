@@ -12,6 +12,7 @@ import {
   type ManualState,
 } from '@/lib/actions/events'
 import type { Attendance, AuditEntry, FormField } from '@/lib/db/types'
+import { syncConditionalFields } from '@/lib/events/visibility'
 import { formatDateTime } from '@/lib/shared/format'
 
 const initialState: ManualState = {}
@@ -47,7 +48,14 @@ export function AttendanceActions({
   const [promoteState, promoteAction, promoting] = useActionState(promoteWaitlistAction, initialState)
   const toast = useToast()
   const errorRef = useRef<HTMLDivElement>(null)
+  const editFormRef = useRef<HTMLFormElement>(null)
   const announcedRef = useRef('')
+
+  useEffect(() => {
+    if (opened && editFormRef.current) {
+      syncConditionalFields(editFormRef.current, fields, 'e_')
+    }
+  }, [opened, fields, attendance.id])
 
   useEffect(() => {
     if (state.success && announcedRef.current !== `update:${state.success}`) {
@@ -133,17 +141,22 @@ export function AttendanceActions({
               </div>
             </form>
           ) : null}
-          <form action={formAction}>
+          <form
+            ref={editFormRef}
+            action={formAction}
+            onChange={(event) => syncConditionalFields(event.currentTarget, fields, 'e_')}
+          >
             <input type="hidden" name="attendanceId" value={attendance.id} />
             <input type="hidden" name="eventId" value={eventId} />
             {fields.map((field) => (
-              <FormFieldInput
-                key={field.key}
-                field={field}
-                namePrefix="e_"
-                idSuffix={attendance.id}
-                defaultValue={attendance.data[field.key]}
-              />
+              <div key={field.key} data-conditional-field={field.key}>
+                <FormFieldInput
+                  field={field}
+                  namePrefix="e_"
+                  idSuffix={attendance.id}
+                  defaultValue={attendance.data[field.key]}
+                />
+              </div>
             ))}
             <button className="btn btn-navy btn-sm" type="submit" disabled={pending} aria-busy={pending}>
               {pending ? (

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.5.2
+
+Conditional fields now behave the same in every form.
+
+### Bug fixes
+
+- **Manual attendance and row editing** also hide conditional fields and disable their inputs. Previously a hidden required field could block native validation even though the server would ignore it.
+
 ## v2.5.1
 
 Waitlist position for participants.
