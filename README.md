@@ -92,7 +92,7 @@
 | **Row corrections** | Edit or delete a single attendance row |
 | **Event editing** | Change details and form after creation, or duplicate an event |
 | **Dashboard filters** | Search events by name or location and filter by status |
-| **User management** | Admins add or remove organizer accounts; everyone can change their own password |
+| **User management** | Admins add, invite, reset the password of, or remove organizer accounts; everyone can change their own password |
 
 ### Data and export
 

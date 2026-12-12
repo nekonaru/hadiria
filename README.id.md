@@ -92,7 +92,7 @@
 | **Koreksi baris** | Edit atau hapus satu baris kehadiran |
 | **Edit event** | Ubah detail dan form setelah dibuat, atau duplikat event |
 | **Filter dashboard** | Cari event berdasarkan nama atau lokasi dan filter status |
-| **Manajemen pengguna** | Admin menambah atau menghapus akun panitia; tiap orang bisa mengganti passwordnya |
+| **Manajemen pengguna** | Admin menambah, mengundang, mereset password, atau menghapus akun panitia; tiap orang bisa mengganti passwordnya |
 
 ### Data dan export
 

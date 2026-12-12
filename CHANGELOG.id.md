@@ -2,6 +2,18 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.5.0
+
+Reset password oleh admin.
+
+### Fitur baru
+
+- **Reset password panitia.** Dari halaman pengguna, admin membuat password sementara untuk akun lain. Password ditampilkan sekali, dan semua sesi akun itu dikeluarkan.
+
+### Peningkatan
+
+- **Dokumentasi.** Panduan admin dan baris manajemen pengguna di README menjelaskan alur reset.
+
 ## v2.4.1
 
 Cakupan aksesibilitas untuk halaman 404 panel.

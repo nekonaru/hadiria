@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.5.0
+
+Admin password reset.
+
+### New features
+
+- **Reset a panitia password.** From the users page, an admin generates a temporary password for another account. It is shown once, and every existing session of that account is signed out.
+
+### Improvements
+
+- **Docs.** The admin guide and the README user management row describe the reset flow.
+
 ## v2.4.1
 
 Accessibility coverage for the panel 404 page.
