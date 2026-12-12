@@ -32,7 +32,16 @@ export default async function KioskPage({
           <AutoRedirect href={`/events/${event.id}/kiosk`} seconds={8} />
           <div className="participant-card card confirm-screen">
             <div className="confirm-icon" aria-hidden="true">
-              ✓
+              <svg viewBox="0 0 48 48">
+                <path
+                  d="M10 25 L20 34 L38 14"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </div>
             <h1>{query.antre === '1' ? 'Daftar tunggu' : query.sudah === '1' ? 'Sudah tercatat' : 'Terima kasih!'}</h1>
             <p className="muted">

@@ -132,6 +132,9 @@ async function EventBody({
     const list = (auditByAttendance[entry.attendanceId] ??= [])
     if (list.length < 5) list.push(entry)
   }
+  const lateTotal = event.lateAfter
+    ? await store.countAttendancesAfter(event.id, event.lateAfter)
+    : null
   const userNames = new Map(allUsers.map((entry) => [entry.id, entry.username]))
   const canManage = await isEventOwnerOrAdmin(user, event)
   const effectiveStatus = effectiveEventStatus(event)
@@ -187,6 +190,14 @@ async function EventBody({
             ) : null}
           </div>
         </div>
+        {lateTotal !== null ? (
+          <div className="card card-tight">
+            <div className="stat">
+              <span className="stat-value">{lateTotal}</span>
+              <span className="stat-label">Terlambat</span>
+            </div>
+          </div>
+        ) : null}
         {waitlistTotal > 0 ? (
           <div className="card card-tight">
             <div className="stat">

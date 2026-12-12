@@ -427,6 +427,17 @@ class SupabaseStore implements Store {
     return result.count ?? 0
   }
 
+  async countAttendancesAfter(eventId: string, iso: string): Promise<number> {
+    const { count, error } = await this.client
+      .from('attendances')
+      .select('id', { count: 'exact', head: true })
+      .eq('event_id', eventId)
+      .eq('status', 'present')
+      .gt('checked_in_at', iso)
+    if (error) fail(error)
+    return count ?? 0
+  }
+
   async clearAttendanceInputBy(userId: string): Promise<void> {
     const { error } = await this.client
       .from('attendances')

@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.3.2
+
+Late-attendance count and small consistency fixes.
+
+### Improvements
+
+- **Late count card.** When a late time is set, the event summary shows how many attendees arrived after it, counted over the whole event through a new contract-tested store method.
+- **Kiosk thank-you screen** uses the same animated check as the participant success page.
+- **Verification page** formats the event date like the rest of the app.
+- **Stable end-to-end suite.** The Playwright expect timeout is 15 seconds, so a busy machine no longer turns slow pages into flakes.
+
 ## v2.3.1
 
 Accessibility coverage for dark mode.
