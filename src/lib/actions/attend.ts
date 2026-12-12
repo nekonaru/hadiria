@@ -115,15 +115,20 @@ export async function attendAction(
     })
   }
 
-  function finishRedirect(row: {
-    displayName: string
-    identityValue: string | null
-    checkedInAt: string
-    status?: string
-  }, variant: 'fresh' | 'already'): never {
+  function finishRedirect(
+    row: {
+      displayName: string
+      identityValue: string | null
+      checkedInAt: string
+      status?: string
+    },
+    variant: 'fresh' | 'already',
+    position?: number,
+  ): never {
     if (row.status === 'waitlist') {
-      if (isKiosk) redirect(`/events/${eventIdValue}/kiosk?done=1&antre=1`)
-      redirect(`/a/${eventIdValue}/sukses?antre=1`)
+      const positionSuffix = position ? `&pos=${position}` : ''
+      if (isKiosk) redirect(`/events/${eventIdValue}/kiosk?done=1&antre=1${positionSuffix}`)
+      redirect(`/a/${eventIdValue}/sukses?antre=1${positionSuffix}`)
     }
     const token = proofFor(row)
     if (isKiosk) {
@@ -133,6 +138,23 @@ export async function attendAction(
     redirect(
       `/a/${eventIdValue}/sukses?p=${encodeURIComponent(token)}${variant === 'already' ? '&sudah=1' : ''}`,
     )
+  }
+
+  async function waitlistPositionFor(
+    row: { checkedInAt: string },
+    rowSessionId: string | null,
+  ): Promise<number | undefined> {
+    try {
+      const rows = await store.listAttendances(eventIdValue, {
+        limit: 5000,
+        status: 'waitlist',
+        sessionId: rowSessionId ?? undefined,
+      })
+      const older = rows.filter((candidate) => candidate.checkedInAt < row.checkedInAt).length
+      return older + 1
+    } catch {
+      return undefined
+    }
   }
 
   let status: 'present' | 'waitlist' = 'present'
@@ -197,7 +219,13 @@ export async function attendAction(
         const retried = await store
           .getAttendanceByClientUuid(event.id, clientUuid)
           .catch(() => null)
-        if (retried) finishRedirect(retried, 'already')
+        if (retried) {
+          const position =
+            retried.status === 'waitlist'
+              ? await waitlistPositionFor(retried, sessionId)
+              : undefined
+          finishRedirect(retried, 'already', position)
+        }
       }
       if (identityValue) {
         const existing = await store
@@ -209,7 +237,11 @@ export async function attendAction(
           .catch(() => null)
         if (existing) {
           logEvent('attend_rejected', { eventId: event.id, reason: 'duplicate' })
-          finishRedirect(existing, 'already')
+          const position =
+            existing.status === 'waitlist'
+              ? await waitlistPositionFor(existing, sessionId)
+              : undefined
+          finishRedirect(existing, 'already', position)
         }
       }
       logEvent('attend_rejected', { eventId: event.id, reason: 'duplicate' })
@@ -219,6 +251,12 @@ export async function attendAction(
     }
     return { error: 'Data belum terkirim. Periksa koneksi lalu coba lagi.' }
   }
-  if (createdAttendance) finishRedirect(createdAttendance, 'fresh')
+  if (createdAttendance) {
+    const position =
+      createdAttendance.status === 'waitlist'
+        ? await waitlistPositionFor(createdAttendance, sessionId)
+        : undefined
+    finishRedirect(createdAttendance, 'fresh', position)
+  }
   return { error: 'Data belum terkirim. Periksa koneksi lalu coba lagi.' }
 }

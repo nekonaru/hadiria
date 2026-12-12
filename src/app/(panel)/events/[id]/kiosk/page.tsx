@@ -18,7 +18,7 @@ export default async function KioskPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ done?: string; sudah?: string; antre?: string }>
+  searchParams: Promise<{ done?: string; sudah?: string; antre?: string; pos?: string }>
 }) {
   const { id } = await params
   const query = await searchParams
@@ -46,7 +46,7 @@ export default async function KioskPage({
             <h1>{query.antre === '1' ? 'Daftar tunggu' : query.sudah === '1' ? 'Sudah tercatat' : 'Terima kasih!'}</h1>
             <p className="muted">
               {query.antre === '1'
-                ? 'Kuota penuh, peserta ini masuk daftar tunggu. Halaman kembali ke form dalam 8 detik.'
+                ? `Kuota penuh, peserta ini masuk daftar tunggu${Number(query.pos) > 0 ? ` (posisi ${query.pos})` : ''}. Halaman kembali ke form dalam 8 detik.`
                 : query.sudah === '1'
                   ? 'Peserta ini sudah tercatat sebelumnya. Halaman kembali ke form dalam 8 detik.'
                   : 'Kehadiran tercatat. Halaman kembali ke form dalam 8 detik.'}
