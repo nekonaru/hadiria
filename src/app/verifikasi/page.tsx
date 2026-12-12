@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getStore } from '@/lib/db'
-import { formatDateTime } from '@/lib/shared/format'
+import { formatDate, formatDateTime } from '@/lib/shared/format'
 import { verifyProofToken } from '@/lib/proof/token'
 
 export const metadata: Metadata = {
@@ -35,7 +35,7 @@ export default async function VerifyPage({
             </p>
             <p className="muted">Tercatat hadir pada {formatDateTime(valid.proof.checkedInAt)}.</p>
             <p className="small muted mb-0">
-              Event: {valid.event.title}, {valid.event.eventDate}
+              Event: {valid.event.title}, {formatDate(valid.event.eventDate)}
             </p>
           </>
         ) : (

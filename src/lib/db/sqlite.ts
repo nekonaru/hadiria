@@ -557,6 +557,15 @@ class SqliteStore implements Store {
     return Number(row.total)
   }
 
+  async countAttendancesAfter(eventId: string, iso: string): Promise<number> {
+    const row = openDb()
+      .prepare(
+        "SELECT COUNT(*) AS total FROM attendances WHERE event_id = ? AND checked_in_at > ? AND status = 'present'",
+      )
+      .get(eventId, iso) as Row
+    return Number(row.total)
+  }
+
   async clearAttendanceInputBy(userId: string): Promise<void> {
     openDb().prepare('UPDATE attendances SET input_by = NULL WHERE input_by = ?').run(userId)
   }

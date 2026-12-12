@@ -2,6 +2,17 @@
 
 Semua perubahan penting di proyek ini dicatat di file ini.
 
+## v2.3.2
+
+Hitungan kehadiran terlambat dan koreksi konsistensi kecil.
+
+### Peningkatan
+
+- **Kartu terlambat.** Bila jam terlambat diatur, ringkasan event menampilkan berapa peserta datang setelahnya, dihitung untuk seluruh event lewat method store baru yang teruji contract.
+- **Layar terima kasih kiosk** memakai animasi centang yang sama dengan halaman sukses peserta.
+- **Halaman verifikasi** memformat tanggal event seperti bagian lain aplikasi.
+- **Suite end-to-end stabil.** Timeout ekspektasi Playwright 15 detik, jadi mesin yang sibuk tidak lagi mengubah halaman lambat menjadi flake.
+
 ## v2.3.1
 
 Cakupan aksesibilitas untuk mode gelap.

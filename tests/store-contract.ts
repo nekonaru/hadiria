@@ -296,6 +296,8 @@ export function runStoreContract(name: string, store: Store): void {
       expect((await store.getAttendance(second.id))?.flagged).toBe(true)
       expect(await store.getAttendance('00000000-0000-0000-0000-000000000000')).toBeNull()
       expect(await store.countFlaggedAttendances(event.id)).toBe(1)
+      expect(await store.countAttendancesAfter(event.id, '2000-01-01T00:00:00.000Z')).toBe(2)
+      expect(await store.countAttendancesAfter(event.id, '2999-01-01T00:00:00.000Z')).toBe(0)
       const counts = await store.countAttendancesByEvent([
         event.id,
         '00000000-0000-0000-0000-000000000000',
